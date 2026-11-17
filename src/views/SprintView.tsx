@@ -6,7 +6,7 @@ import { generate, sameSpelling } from '../lib/quiz'
 import type { Question } from '../lib/quiz'
 import { ALL_LIBS, front, stats } from '../lib/sprint'
 import { defaultMark } from '../lib/deposit'
-import { speak } from '../lib/tts'
+import { speechDone, speak } from '../lib/tts'
 import { registerBack } from '../lib/backstack'
 import { useSwipeNext } from '../lib/swipe'
 import type { App } from '../state'
@@ -35,6 +35,7 @@ export function SprintView({ app }: { app: App }) {
   // 上一词的判定结果只活在内存里：回看用，不进存档
   const [last, setLast] = useState<Verdict | null>(null)
   const [rollback, setRollback] = useState(false)
+  const [spoken, setSpoken] = useState<Promise<void>>(Promise.resolve())
   const verdictRef = useRef<Verdict | null>(null)
   verdictRef.current = verdict
   const libRef = useRef(libOpen)
@@ -58,12 +59,25 @@ export function SprintView({ app }: { app: App }) {
     []
   )
 
-  /** 答对就自动下一题；答错留着看正确拼写。进沉淀的自评不在这里点也行——顶上「回看上一词」还能翻出来 */
+  /**
+   * 答对就自动下一题；答错留着看正确拼写。进沉淀的自评不在这里点也行——顶上「回看上一词」还能翻出来。
+   * 起点是这句念完的时刻：写死 900ms 的话长词条和词组的读音会被跳没。
+   * 念不完（引擎卡住、网络断在半路）最迟 6 秒放行，判定卡不许永远挂着。
+   */
   useEffect(() => {
     if (!verdict || !verdict.correct || rollback) return
-    const t = window.setTimeout(() => setVerdict(null), 900)
-    return () => window.clearTimeout(t)
-  }, [verdict, rollback])
+    const from = Date.now()
+    let t = 0
+    void spoken.then(() => {
+      window.clearTimeout(t)
+      t = window.setTimeout(() => setVerdict(null), Math.max(900 - (Date.now() - from), 400))
+    })
+    const cap = window.setTimeout(() => setVerdict(null), 6000)
+    return () => {
+      window.clearTimeout(t)
+      window.clearTimeout(cap)
+    }
+  }, [verdict, rollback, spoken])
 
   const word = sprint && !verdict && !libOpen ? front(sprint) : null
   const item = word && sprint ? sprint.items[word.id] : undefined
@@ -78,7 +92,11 @@ export function SprintView({ app }: { app: App }) {
 
   if (!sprint || !s) return <section className="panel">正在准备冲刺队列…</section>
 
-  const say = (text: string) => speak(text, { rate: app.settings.ttsRate, voiceURI: app.settings.voiceURI })
+  const say = (text: string) => {
+    const r = speak(text, { rate: app.settings.ttsRate, voiceURI: app.settings.voiceURI })
+    setSpoken(speechDone())
+    return r
+  }
 
   const answer = (correct: boolean, text: string) => {
     if (!word) return

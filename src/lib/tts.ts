@@ -80,11 +80,40 @@ export interface SpeakResult {
   via: SpeakVia
 }
 
+/**
+ * 当前这句什么时候念完。原生那路插件的 promise 本来就是 onDone 才 resolve，
+ * 网页和在线那两路只在读到开头就返回，不自己等 onend 的话自动跳下一题会把读音掐掉。
+ * tick 是代号：新的一句开始以后，上一句迟到的 onend 不许把这一句的「念完了」点亮。
+ */
+let tickSeq = 0
+let doneTick: Promise<void> = Promise.resolve()
+let doneResolve: (() => void) | null = null
+
+function beginDone(): number {
+  tickSeq += 1
+  doneResolve = null
+  doneTick = new Promise<void>((r) => {
+    doneResolve = r
+  })
+  return tickSeq
+}
+
+function endDone(tick?: number): void {
+  if (tick !== undefined && tick !== tickSeq) return
+  const r = doneResolve
+  doneResolve = null
+  if (r) r()
+}
+
+/** 念完（或压根没念成）的时刻；调用 speak 之后立刻取它 */
+export const speechDone = (): Promise<void> => doneTick
+
 /** 浏览器那套：装了引擎的浏览器能出声，安卓 WebView 常常整个接口都不存在 */
-function webSpeak(said: string, opt: SpeakOptions): Promise<SpeakResult> {
+function webSpeak(said: string, opt: SpeakOptions, tick: number): Promise<SpeakResult> {
   return new Promise((resolve) => {
     const finish = (err: string | null): void => {
       window.clearTimeout(t)
+      if (err) endDone(tick)
       resolve({ err, via: 'web' })
     }
     if (!webTts) {
@@ -104,6 +133,7 @@ function webSpeak(said: string, opt: SpeakOptions): Promise<SpeakResult> {
     }
     const t = window.setTimeout(() => done('网页语音没响应'), 4000)
     u.onstart = () => done(null)
+    u.onend = () => endDone(tick)
     u.onerror = () => done('网页语音：引擎拒绝朗读')
     window.speechSynthesis.cancel()
     window.speechSynthesis.speak(u)
@@ -121,10 +151,11 @@ const why = (e: unknown): string => {
  */
 let netAudio: HTMLAudioElement | null = null
 
-function netSpeak(word: string, opt: SpeakOptions): Promise<SpeakResult> {
+function netSpeak(word: string, opt: SpeakOptions, tick: number): Promise<SpeakResult> {
   return new Promise((resolve) => {
     const finish = (err: string | null): void => {
       window.clearTimeout(t)
+      if (err) endDone(tick)
       resolve({ err, via: 'net' })
     }
     if (typeof Audio === 'undefined') {
@@ -142,7 +173,12 @@ function netSpeak(word: string, opt: SpeakOptions): Promise<SpeakResult> {
     }
     const t = window.setTimeout(() => done('在线发音没响应：手机网络不通？'), 7000)
     a.onplaying = () => done(null)
-    a.onerror = () => done('在线发音取不到音频：手机网络不通？')
+    a.onended = () => endDone(tick)
+    a.onerror = () => {
+      done('在线发音取不到音频：手机网络不通？')
+      // 放到一半断网时 settled 已经是 true，done 走不到兜底，这里得自己把「念完了」点亮
+      endDone(tick)
+    }
     a.onloadedmetadata = () => {
       a.playbackRate = clampRate(opt.rate)
     }
@@ -150,7 +186,7 @@ function netSpeak(word: string, opt: SpeakOptions): Promise<SpeakResult> {
   })
 }
 
-async function nativeSpeak(said: string, opt: SpeakOptions): Promise<SpeakResult> {
+async function nativeSpeak(said: string, opt: SpeakOptions, tick: number): Promise<SpeakResult> {
   try {
     const voice = await probeNativeVoice()
     await TextToSpeech.speak({
@@ -161,6 +197,8 @@ async function nativeSpeak(said: string, opt: SpeakOptions): Promise<SpeakResult
       volume: 1,
       ...(voice === null ? {} : { voice })
     })
+    // 插件的 promise 是原生 onDone 才回来的，所以 await 到就是「念完了」
+    endDone(tick)
     return { err: null, via: 'native' }
   } catch (e) {
     return { err: `系统引擎：${why(e)}`, via: 'native' }
@@ -183,31 +221,36 @@ export function resetNativeProbe(): void {
  * 念一遍。err 为 null 表示确实开始出声了；err 非空是最后一路失败的原因。
  * 顺序：App 里先系统引擎（绑定是异步的，失败等 1.5 秒再试一次）→ 在线发音；
  * 浏览器先网页语音 → 在线发音。
+ * 紧接着调 speechDone() 拿到这一句的「念完」时刻。
  */
 export async function speak(text: string, opt: SpeakOptions): Promise<SpeakResult> {
+  const tick = beginDone()
   const word = text.trim()
   const said = speechText(text)
-  if (!said) return { err: '要念的内容是空的', via: 'native' }
+  if (!said) {
+    endDone(tick)
+    return { err: '要念的内容是空的', via: 'native' }
+  }
   if (native()) {
-    if (nativeOk === false) return netSpeak(word, opt)
-    const first = await nativeSpeak(said, opt)
+    if (nativeOk === false) return netSpeak(word, opt, tick)
+    const first = await nativeSpeak(said, opt, tick)
     if (!first.err) {
       nativeOk = true
       return first
     }
     await new Promise((r) => window.setTimeout(r, 1500))
-    const again = await nativeSpeak(said, opt)
+    const again = await nativeSpeak(said, opt, tick)
     if (!again.err) {
       nativeOk = true
       return again
     }
     nativeOk = false
-    const net = await netSpeak(word, opt)
+    const net = await netSpeak(word, opt, tick)
     return net.err ? { ...net, err: `${net.err}（${again.err}）` } : net
   }
-  const web = await webSpeak(said, opt)
+  const web = await webSpeak(said, opt, tick)
   if (!web.err) return web
-  return netSpeak(word, opt)
+  return netSpeak(word, opt, tick)
 }
 
 /** 跳出去了页面会失焦/被遮，用这个判断系统页面到底有没有真开起来 */
@@ -248,6 +291,8 @@ export function stopSpeak(): void {
   if (native()) void TextToSpeech.stop().catch(() => undefined)
   if (webTts) window.speechSynthesis.cancel()
   if (netAudio) netAudio.pause()
+  // 手动停了就等于这一句结束了，别把等念完的判定卡挂到兜底时限
+  endDone()
 }
 
 /**

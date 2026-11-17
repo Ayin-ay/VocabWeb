@@ -5,7 +5,7 @@ import { ALL, POS_LABELS } from '../lib/lexicon'
 import { front, stageOf, stats } from '../lib/deposit'
 import { generate, sameSpelling } from '../lib/quiz'
 import type { Question } from '../lib/quiz'
-import { speak } from '../lib/tts'
+import { speechDone, speak } from '../lib/tts'
 import { registerBack } from '../lib/backstack'
 import { useSwipeNext } from '../lib/swipe'
 import type { App } from '../state'
@@ -31,6 +31,7 @@ export function DepositView({ app }: { app: App }) {
   const [verdict, setVerdict] = useState<Verdict | null>(null)
   const [kbOpen, setKbOpen] = useState(false)
   const [collected, setCollected] = useState<number | null>(null)
+  const [spoken, setSpoken] = useState<Promise<void>>(Promise.resolve())
   const timer = useRef<number | null>(null)
   const verdictRef = useRef<Verdict | null>(null)
   verdictRef.current = verdict
@@ -57,19 +58,31 @@ export function DepositView({ app }: { app: App }) {
 
   const s = deposit ? stats(deposit) : null
 
+  /** 答对自动下一题：起点是这句念完的时刻，念不完（引擎卡住、断网）最迟 6 秒放行 */
   useEffect(() => {
     if (!verdict?.correct) return
-    timer.current = window.setTimeout(() => setVerdict(null), 900)
+    const from = Date.now()
+    void spoken.then(() => {
+      if (timer.current) window.clearTimeout(timer.current)
+      timer.current = window.setTimeout(() => setVerdict(null), Math.max(900 - (Date.now() - from), 400))
+    })
+    const cap = window.setTimeout(() => setVerdict(null), 6000)
     return () => {
       if (timer.current) window.clearTimeout(timer.current)
+      timer.current = null
+      window.clearTimeout(cap)
     }
-  }, [verdict])
+  }, [verdict, spoken])
 
   useEffect(() => () => {
     if (timer.current) window.clearTimeout(timer.current)
   }, [])
 
-  const say = (text: string) => speak(text, { rate: app.settings.ttsRate, voiceURI: app.settings.voiceURI })
+  const say = (text: string) => {
+    const r = speak(text, { rate: app.settings.ttsRate, voiceURI: app.settings.voiceURI })
+    setSpoken(speechDone())
+    return r
+  }
 
   const answer = (correct: boolean, text: string) => {
     if (!word) return
