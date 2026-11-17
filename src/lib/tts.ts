@@ -210,15 +210,38 @@ export async function speak(text: string, opt: SpeakOptions): Promise<SpeakResul
   return netSpeak(word, opt)
 }
 
-/** 拉起手机系统的「文字转语音」设置/安装页，只有装机的 App 里能用 */
+/** 跳出去了页面会失焦/被遮，用这个判断系统页面到底有没有真开起来 */
+async function leftPage(ms: number): Promise<boolean> {
+  let gone = false
+  const onBlur = (): void => {
+    gone = true
+  }
+  const onVis = (): void => {
+    if (document.visibilityState !== 'visible') gone = true
+  }
+  window.addEventListener('blur', onBlur)
+  document.addEventListener('visibilitychange', onVis)
+  await new Promise((r) => window.setTimeout(r, ms))
+  window.removeEventListener('blur', onBlur)
+  document.removeEventListener('visibilitychange', onVis)
+  return gone
+}
+
+const MANUAL_TTS =
+  '这台手机没有能直接跳过去的语音数据页面（国产 ROM 基本都不带）。手动去：设置 → 更多设置 → 无障碍 → 文字转语音（小米/红米），华为在「设置 → 辅助功能 → 文字转语音」，选一个引擎并下载英文语音数据。'
+
+/**
+ * 跳系统的语音设置。插件里 resolveActivity 查不到页面时是静默返回的（JS 侧照样 resolve），
+ * 所以跳完再看页面有没有真的离开，没离开就把手动路径摊给他，不放空炮。
+ */
 export async function openTtsInstall(): Promise<string | null> {
   if (!native()) return '这一步只在装机的 App 里有效，浏览器请用系统的语音设置'
   try {
     await TextToSpeech.openInstall()
-    return null
   } catch (e) {
     return `打不开系统语音设置：${why(e)}`
   }
+  return (await leftPage(1200)) ? null : MANUAL_TTS
 }
 
 export function stopSpeak(): void {

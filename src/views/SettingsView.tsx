@@ -123,9 +123,11 @@ export function SettingsView({ app }: { app: App }) {
                 type="button"
                 className="chip"
                 onClick={() => {
-                  setReport(null)
                   setSpeakErr(null)
-                  void openTtsInstall().then(setSpeakErr)
+                  setReport(['正在跳系统的语音页面…'])
+                  void openTtsInstall().then((m) =>
+                    setReport(m ? [m] : ['已跳到系统的语音页面。装好引擎后回这里点「试听」验证，不用重启 App。'])
+                  )
                 }}
               >
                 去装语音
