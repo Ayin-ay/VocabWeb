@@ -74,22 +74,8 @@ async function probeNativeVoice(): Promise<number | null> {
   return nativeVoice
 }
 
-export function speak(text: string, opt: SpeakOptions): void {
-  const said = speechText(text)
-  if (!said) return
-  if (native()) {
-    void probeNativeVoice().then((voice) =>
-      TextToSpeech.speak({
-        text: said,
-        lang: 'en-US',
-        rate: clampRate(opt.rate),
-        pitch: 1,
-        volume: 1,
-        ...(voice === null ? {} : { voice })
-      })
-    ).catch(() => undefined)
-    return
-  }
+/** 浏览器那套：也是 App 里原生引擎叫不通时的唯一退路 */
+function webSpeak(said: string, opt: SpeakOptions): void {
   if (!webTts) return
   const u = new SpeechSynthesisUtterance(said)
   u.lang = 'en-US'
@@ -98,6 +84,42 @@ export function speak(text: string, opt: SpeakOptions): void {
   if (v) u.voice = v
   window.speechSynthesis.cancel()
   window.speechSynthesis.speak(u)
+}
+
+const why = (e: unknown): string => {
+  const m = e as { message?: string; error?: string }
+  return (m?.message || m?.error || String(e)).replace(/^Error:\s*/, '')
+}
+
+/**
+ * 念一遍。返回 null 表示调用通了，返回字符串是失败原因。
+ * 原生那一路以前是 catch 掉就完事，结果引擎叫不通时整个应用一声不响、也没处看原因。
+ */
+export async function speak(text: string, opt: SpeakOptions): Promise<string | null> {
+  const said = speechText(text)
+  if (!said) return '要念的内容是空的'
+  if (native()) {
+    try {
+      const voice = await probeNativeVoice()
+      await TextToSpeech.speak({
+        text: said,
+        lang: 'en-US',
+        rate: clampRate(opt.rate),
+        pitch: 1,
+        volume: 1,
+        ...(voice === null ? {} : { voice })
+      })
+      return null
+    } catch (e) {
+      const msg = `系统引擎：${why(e)}`
+      if (!webTts) return msg
+      webSpeak(said, opt)
+      return `${msg}（已改走网页语音）`
+    }
+  }
+  if (!webTts) return '这台设备没有文字转语音接口'
+  webSpeak(said, opt)
+  return null
 }
 
 export function stopSpeak(): void {
@@ -124,4 +146,27 @@ export async function englishVoiceReady(): Promise<boolean> {
     })
   }
   return englishVoices().length > 0
+}
+
+/** 设置页「查引擎」：把问得到的事实逐条列出来，比在手机上猜音量或猜引擎有用 */
+export async function engineReport(): Promise<string[]> {
+  if (!native()) {
+    if (!webTts) return ['运行环境：浏览器', '网页语音接口：没有（这台设备不暴露 speechSynthesis）']
+    const list = englishVoices()
+    return ['运行环境：浏览器', '网页语音接口：有', `英文音色 ${list.length} 个${list.length ? '' : '（只能交给默认引擎）'}`]
+  }
+  const rows: string[] = ['运行环境：App', '原生桥：通（能读到 APK 版本才会走到这里）']
+  try {
+    const { supported } = await TextToSpeech.isLanguageSupported({ lang: 'en-US' })
+    rows.push(`en-US：${supported ? '引擎支持' : '引擎不支持，缺英文语音数据'}`)
+  } catch (e) {
+    rows.push(`en-US 查询失败：${why(e)}`)
+  }
+  try {
+    const { voices: list } = await TextToSpeech.getSupportedVoices()
+    rows.push(`音色 ${list.length} 个，其中英文 ${list.filter((v) => /^en/i.test(v.lang)).length} 个`)
+  } catch (e) {
+    rows.push(`音色查询失败：${why(e)}`)
+  }
+  return rows
 }

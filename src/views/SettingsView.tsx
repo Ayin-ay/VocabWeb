@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { UnitsPicker } from '../components/Bits'
 import { ALL, LEX, wordsOf } from '../lib/lexicon'
 import { PROVIDER_PRESETS, DEFAULT_LLM, generateNotes, isConfigured, ping } from '../lib/llm'
-import { canSpeak, englishVoiceReady, englishVoices, speak } from '../lib/tts'
+import { canSpeak, englishVoiceReady, englishVoices, engineReport, speak } from '../lib/tts'
 import { apkVersion, fetchRelease, inApp, isNewer, siteVersion } from '../lib/appshell'
 import type { ReleaseInfo } from '../lib/appshell'
 import type { AiNote } from '../lib/types'
@@ -18,6 +18,8 @@ export function SettingsView({ app }: { app: App }) {
   const [probe, setProbe] = useState('')
   const [err, setErr] = useState('')
   const [voice, setVoice] = useState<boolean | null>(null)
+  const [speakErr, setSpeakErr] = useState<string | null>(null)
+  const [report, setReport] = useState<string[] | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const backupRef = useRef<HTMLInputElement>(null)
@@ -88,10 +90,42 @@ export function SettingsView({ app }: { app: App }) {
               </select>
             </div>
           )}
-          <button type="button" onClick={() => speak('ambitious', { rate: app.settings.ttsRate, voiceURI: app.settings.voiceURI })} disabled={!speakable}>
-            试听
-          </button>
+          <div className="row">
+            <button
+              type="button"
+              onClick={() => {
+                setReport(null)
+                void speak('ambitious', { rate: app.settings.ttsRate, voiceURI: app.settings.voiceURI }).then(setSpeakErr)
+              }}
+              disabled={!speakable}
+            >
+              试听
+            </button>
+            <button
+              type="button"
+              className="chip"
+              onClick={() => {
+                setSpeakErr(null)
+                setReport(['正在问引擎…'])
+                void engineReport().then(setReport)
+              }}
+            >
+              查引擎
+            </button>
+          </div>
         </div>
+        {speakErr && (
+          <div className="notice" data-tone="warn" style={{ marginTop: 8 }}>
+            {speakErr}
+          </div>
+        )}
+        {report && (
+          <div className="muted" style={{ marginTop: 8 }}>
+            {report.map((r) => (
+              <div key={r}>{r}</div>
+            ))}
+          </div>
+        )}
         {wrapped && (
           <div className="muted" style={{ marginTop: 8 }}>
             App 用系统语音引擎朗读，音色在手机的「设置 → 可访问性 → 文字转语音」里选；这里的语速照样生效。
