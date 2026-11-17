@@ -1,25 +1,36 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { POSTER_H, POSTER_W, drawPoster, posterModel } from '../lib/report'
+import { inApp } from '../lib/appshell'
+import { registerBack } from '../lib/backstack'
 import type { App } from '../state'
 
-/** 安卓和 iOS 的浏览器才有系统分享面板；没有就直接走下载，别把按钮写成做不到的事 */
+/** 安卓和 iOS 的浏览器才有系统分享面板；App 的 WebView 不桥接它，别把按钮写成做不到的事 */
 const CAN_NAV_SHARE = typeof navigator !== 'undefined' && Boolean(navigator.share)
 
 export function ReportView({ app, onNick }: { app: App; onNick: () => void }) {
   const cv = useRef<HTMLCanvasElement>(null)
   const [tip, setTip] = useState('')
+  const [zoom, setZoom] = useState('')
+  const wrapped = inApp()
 
-  const model = useMemo(() => posterModel(app.days, app.settings.nick), [app.days, app.settings.nick])
+  const model = useMemo(
+    () => posterModel(app.days, app.settings.nick, undefined, app.settings.target),
+    [app.days, app.settings.nick, app.settings.target]
+  )
+  const check = model.check
 
   useEffect(() => {
     const ctx = cv.current?.getContext('2d')
     if (ctx) drawPoster(ctx, model)
   }, [model])
 
-  const [a, b] = model.rows
+  /** App 里按返回先把整屏图收回去，别一按就跳出这个板块 */
+  useEffect(() => (zoom ? registerBack(() => (setZoom(''), true)) : undefined), [zoom])
+
   const name = `词力2048战绩-${model.dateLabel.slice(0, 10)}.png`
-  const line = a!.today ? `今天答了 ${a!.today} 题，正确率 ${b!.today}%` : `本周答了 ${a!.week} 题，正确率 ${b!.week}%`
-  const quiet = model.rows.every((r) => !r.today && !r.week)
+  const line = check.hit
+    ? `今日已签到，连签 ${check.streak} 天，新增掌握 ${check.done} 词`
+    : `今天练了 ${model.rows[0]!.today} 题，还差 ${check.need} 词签到`
 
   const png = (): Promise<Blob | null> =>
     new Promise((res) => {
@@ -39,19 +50,27 @@ export function ReportView({ app, onNick }: { app: App; onNick: () => void }) {
     setTip('已按 PNG 下载；没看到文件就长按上面的图保存')
   }
 
-  const dump = async () => {
-    const blob = await png()
-    if (!blob) {
+  /**
+   * App 里 blob 链接是死的（壳没实现下载），navigator.share 也不存在，
+   * 所以出图这一步改成把 PNG 摊成整屏的 img：长按能存就存，存不了就截图。
+   */
+  const enlarge = () => {
+    const url = cv.current?.toDataURL('image/png') ?? ''
+    if (!url) {
       setTip('这台设备的浏览器画不出图片，直接截图这一屏就行')
-      return null
+      return
     }
-    return blob
+    setZoom(url)
+    setTip('')
   }
 
   const share = async () => {
     setTip('')
-    const blob = await dump()
-    if (!blob) return
+    const blob = await png()
+    if (!blob) {
+      setTip('这台设备的浏览器画不出图片，直接截图这一屏就行')
+      return
+    }
     const file = new File([blob], name, { type: 'image/png' })
     const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
     if (nav.canShare?.({ files: [file] })) {
@@ -70,15 +89,21 @@ export function ReportView({ app, onNick }: { app: App; onNick: () => void }) {
     save(blob)
   }
 
+  const dump = async () => {
+    const blob = await png()
+    if (blob) save(blob)
+    else setTip('这台设备的浏览器画不出图片，直接截图这一屏就行')
+  }
+
   return (
     <div className="grid">
       <section className="panel">
         <h3>学习战绩</h3>
-        {quiet && (
-          <div className="notice" data-tone="warn">
-            今天和本周还没有作答记录：先去冲刺练几题，图上的数才会跟着动。
-          </div>
-        )}
+        <div className="notice" data-tone={check.hit ? 'ok' : 'warn'}>
+          {check.hit
+            ? `今日已签到 · 连签 ${check.streak} 天 · 历史最长 ${check.best} 天 · 目标 ${check.target} 词`
+            : `今日还差 ${check.need} 词签到 · 已到手 ${check.done} 词 · 连签 ${check.streak} 天 · 历史最长 ${check.best} 天`}
+        </div>
         {!app.settings.nick.trim() && (
           <div className="row">
             <span className="muted">图上现在写「一位同学」。</span>
@@ -93,18 +118,38 @@ export function ReportView({ app, onNick }: { app: App; onNick: () => void }) {
         </div>
 
         <div className="row">
-          {CAN_NAV_SHARE && (
-            <button type="button" className="btn-primary" onClick={() => void share()}>
-              分享战绩图
+          {wrapped ? (
+            <button type="button" className="btn-primary" disabled={!check.hit} onClick={enlarge}>
+              放大这张图
             </button>
+          ) : (
+            <>
+              {CAN_NAV_SHARE && (
+                <button type="button" className="btn-primary" disabled={!check.hit} onClick={() => void share()}>
+                  分享战绩图
+                </button>
+              )}
+              <button type="button" disabled={!check.hit} onClick={() => void dump()}>
+                {CAN_NAV_SHARE ? '存成本机图片' : '下载战绩图'}
+              </button>
+            </>
           )}
-          <button type="button" onClick={async () => { const blob = await dump(); if (blob) save(blob) }}>
-            {CAN_NAV_SHARE ? '存成本机图片' : '下载战绩图'}
-          </button>
         </div>
-        {!CAN_NAV_SHARE && <span className="muted">这个浏览器拉不起分享面板：先存到本机，再从相册发出去。</span>}
+        {!check.hit && <span className="muted">签到之后才让出图。</span>}
+        {wrapped && check.hit && <span className="muted">长按图选「保存图片」，长按没反应就截图。</span>}
+        {!wrapped && !CAN_NAV_SHARE && check.hit && <span className="muted">这个浏览器拉不起分享面板：先存到本机，再从相册发出去。</span>}
         {tip && <span className="muted">{tip}</span>}
       </section>
+
+      {zoom && (
+        <div className="poster-full" onClick={() => setZoom('')}>
+          <img src={zoom} alt="词力2048 学习战绩" />
+          <p>长按这张图选「保存图片」；长按没反应就直接截图发出去。</p>
+          <button type="button" onClick={() => setZoom('')}>
+            收回
+          </button>
+        </div>
+      )}
     </div>
   )
 }

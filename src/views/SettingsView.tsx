@@ -3,6 +3,7 @@ import { UnitsPicker } from '../components/Bits'
 import { ALL, LEX, wordsOf } from '../lib/lexicon'
 import { PROVIDER_PRESETS, DEFAULT_LLM, generateNotes, isConfigured, ping } from '../lib/llm'
 import { canSpeak, englishVoiceReady, englishVoices, engineReport, openTtsInstall, resetNativeProbe, speak } from '../lib/tts'
+import { clampTarget, TARGET_MAX, TARGET_MIN } from '../lib/days'
 import type { SpeakVia } from '../lib/tts'
 import { apkVersion, fetchRelease, inApp, isNewer, siteVersion } from '../lib/appshell'
 import type { ReleaseInfo } from '../lib/appshell'
@@ -83,6 +84,17 @@ export function SettingsView({ app }: { app: App }) {
               value={app.settings.nick}
               placeholder="不填则图上写「一位同学」"
               onChange={(e) => app.setSettings((s) => ({ ...s, nick: e.target.value }))}
+            />
+          </div>
+          <div className="field">
+            <label>每日签到目标 {clampTarget(app.settings.target)} 词</label>
+            <input
+              type="range"
+              min={TARGET_MIN}
+              max={TARGET_MAX}
+              step={1}
+              value={clampTarget(app.settings.target)}
+              onChange={(e) => app.setSettings((s) => ({ ...s, target: Number(e.target.value) }))}
             />
           </div>
           <div className="field">

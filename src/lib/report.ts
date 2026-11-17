@@ -3,8 +3,8 @@
  * 只读 days 那一份档，自己不写任何存储；将来后端通了，同一格就是排行榜的 days 行。
  * 海报由 canvas 绘制，页面上看到的那张画布就是导出的那张图，不做第二次排版。
  */
-import { accuracy, nowKey, todayRow, weekKeys, weekRow } from './days'
-import type { Days } from './days'
+import { accuracy, checkIn, DEFAULT_TARGET, nowKey, todayRow, weekKeys, weekRow } from './days'
+import type { CheckIn, Days } from './days'
 
 /** APK 直链、更新细则里的落款域名都是它，冻结：改了等于换了个下载地址 */
 export const SITE_HOST = 'vocab-sprint-yc5z6ejvpmh.qoder.website'
@@ -28,6 +28,9 @@ export interface PosterModel {
   weekLabel: string
   /** 前两条是大字号，后三条是小字号，绘制端按这个下标分工 */
   rows: MetricRow[]
+  /** 签到徽章的两行文案，措辞在这里定，绘制端只管摆 */
+  badge: { top: string; sub: string }
+  check: CheckIn
   site: string
 }
 
@@ -41,9 +44,10 @@ const short = (key: string): string => key.slice(5)
 /** 撤销多了能把某天算成负数，图上不许出现 -3 词 */
 const count = (n: number): number => Math.max(0, Math.trunc(n) || 0)
 
-export function posterModel(days: Days, nick: string, key: string = nowKey()): PosterModel {
+export function posterModel(days: Days, nick: string, key: string = nowKey(), target: number = DEFAULT_TARGET): PosterModel {
   const t = todayRow(days, key)
   const w = weekRow(days, key)
+  const check = checkIn(days, target, key)
   const keys = weekKeys(key)
   const from = keys[0] ?? key
   const to = keys[keys.length - 1] ?? key
@@ -65,6 +69,11 @@ export function posterModel(days: Days, nick: string, key: string = nowKey()): P
       row('沉淀通关', '词', t.deposited, w.deposited),
       row('2048 最高分', '分', t.best, w.best)
     ],
+    badge: {
+      top: check.hit ? '今日已签到' : `还差 ${check.need} 词签到`,
+      sub: `连签 ${check.streak} 天 · 最长 ${check.best} 天`
+    },
+    check,
     site: SITE_HOST
   }
 }
@@ -85,8 +94,7 @@ const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
 
 const num = (n: number): string => String(n).replace(/\B(?=(\d{3})+$)/g, ',')
 
-function box(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
-  const r = 26
+function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
   ctx.beginPath()
   ctx.moveTo(x + r, y)
   ctx.arcTo(x + w, y, x + w, y + h, r)
@@ -94,6 +102,10 @@ function box(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
   ctx.arcTo(x, y + h, x, y, r)
   ctx.arcTo(x, y, x + w, y, r)
   ctx.closePath()
+}
+
+function box(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+  rr(ctx, x, y, w, h, 26)
   ctx.fillStyle = C.panel
   ctx.fill()
   ctx.strokeStyle = C.line
@@ -159,6 +171,23 @@ export function drawPoster(ctx: CanvasRenderingContext2D, m: PosterModel): void 
   ctx.fillRect(0, 0, POSTER_W, 214)
   at(ctx, '词力2048 · 学习战绩', 64, 112, `700 56px ${SANS}`, '#ffffff')
   at(ctx, m.nick, 64, 174, `400 34px ${SANS}`, 'rgba(255,255,255,0.78)')
+
+  // 签到徽章贴在色带右侧：晒图的人第一眼看的就是这一枚
+  ctx.font = `600 34px ${SANS}`
+  const topW = ctx.measureText(m.badge.top).width
+  ctx.font = `400 26px ${SANS}`
+  const subW = ctx.measureText(m.badge.sub).width
+  const pad = 28
+  const bw = Math.max(topW, subW) + pad * 2
+  const bx = POSTER_W - 64 - bw
+  rr(ctx, bx, 74, bw, 96, 20)
+  ctx.fillStyle = 'rgba(255,255,255,0.16)'
+  ctx.fill()
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)'
+  ctx.lineWidth = 2
+  ctx.stroke()
+  at(ctx, m.badge.top, bx + pad, 114, `600 34px ${SANS}`, '#ffffff')
+  at(ctx, m.badge.sub, bx + pad, 150, `400 26px ${SANS}`, 'rgba(255,255,255,0.78)')
 
   panel(ctx, 254, '今天', m.dateLabel, m.rows, 'today')
   panel(ctx, 714, '本周', m.weekLabel, m.rows, 'week')

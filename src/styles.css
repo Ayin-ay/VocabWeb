@@ -178,6 +178,7 @@ main { flex: 1; width: min(1080px, 100%); margin: 0 auto; padding: 22px; }
 
 .notice { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 8px 12px; border-radius: 0 8px 8px 0; font-size: 13px; }
 .notice[data-tone='warn'] { border-color: var(--warn); background: #fbeee9; color: var(--warn); }
+.notice[data-tone='ok'] { border-color: var(--ok); background: #eaf5ec; color: var(--ok); }
 
 .log { font-family: var(--mono); font-size: 12px; color: var(--ink-2); max-height: 180px; overflow: auto; display: grid; gap: 2px; }
 
@@ -666,4 +667,20 @@ main { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
 /* 战绩海报：屏上这张画布就是导出的那张图，所以只按容器缩放，不改内部尺寸 */
 .poster-wrap { display: flex; justify-content: center; margin-top: 10px; }
 .poster-canvas { width: 100%; max-width: 430px; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); }
+
+/* App 里没有可用的下载通道：把 PNG 摊成整屏的 img，长按保存或截图都在这一屏完成 */
+.poster-full {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(20, 22, 26, 0.94);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+}
+.poster-full img { max-width: 100%; max-height: calc(100vh - 120px); border-radius: var(--radius); }
+.poster-full p { margin: 0; color: #f2f2f0; font-size: 13px; text-align: center; }
 

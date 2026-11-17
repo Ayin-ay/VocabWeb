@@ -44,6 +44,9 @@ const parse = (key: string): number => {
   return Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1)
 }
 
+/** 往前或往后挪几个日历日，跨年跨月都走这一条 */
+const shift = (key: string, n: number): string => fmt(parse(key) + n * 86400000)
+
 /** 这一周周一的日期键：D1 口径，周一 00:00（北京时间）归零 */
 export function weekStart(key: string): string {
   const ms = parse(key)
@@ -100,6 +103,55 @@ export function weekRow(days: Days, key: string = nowKey()): DayRow {
 }
 
 export const accuracy = (r: DayRow): number => (r.answered ? Math.round((r.right / r.answered) * 100) : 0)
+
+/** 预制目标：每天新增掌握到这个词数算签到成功 */
+export const DEFAULT_TARGET = 30
+/** 设置里能调的上下限，存档里存了个离谱的数也要夹回来 */
+export const TARGET_MIN = 10
+export const TARGET_MAX = 60
+
+export const clampTarget = (n: number): number => Math.min(TARGET_MAX, Math.max(TARGET_MIN, Math.trunc(n) || DEFAULT_TARGET))
+
+/** 这一天到没到位：看当天净新增掌握，负数一律当没签到 */
+export const signed = (days: Days, target: number, key: string): boolean =>
+  (days[key]?.mastered ?? 0) >= clampTarget(target)
+
+export interface CheckIn {
+  /** 今天到位了没 */
+  hit: boolean
+  /** 今天到手的新增掌握词数 */
+  done: number
+  /** 还差几个词（hit 时 0） */
+  need: number
+  /** 已连续签到天数 */
+  streak: number
+  /** 存档留得住的范围内最长连签 */
+  best: number
+  target: number
+}
+
+/**
+ * 连续签到：断一天就归零。今天还没到位时，连签算的是截至昨天那一串，
+ * 免得早上打开显示连签 0、练到位又变成 1，同一天里跳两次。
+ * 只能回看 KEEP_DAYS 天，存档之外的老历史追不到。
+ */
+export function checkIn(days: Days, target = DEFAULT_TARGET, key: string = nowKey()): CheckIn {
+  const t = clampTarget(target)
+  const hit = signed(days, t, key)
+  const done = Math.max(0, days[key]?.mastered ?? 0)
+  let streak = 0
+  const from = hit ? 0 : 1
+  while (streak < KEEP_DAYS && signed(days, t, shift(key, -(from + streak)))) streak += 1
+  let best = 0
+  let run = 0
+  for (let i = 0; i < KEEP_DAYS; i += 1) {
+    if (signed(days, t, shift(key, -i))) {
+      run += 1
+      if (run > best) best = run
+    } else run = 0
+  }
+  return { hit, done, need: Math.max(0, t - done), streak, best, target: t }
+}
 
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x)
 

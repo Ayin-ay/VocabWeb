@@ -9,13 +9,13 @@ import { answer as sprintAnswerOf, addLib, initSprint, normalize as normalizeSpr
 import type { SprintState } from './lib/sprint'
 import { answer as depositAnswerOf, DEPOSIT_STREAK, newDeposit, normalize as normalizeDeposit, requeue as depositRequeue, rosterOf } from './lib/deposit'
 import type { DepositState } from './lib/deposit'
-import { add as addDay, dayKey, normalize as normalizeDays, todayRow, weekRow } from './lib/days'
+import { add as addDay, dayKey, DEFAULT_TARGET, normalize as normalizeDays, todayRow, weekRow } from './lib/days'
 import type { Days } from './lib/days'
 import { DriftError, wrapBackup, unwrapBackup } from './lib/backup'
 import { grade as srsGrade, newCard } from './lib/srs'
 import type { AiNote, CardState, Grade, LlmConfig, QuizRecord, Settings } from './lib/types'
 
-export const DEFAULT_SETTINGS: Settings = { showZh: true, ttsRate: 0.9, voiceURI: '', nick: '' }
+export const DEFAULT_SETTINGS: Settings = { showZh: true, ttsRate: 0.9, voiceURI: '', nick: '', target: DEFAULT_TARGET }
 
 export function useAppState() {
   const [progress, setProgress] = useMap<CardState>(KEYS.progress)

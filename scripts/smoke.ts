@@ -9,7 +9,7 @@ import type { ItemState, SprintState } from '../src/lib/sprint'
 import { DriftError, lexiconFingerprint, libFingerprints, unwrapBackup, wrapBackup } from '../src/lib/backup'
 import { DEPOSIT_STREAK, answer as depositAnswer, defaultMark, newDeposit, normalize as normalizeDeposit, requeue, rosterOf, stats as depositStats } from '../src/lib/deposit'
 import { speechText } from '../src/lib/ttstext'
-import { accuracy, add, dayKey, normalize as normalizeDays, sum, weekKeys, weekRow, weekStart } from '../src/lib/days'
+import { DEFAULT_TARGET, TARGET_MAX, accuracy, add, checkIn, clampTarget, dayKey, normalize as normalizeDays, signed, sum, weekKeys, weekRow, weekStart } from '../src/lib/days'
 import type { Days } from '../src/lib/days'
 import { SITE_HOST, drawPoster, posterModel } from '../src/lib/report'
 import { POSTER_H, POSTER_W } from '../src/lib/report'
@@ -518,6 +518,33 @@ const pNeg = posterModel(add(add({}, '2026-11-17', { answered: 2, right: 2, mast
 ok(pNeg[2]!.today === 0 && pNeg[3]!.today === 0 && pNeg[2]!.week === 0, `撤销多了也不许在图上写负数：${pNeg[2]!.today}/${pNeg[2]!.week}`)
 ok(posterModel(pDays, 'a', '2026-11-16').weekLabel === '本周首日 11-16 周一', '周一当天区间里不许出现还没到的日子')
 
+// ---- 每日签到：判据是当天净新增掌握，断签归零，最长只回看留存窗口 ----
+const back = (n: number): string => new Date(Date.parse('2026-11-17T00:00:00Z') - n * 86400000).toISOString().slice(0, 10)
+ok(DEFAULT_TARGET === 30, `预制目标应是 30，实际 ${DEFAULT_TARGET}`)
+ok(clampTarget(0) === DEFAULT_TARGET && clampTarget(7) === 10 && clampTarget(999) === 60, '目标数要夹在 10–60，坏值退回预制 30')
+const ci0 = checkIn(pDays, 30, '2026-11-17')
+ok(!ci0.hit && ci0.done === 1 && ci0.need === 29, `当天只掌握 1 词不该算签到：${JSON.stringify(ci0)}`)
+ok(ci0.streak === 0 && ci0.best === 0, '一天都没到位时连签与最长都该是 0')
+ok(checkIn(add({}, '2026-11-17', { answered: 40, right: 39, mastered: 30 }), 30, '2026-11-17').hit === true, '刚好踩到目标就算签到')
+ok(checkIn(add({}, '2026-11-17', { mastered: 29 }), 30, '2026-11-17').hit === false, '差一个词就是没签到')
+ok(checkIn(add({}, '2026-11-17', { mastered: -40 }), 30, '2026-11-17').hit === false, '撤销把那格压成负数时绝不许算签到')
+ok(checkIn(add({}, '2026-11-17', { mastered: 20 }), 10, '2026-11-17').hit === true, '把目标调到 10 就该按 10 判')
+// 今天还没到位时，连签数的是截至昨天那一串：早上打开不许显示 0，练完又跳成 1
+const twoDays = add(add({}, '2026-11-15', { mastered: 31 }), '2026-11-16', { mastered: 45 })
+const ciTwo = checkIn(twoDays, 30, '2026-11-17')
+ok(!ciTwo.hit && ciTwo.streak === 2 && ciTwo.best === 2, `截至昨天的连签要数得出来：${JSON.stringify(ciTwo)}`)
+const gapDays = add(add(add({}, '2026-11-13', { mastered: 30 }), '2026-11-14', { mastered: 30 }), '2026-11-16', { mastered: 30 })
+const ciGap = checkIn(gapDays, 30, '2026-11-17')
+ok(ciGap.streak === 1 && ciGap.best === 2, `11-15 断了一天就该归零重数，最长留 2：${JSON.stringify(ciGap)}`)
+const longDays = Object.fromEntries(Array.from({ length: 130 }, (_, i) => [back(i), { answered: 40, right: 40, mastered: 40, deposited: 0, best: 0 }])) as unknown as Days
+const ciLong = checkIn(longDays, 30, '2026-11-17')
+ok(ciLong.hit && ciLong.streak === 120 && ciLong.best === 120, `存档只留 120 天，连签也要封顶在这里：${ciLong.streak}/${ciLong.best}`)
+ok(signed(longDays, 30, back(129)) && !signed(longDays, 30, back(130)), '签到判定只认存档里留得住的那些天')
+const badgeOff = posterModel(twoDays, 'a', '2026-11-17').badge
+ok(badgeOff.top === '还差 30 词签到' && badgeOff.sub === '连签 2 天 · 最长 2 天', `没签到时徽章要说清差几个：${JSON.stringify(badgeOff)}`)
+const badgeOn = posterModel(add({}, '2026-11-17', { mastered: 33 }), 'a', '2026-11-17').badge
+ok(badgeOn.top === '今日已签到' && badgeOn.sub === '连签 1 天 · 最长 1 天', `签到后徽章换成庆祝口径：${JSON.stringify(badgeOn)}`)
+
 /**
  * 海报是 canvas 画的，本机没有浏览器可看，就用一支记录笔把整张假画一遍。
  * 钉的是肉眼才会发现的三类事：坐标算成 NaN、字出画布安全边、同一行两栏撞在一起。
@@ -565,18 +592,19 @@ const audit = (m: ReturnType<typeof posterModel>, tag: string): void => {
   pen.drawn.length = 0
   drawPoster(stubCtx, m)
   ok(pen.drawn.length >= 20, `${tag}：海报只落了 ${pen.drawn.length} 处文字，画漏了`)
-  const rows = new Map<number, Array<{ l: number; r: number; t: string }>>()
-  for (const d of pen.drawn) {
-    const [l, r] = spanOf(d)
-    ok(Number.isFinite(d.x) && Number.isFinite(d.y), `${tag}：「${d.t}」坐标算出了 NaN`)
-    ok(l >= 40 && r <= POSTER_W - 40, `${tag}：「${d.t}」出安全边距 ${Math.round(l)} ~ ${Math.round(r)}`)
-    ok(d.y > 40 && d.y <= POSTER_H - 20, `${tag}：「${d.t}」贴着上下沿 y=${d.y}`)
-    rows.set(d.y, [...(rows.get(d.y) ?? []), { l, r, t: d.t }])
-  }
-  for (const [y, items] of rows) {
-    items.sort((a, b) => a.l - b.l)
-    for (let i = 1; i < items.length; i += 1) {
-      ok(items[i]!.l >= items[i - 1]!.r + 2, `${tag}：y=${y} 上「${items[i - 1]!.t}」和「${items[i]!.t}」叠在一起了`)
+  const inks = pen.drawn
+    .map((d) => {
+      const [l, r] = spanOf(d)
+      ok(Number.isFinite(d.x) && Number.isFinite(d.y), `${tag}：「${d.t}」坐标算出了 NaN`)
+      ok(l >= 40 && r <= POSTER_W - 40, `${tag}：「${d.t}」出安全边距 ${Math.round(l)} ~ ${Math.round(r)}`)
+      ok(d.y > 40 && d.y <= POSTER_H - 20, `${tag}：「${d.t}」贴着上下沿 y=${d.y}`)
+      return { t: d.t, y: d.y, l, r }
+    })
+    .sort((a, b) => a.y - b.y || a.l - b.l)
+  // 同一行按基线差不到 8px 判，不是按 y 完全相等：标题在 112、徽章在 114，只认整数就会漏掉这一对
+  for (let i = 0; i < inks.length; i += 1) {
+    for (let j = i + 1; j < inks.length && inks[j]!.y - inks[i]!.y < 8; j += 1) {
+      ok(inks[j]!.l >= inks[i]!.r + 2 || inks[i]!.l >= inks[j]!.r + 2, `${tag}：「${inks[i]!.t}」和「${inks[j]!.t}」挤在同一行还叠了`)
     }
   }
 }
@@ -591,6 +619,15 @@ ok(pen.drawn.some((d) => d.t === '1,200'), '2048 分数要按千分位写进图'
 // 极限档：12 字昵称 + 五位数分数 + 四位数题量，按这个尺寸留的栏宽，不许撞版
 const worst = posterModel(add({}, '2026-11-17', { answered: 9999, right: 9999, mastered: 9999, deposited: 9999, best: 99999 }), '一二三四五六七八九十甲乙', '2026-11-17')
 audit(worst, '极限档')
+
+// 徽章撑满的一档：目标拉到 60、当天一个词没掌握、昨天起连签满留存窗口
+// 标题和徽章在同一色带的上下两行，这两行字的横向间距只有这里测得出来
+const noToday = Object.fromEntries(
+  Array.from({ length: 130 }, (_, i) => [back(i + 1), { answered: 40, right: 40, mastered: 400, deposited: 0, best: 0 }])
+) as unknown as Days
+const badgeWorst = posterModel(noToday, '一二三四五六七八九十甲乙', '2026-11-17', TARGET_MAX)
+ok(badgeWorst.badge.top === '还差 60 词签到' && badgeWorst.badge.sub === '连签 120 天 · 最长 119 天', `最宽徽章措辞没了：${JSON.stringify(badgeWorst.badge)}`)
+audit(badgeWorst, '满徽章')
 
 
 const rejects: Array<[string, () => void]> = [

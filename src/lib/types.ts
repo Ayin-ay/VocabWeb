@@ -57,6 +57,8 @@ export interface Settings {
   voiceURI: string
   /** 战绩图上显示的昵称，只存本机，空则图上写「一位同学」 */
   nick: string
+  /** 签到判据：当天新增掌握到这个词数算签到成功，10–60 可调 */
+  target: number
 }
 
 export interface LlmConfig {
