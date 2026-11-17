@@ -104,3 +104,24 @@ export function stopSpeak(): void {
   if (native()) void TextToSpeech.stop().catch(() => undefined)
   if (webTts) window.speechSynthesis.cancel()
 }
+
+/**
+ * 有没有能念英文的音色。引擎在不代表念得对：中文系统里常常只有普通话音色，
+ * 用它念 hobby 就是中文发音，同学会以为是「声音坏了」。
+ */
+export async function englishVoiceReady(): Promise<boolean> {
+  if (native()) return (await probeNativeVoice()) !== null
+  if (!webTts) return false
+  if (!voices.length) {
+    await new Promise<void>((resolve) => {
+      const done = (): void => {
+        window.clearTimeout(t)
+        window.speechSynthesis.removeEventListener('voiceschanged', done)
+        resolve()
+      }
+      const t = window.setTimeout(done, 1200)
+      window.speechSynthesis.addEventListener('voiceschanged', done)
+    })
+  }
+  return englishVoices().length > 0
+}

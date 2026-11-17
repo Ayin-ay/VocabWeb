@@ -30,6 +30,7 @@ export function DepositView({ app }: { app: App }) {
   const [given, setGiven] = useState('')
   const [verdict, setVerdict] = useState<Verdict | null>(null)
   const [kbOpen, setKbOpen] = useState(false)
+  const [collected, setCollected] = useState<number | null>(null)
   const timer = useRef<number | null>(null)
   const verdictRef = useRef<Verdict | null>(null)
   verdictRef.current = verdict
@@ -120,14 +121,23 @@ export function DepositView({ app }: { app: App }) {
               <span className="tag">待过 {s.pending}</span>
               <span className="tag">正确率 {s.accuracy}%</span>
               <span className="tag">第 {deposit.round} 轮</span>
+              {collected !== null && (
+                <span className="tag" data-tone={collected ? undefined : 'warn'}>
+                  {collected
+                    ? `已重收 ${collected} 词`
+                    : sprint
+                      ? '冲刺里没有错过的词，名单没变'
+                      : '还没有冲刺记录，名单没变'}
+                </span>
+              )}
             </span>
           </div>
           {!app.storageOk && <span className="tag" data-tone="warn">存储不可写</span>}
           <button
             type="button"
             onClick={() => {
-              if (!confirm(`重新收名单会丢掉当前这份 ${s.total} 个词的练习记录，按现在冲刺的错过词重建。`)) return
-              app.depositCollect()
+              if (!confirm(`重新收名单会丢掉当前这份 ${s.total} 个词的练习记录，按现在冲刺的错过词重建，轮次回到第 1 轮。`)) return
+              setCollected(app.depositCollect())
               setVerdict(null)
               setGiven('')
             }}
@@ -205,6 +215,25 @@ export function DepositView({ app }: { app: App }) {
         </section>
       )}
 
+      {!done && word && stage === 'spell' && !verdict && (
+        <div className="kb-wrap">
+          <div className="kb-bar">
+            <button type="button" className="chip" onClick={() => setKbOpen((v) => !v)}>
+              {kbOpen ? '收起键盘' : '展开键盘'}
+            </button>
+          </div>
+          {kbOpen && (
+            <Keyboard
+              onKey={(ch) => setGiven((g) => (g + ch).slice(0, 40))}
+              onBack={() => setGiven((g) => g.slice(0, -1))}
+              onSubmit={submitSpell}
+              onSkip={() => answer(false, given)}
+              canSubmit={Boolean(given.trim())}
+            />
+          )}
+        </div>
+      )}
+
       {verdict && (
         <section className="panel sprint-q" {...swipe}>
           <div className="row-between">
@@ -236,25 +265,6 @@ export function DepositView({ app }: { app: App }) {
 
       {sprint && (
         <Game2048 game={sprint.game} canMove={sprint.canMove} fx={app.gameFx} onMove={app.sprintMove} onNewBoard={app.sprintNewBoard} />
-      )}
-
-      {!done && word && stage === 'spell' && !verdict && (
-        <div className="kb-wrap">
-          <div className="kb-bar">
-            <button type="button" className="chip" onClick={() => setKbOpen((v) => !v)}>
-              {kbOpen ? '收起键盘' : '展开键盘'}
-            </button>
-          </div>
-          {kbOpen && (
-            <Keyboard
-              onKey={(ch) => setGiven((g) => (g + ch).slice(0, 40))}
-              onBack={() => setGiven((g) => g.slice(0, -1))}
-              onSubmit={submitSpell}
-              onSkip={() => answer(false, given)}
-              canSubmit={Boolean(given.trim())}
-            />
-          )}
-        </div>
       )}
     </div>
   )

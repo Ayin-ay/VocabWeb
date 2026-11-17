@@ -32,7 +32,9 @@ export function SprintView({ app }: { app: App }) {
   const [kbOpen, setKbOpen] = useState(false)
   const [reportSeen, setReportSeen] = useState(false)
   const [libOpen, setLibOpen] = useState(false)
-  const timer = useRef<number | null>(null)
+  // 上一词的判定结果只活在内存里：回看用，不进存档
+  const [last, setLast] = useState<Verdict | null>(null)
+  const [rollback, setRollback] = useState(false)
   const verdictRef = useRef<Verdict | null>(null)
   verdictRef.current = verdict
   const libRef = useRef(libOpen)
@@ -67,18 +69,6 @@ export function SprintView({ app }: { app: App }) {
 
   const s = sprint ? stats(sprint) : null
 
-  useEffect(() => {
-    if (!verdict?.correct) return
-    timer.current = window.setTimeout(() => setVerdict(null), 900)
-    return () => {
-      if (timer.current) window.clearTimeout(timer.current)
-    }
-  }, [verdict])
-
-  useEffect(() => () => {
-    if (timer.current) window.clearTimeout(timer.current)
-  }, [])
-
   if (!sprint || !s) return <section className="panel">正在准备冲刺队列…</section>
 
   const say = (text: string) => speak(text, { rate: app.settings.ttsRate, voiceURI: app.settings.voiceURI })
@@ -86,7 +76,10 @@ export function SprintView({ app }: { app: App }) {
   const answer = (correct: boolean, text: string) => {
     if (!word) return
     app.sprintAnswer(word.id, correct)
-    setVerdict({ word, stage, correct, given: text })
+    const v = { word, stage, correct, given: text }
+    setVerdict(v)
+    setLast(v)
+    setRollback(false)
     setGiven('')
     // 不管对错都念一遍：答错时更需要听到正确读音，光看拼写纠不过来
     say(word.en)
@@ -98,6 +91,7 @@ export function SprintView({ app }: { app: App }) {
   }
 
   const finished = Boolean(sprint.finishedAt) && !reportSeen
+  const canRollback = Boolean(last && !verdict && sprint.items[last.word.id])
 
   const queued = new Set(sprint.queue)
   const libRows = LIBS.map((l) => {
@@ -233,6 +227,21 @@ export function SprintView({ app }: { app: App }) {
             </span>
           </div>
 
+          {canRollback && last && (
+            <div className="row">
+              <button
+                type="button"
+                className="chip"
+                onClick={() => {
+                  setVerdict(last)
+                  setRollback(true)
+                }}
+              >
+                回看上一词 · {last.word.en}
+              </button>
+            </div>
+          )}
+
           {stage === 'choice' && choice ? (
             <>
               <div className="sprint-word">
@@ -267,6 +276,25 @@ export function SprintView({ app }: { app: App }) {
             </>
           )}
         </section>
+      )}
+
+      {word && stage === 'spell' && !verdict && (
+        <div className="kb-wrap">
+          <div className="kb-bar">
+            <button type="button" className="chip" onClick={() => setKbOpen((v) => !v)}>
+              {kbOpen ? '收起键盘' : '展开键盘'}
+            </button>
+          </div>
+          {kbOpen && (
+            <Keyboard
+              onKey={(ch) => setGiven((g) => (g + ch).slice(0, 40))}
+              onBack={() => setGiven((g) => g.slice(0, -1))}
+              onSubmit={submitSpell}
+              onSkip={() => answer(false, given)}
+              canSubmit={Boolean(given.trim())}
+            />
+          )}
+        </div>
       )}
 
       {verdict && !libOpen && (
@@ -305,8 +333,15 @@ export function SprintView({ app }: { app: App }) {
             })}
           </div>
           <div className="row sprint-actions">
-            <button type="button" className="btn-primary" onClick={() => setVerdict(null)}>
-              下一题
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => {
+                setVerdict(null)
+                setRollback(false)
+              }}
+            >
+              {rollback ? '返回当前题' : '下一题'}
             </button>
             <button type="button" onClick={() => say(verdict.word.en)}>
               朗读
@@ -316,25 +351,6 @@ export function SprintView({ app }: { app: App }) {
       )}
 
       <Game2048 game={sprint.game} canMove={sprint.canMove} fx={app.gameFx} onMove={app.sprintMove} onNewBoard={app.sprintNewBoard} />
-
-      {word && stage === 'spell' && !verdict && (
-        <div className="kb-wrap">
-          <div className="kb-bar">
-            <button type="button" className="chip" onClick={() => setKbOpen((v) => !v)}>
-              {kbOpen ? '收起键盘' : '展开键盘'}
-            </button>
-          </div>
-          {kbOpen && (
-            <Keyboard
-              onKey={(ch) => setGiven((g) => (g + ch).slice(0, 40))}
-              onBack={() => setGiven((g) => g.slice(0, -1))}
-              onSubmit={submitSpell}
-              onSkip={() => answer(false, given)}
-              canSubmit={Boolean(given.trim())}
-            />
-          )}
-        </div>
-      )}
     </div>
   )
 }

@@ -90,13 +90,10 @@ export function Game2048({
             data-new={born(i) ? '1' : undefined}
           >
             {v || ''}
+            {/* 加分贴着发生合并的那一格飘，钉在棋盘右上角会看着像错位 */}
+            {fx && fx.gained > 0 && i === fx.pop[0] && <span className="float-score">+{fx.gained}</span>}
           </div>
         ))}
-        {fx && fx.gained > 0 && (
-          <span className="float-score" key={`f${fx.seq}`}>
-            +{fx.gained}
-          </span>
-        )}
         {fx && fx.combo >= COMBO_MERGES && (
           <span className="fx-badge" key={`c${fx.seq}`}>
             {fx.combo} 对合并

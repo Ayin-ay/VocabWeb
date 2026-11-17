@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { UnitsPicker } from '../components/Bits'
 import { ALL, LEX, wordsOf } from '../lib/lexicon'
 import { PROVIDER_PRESETS, DEFAULT_LLM, generateNotes, isConfigured, ping } from '../lib/llm'
-import { canSpeak, englishVoices, speak } from '../lib/tts'
+import { canSpeak, englishVoiceReady, englishVoices, speak } from '../lib/tts'
 import { apkVersion, fetchRelease, inApp, isNewer, siteVersion } from '../lib/appshell'
 import type { ReleaseInfo } from '../lib/appshell'
 import type { AiNote } from '../lib/types'
@@ -17,6 +17,7 @@ export function SettingsView({ app }: { app: App }) {
   const [log, setLog] = useState<string[]>([])
   const [probe, setProbe] = useState('')
   const [err, setErr] = useState('')
+  const [voice, setVoice] = useState<boolean | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const backupRef = useRef<HTMLInputElement>(null)
@@ -29,6 +30,10 @@ export function SettingsView({ app }: { app: App }) {
     if (!inApp()) return
     void apkVersion().then(setApk)
     void fetchRelease().then(setRel)
+  }, [])
+
+  useEffect(() => {
+    void englishVoiceReady().then(setVoice)
   }, [])
 
   const todo = ALL.filter((w) => (regen || !app.ai[w.id]) && (w.section !== 'names' || regen) && units.includes(w.unitId))
@@ -92,7 +97,13 @@ export function SettingsView({ app }: { app: App }) {
             App 用系统语音引擎朗读，音色在手机的「设置 → 可访问性 → 文字转语音」里选；这里的语速照样生效。
           </div>
         )}
-        {!speakable && <div className="notice" data-tone="warn" style={{ marginTop: 8 }}>这台设备读不出音，检查一下系统的文字转语音引擎</div>}
+        {voice === false && (
+          <div className="notice" data-tone="warn" style={{ marginTop: 8 }}>
+            {speakable
+              ? '这台设备找不到英文语音，朗读会用中文引擎念英文、或者干脆没声。安卓去「设置 → 可访问性 → 文字转语音」装英文语音，iPhone 去「设置 → 辅助功能 → 朗读内容 → 音色」加 English。'
+              : '这台设备没有可用的文字转语音引擎，先装一个系统 TTS。'}
+          </div>
+        )}
       </section>
 
       <section className="panel">
