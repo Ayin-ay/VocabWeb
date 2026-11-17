@@ -11,6 +11,8 @@ import { DEPOSIT_STREAK, answer as depositAnswer, defaultMark, newDeposit, norma
 import { speechText } from '../src/lib/ttstext'
 import { accuracy, add, dayKey, normalize as normalizeDays, sum, weekKeys, weekRow, weekStart } from '../src/lib/days'
 import type { Days } from '../src/lib/days'
+import { SITE_HOST, drawPoster, posterModel } from '../src/lib/report'
+import { POSTER_H, POSTER_W } from '../src/lib/report'
 import { CAT_ORDER, CORPUS_TOTAL, CORPUS_UNITS, cardsOf, unitOfCard } from '../src/lib/composition'
 import { KEYS } from '../src/lib/store'
 import { inApp, isNewer, siteVersion } from '../src/lib/appshell'
@@ -323,7 +325,7 @@ ok(ALL.every((w) => !/[·・]/.test(w.en)), `词头残留间隔号：${ALL.filte
 ok(ALL.every((w) => w.section !== 'words' || w.pos), '有单词没有词性')
 
 // 备份文件：指纹必须认，坏文件必须拒（放在沉淀数据齐了之后一起测）
-const settings = { showZh: true, ttsRate: 0.9, voiceURI: 'Google US English' }
+const settings = { showZh: true, ttsRate: 0.9, voiceURI: 'Google US English', nick: '阿离' }
 
 // 半程局跨教材单元与四级：备份与沉淀都要在混合词库下跑一遍
 const midway = (() => {
@@ -489,6 +491,106 @@ ok(junk['1999-01-01'] === undefined, '太老的格子直接剪掉，别跟着存
 ok(junk['2026-11-17']?.answered === 0 && junk['2026-11-17']?.best === 5, '格子里坏掉的字段退化成 0，别把整格扔了')
 ok(Object.keys(normalizeDays(null)).length === 0 && Object.keys(normalizeDays([])).length === 0, '没存档时按天空对象')
 ok(KEYS.days === 'vocab.days.v1', '按天计数的存档键名不能改，改了老计数就丢')
+
+// ---- 战绩海报：图上五个数都要跟按天计数对得上 ----
+const pDays = add(
+  add({}, '2026-11-16', { answered: 4, right: 3, mastered: 2, best: 300 }),
+  '2026-11-17',
+  { answered: 6, right: 5, wrong: 1, mastered: 1, deposited: 3, best: 1200 }
+)
+const pm = posterModel(pDays, '  阿离  ', '2026-11-17')
+const cell = (i: number): string => `${pm.rows[i]!.today}/${pm.rows[i]!.week}`
+ok(pm.nick === '阿离', `昵称要 trim 掉空白：${pm.nick}`)
+ok(pm.dateLabel === '2026-11-17 周二', `日期串不对：${pm.dateLabel}`)
+ok(pm.weekLabel === '本周 11-16 周一 ~ 11-17 周二', `周区间不对：${pm.weekLabel}`)
+ok(pm.site === SITE_HOST, `落款网址必须是下载入口那个域名：${pm.site}`)
+ok(pm.rows[0]!.today === 6 && pm.rows[0]!.week === 10, `作答题数不对：${cell(0)}`)
+ok(pm.rows[1]!.today === 83 && pm.rows[1]!.week === 80, `正确率要跟站内口径一致：${cell(1)}`)
+ok(pm.rows[2]!.today === 1 && pm.rows[2]!.week === 3, `新增掌握不对：${cell(2)}`)
+ok(pm.rows[3]!.today === 3 && pm.rows[3]!.week === 3, `沉淀通关不对：${cell(3)}`)
+ok(pm.rows[4]!.today === 1200 && pm.rows[4]!.week === 1200, `2048 要取本周峰值：${cell(4)}`)
+ok(pm.rows.every((r) => r.label && r.unit), '海报上每行都要有名有单位')
+ok(posterModel({}, '', '2026-11-17').nick === '一位同学', '没填昵称时图上要有个说法')
+ok(posterModel({}, '   ', '2026-11-17').nick === '一位同学', '全是空白的昵称也算没填')
+ok(posterModel({}, 'x'.repeat(30), '2026-11-17').nick.length === 12, '昵称再长也要截进图里')
+ok(posterModel({}, 'a', '2026-11-17').rows.every((r) => !r.today && !r.week), '没存档时五个数都该是 0')
+const pNeg = posterModel(add(add({}, '2026-11-17', { answered: 2, right: 2, mastered: -3, deposited: -1 }), '2026-11-16', { mastered: -2 }), 'a', '2026-11-17').rows
+ok(pNeg[2]!.today === 0 && pNeg[3]!.today === 0 && pNeg[2]!.week === 0, `撤销多了也不许在图上写负数：${pNeg[2]!.today}/${pNeg[2]!.week}`)
+ok(posterModel(pDays, 'a', '2026-11-16').weekLabel === '本周首日 11-16 周一', '周一当天区间里不许出现还没到的日子')
+
+/**
+ * 海报是 canvas 画的，本机没有浏览器可看，就用一支记录笔把整张假画一遍。
+ * 钉的是肉眼才会发现的三类事：坐标算成 NaN、字出画布安全边、同一行两栏撞在一起。
+ * 字宽按「数字 0.62em、汉字 1em、其他 0.55em」估，比浏览器略宽，宁可错杀。
+ */
+type Ink = { t: string; x: number; y: number; font: string; align: string }
+const pen = { font: '', align: 'left', drawn: [] as Ink[] }
+const glyphW = (t: string, font: string): number => {
+  const px = Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1] ?? 32)
+  let w = 0
+  for (const ch of t) w += /[0-9,.%]/.test(ch) ? px * 0.62 : /\s/.test(ch) ? px * 0.3 : ch.charCodeAt(0) > 0x2e80 ? px : px * 0.55
+  return w
+}
+const stubCtx = {
+  set font(v: string) { pen.font = v },
+  get font(): string { return pen.font },
+  set textAlign(v: string) { pen.align = v },
+  get textAlign(): string { return pen.align },
+  fillStyle: '',
+  strokeStyle: '',
+  lineWidth: 1,
+  textBaseline: 'alphabetic',
+  save: () => {},
+  restore: () => {},
+  beginPath: () => {},
+  closePath: () => {},
+  moveTo: () => {},
+  lineTo: () => {},
+  arcTo: () => {},
+  fill: () => {},
+  stroke: () => {},
+  fillRect: () => {},
+  fillText: (t: string, x: number, y: number) => { pen.drawn.push({ t, x, y, font: pen.font, align: pen.align }) },
+  measureText: (t: string) => ({ width: glyphW(t, pen.font) })
+} as unknown as CanvasRenderingContext2D
+
+/** 一行字的左右边界：fillText 的 x 是起点、中点还是终点，取决于当时的 textAlign */
+const spanOf = (d: Ink): [number, number] => {
+  const w = glyphW(d.t, d.font)
+  const left = d.align === 'center' ? d.x - w / 2 : d.align === 'right' ? d.x - w : d.x
+  return [left, left + w]
+}
+
+const audit = (m: ReturnType<typeof posterModel>, tag: string): void => {
+  pen.drawn.length = 0
+  drawPoster(stubCtx, m)
+  ok(pen.drawn.length >= 20, `${tag}：海报只落了 ${pen.drawn.length} 处文字，画漏了`)
+  const rows = new Map<number, Array<{ l: number; r: number; t: string }>>()
+  for (const d of pen.drawn) {
+    const [l, r] = spanOf(d)
+    ok(Number.isFinite(d.x) && Number.isFinite(d.y), `${tag}：「${d.t}」坐标算出了 NaN`)
+    ok(l >= 40 && r <= POSTER_W - 40, `${tag}：「${d.t}」出安全边距 ${Math.round(l)} ~ ${Math.round(r)}`)
+    ok(d.y > 40 && d.y <= POSTER_H - 20, `${tag}：「${d.t}」贴着上下沿 y=${d.y}`)
+    rows.set(d.y, [...(rows.get(d.y) ?? []), { l, r, t: d.t }])
+  }
+  for (const [y, items] of rows) {
+    items.sort((a, b) => a.l - b.l)
+    for (let i = 1; i < items.length; i += 1) {
+      ok(items[i]!.l >= items[i - 1]!.r + 2, `${tag}：y=${y} 上「${items[i - 1]!.t}」和「${items[i]!.t}」叠在一起了`)
+    }
+  }
+}
+
+audit(pm, '常规局')
+for (const r of pm.rows) {
+  ok(pen.drawn.filter((d) => d.t === r.label).length === 2, `指标「${r.label}」应在今天和本周各出现一次`)
+}
+ok(pen.drawn.some((d) => d.t === pm.nick), '昵称没上到海报上')
+ok(pen.drawn.some((d) => d.t === SITE_HOST), '落款网址没上到海报上')
+ok(pen.drawn.some((d) => d.t === '1,200'), '2048 分数要按千分位写进图')
+// 极限档：12 字昵称 + 五位数分数 + 四位数题量，按这个尺寸留的栏宽，不许撞版
+const worst = posterModel(add({}, '2026-11-17', { answered: 9999, right: 9999, mastered: 9999, deposited: 9999, best: 99999 }), '一二三四五六七八九十甲乙', '2026-11-17')
+audit(worst, '极限档')
 
 
 const rejects: Array<[string, () => void]> = [

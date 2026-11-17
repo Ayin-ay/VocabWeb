@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CompositionView } from './views/CompositionView'
 import { DepositView } from './views/DepositView'
+import { ReportView } from './views/ReportView'
 import { SettingsView } from './views/SettingsView'
 import { SprintView } from './views/SprintView'
 import { WordbookView } from './views/WordbookView'
@@ -12,7 +13,7 @@ import { onBackPress } from './lib/appshell'
 
 export default function App() {
   const app = useAppState()
-  const [tab, setTab] = useState<'sprint' | 'wordbook' | 'deposit' | 'composition' | 'settings'>('sprint')
+  const [tab, setTab] = useState<'sprint' | 'wordbook' | 'deposit' | 'composition' | 'settings' | 'report'>('sprint')
   const tabRef = useRef(tab)
   tabRef.current = tab
 
@@ -35,6 +36,9 @@ export default function App() {
           词力2048<small>{COUNT.total} 条 · {COUNT.units} 个词库</small>
         </div>
         <nav className="tabs">
+          <button type="button" data-on={tab === 'report' ? '1' : '0'} onClick={() => setTab('report')}>
+            战绩
+          </button>
           <button type="button" data-on={tab === 'sprint' ? '1' : '0'} onClick={() => setTab('sprint')}>
             冲刺
           </button>
@@ -53,7 +57,9 @@ export default function App() {
         </nav>
       </header>
       <main data-tab={tab}>
-        {tab === 'settings' ? (
+        {tab === 'report' ? (
+          <ReportView app={app} onNick={() => setTab('settings')} />
+        ) : tab === 'settings' ? (
           <SettingsView app={app} />
         ) : tab === 'deposit' ? (
           <DepositView app={app} />

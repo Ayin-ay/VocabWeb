@@ -76,6 +76,16 @@ export function SettingsView({ app }: { app: App }) {
             词卡默认显示中文
           </button>
           <div className="field">
+            <label>战绩图昵称</label>
+            <input
+              type="text"
+              maxLength={12}
+              value={app.settings.nick}
+              placeholder="不填则图上写「一位同学」"
+              onChange={(e) => app.setSettings((s) => ({ ...s, nick: e.target.value }))}
+            />
+          </div>
+          <div className="field">
             <label>语速 {app.settings.ttsRate.toFixed(2)}</label>
             <input type="range" min={0.5} max={1.4} step={0.05} value={app.settings.ttsRate} onChange={(e) => app.setSettings((s) => ({ ...s, ttsRate: Number(e.target.value) }))} />
           </div>

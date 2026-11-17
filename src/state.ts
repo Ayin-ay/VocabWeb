@@ -15,7 +15,7 @@ import { DriftError, wrapBackup, unwrapBackup } from './lib/backup'
 import { grade as srsGrade, newCard } from './lib/srs'
 import type { AiNote, CardState, Grade, LlmConfig, QuizRecord, Settings } from './lib/types'
 
-export const DEFAULT_SETTINGS: Settings = { showZh: true, ttsRate: 0.9, voiceURI: '' }
+export const DEFAULT_SETTINGS: Settings = { showZh: true, ttsRate: 0.9, voiceURI: '', nick: '' }
 
 export function useAppState() {
   const [progress, setProgress] = useMap<CardState>(KEYS.progress)

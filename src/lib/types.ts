@@ -55,6 +55,8 @@ export interface Settings {
   showZh: boolean
   ttsRate: number
   voiceURI: string
+  /** 战绩图上显示的昵称，只存本机，空则图上写「一位同学」 */
+  nick: string
 }
 
 export interface LlmConfig {

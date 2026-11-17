@@ -663,3 +663,7 @@ main { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
   .sprint-actions button { min-height: 38px; }
 }
 
+/* 战绩海报：屏上这张画布就是导出的那张图，所以只按容器缩放，不改内部尺寸 */
+.poster-wrap { display: flex; justify-content: center; margin-top: 10px; }
+.poster-canvas { width: 100%; max-width: 430px; height: auto; border-radius: var(--radius); box-shadow: var(--shadow); }
+
