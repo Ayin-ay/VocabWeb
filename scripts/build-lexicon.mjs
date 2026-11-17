@@ -175,7 +175,7 @@ for (const u of units) {
 
 const flat = units.flatMap((u) => u.sections.flatMap((s) => s.entries))
 const lexicon = {
-  source: '《新视野大学英语》B1U1–B2U4 课后词表（拍照提取）+ 大学英语四级大纲词表（CET4）',
+  source: '《新视野大学英语》B1U1–B2U5 课后词表（拍照提取）+ 大学英语四级大纲词表（CET4）',
   builtAt: new Date().toISOString().slice(0, 10),
   total: flat.length,
   units

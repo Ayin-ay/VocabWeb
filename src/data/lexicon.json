@@ -1,7 +1,7 @@
 {
-  "source": "《新视野大学英语》B1U1–B2U4 课后词表（拍照提取）+ 大学英语四级大纲词表（CET4）",
+  "source": "《新视野大学英语》B1U1–B2U5 课后词表（拍照提取）+ 大学英语四级大纲词表（CET4）",
   "builtAt": "2026-11-17",
-  "total": 5216,
+  "total": 5301,
   "units": [
     {
       "id": "B1U1",
@@ -4991,6 +4991,633 @@
               "en": "the Middle East",
               "pos": "",
               "zh": "中东（一般泛指欧、亚、非三洲连接的地区）"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "B2U5",
+      "book": 2,
+      "unit": 5,
+      "label": "第2册 Unit 5",
+      "sections": [
+        {
+          "match": {},
+          "key": "words",
+          "label": "单词",
+          "title": "单词(New words)",
+          "entries": [
+            {
+              "id": "B2U5-words-1",
+              "num": 1,
+              "en": "console",
+              "pos": "vt.",
+              "zh": "安慰；慰藉"
+            },
+            {
+              "id": "B2U5-words-2",
+              "num": 2,
+              "en": "heal",
+              "pos": "v.",
+              "zh": "（在精神或感情上）（使）复原；（使）坚强起来；（使）康复；复原"
+            },
+            {
+              "id": "B2U5-words-3",
+              "num": 3,
+              "en": "coincidence",
+              "pos": "n.",
+              "zh": "巧合；巧事"
+            },
+            {
+              "id": "B2U5-words-4",
+              "num": 4,
+              "en": "therapy",
+              "pos": "n.",
+              "zh": "治疗；疗法"
+            },
+            {
+              "id": "B2U5-words-5",
+              "num": 5,
+              "en": "propose",
+              "pos": "vt.",
+              "zh": "提议；建议"
+            },
+            {
+              "id": "B2U5-words-6",
+              "num": 6,
+              "en": "fleeting",
+              "pos": "a.",
+              "zh": "短暂的；飞快的"
+            },
+            {
+              "id": "B2U5-words-7",
+              "num": 7,
+              "en": "betrayal",
+              "pos": "n.",
+              "zh": "背叛；出卖"
+            },
+            {
+              "id": "B2U5-words-8",
+              "num": 8,
+              "en": "companionship",
+              "pos": "n.",
+              "zh": "友谊；友好交往"
+            },
+            {
+              "id": "B2U5-words-9",
+              "num": 9,
+              "en": "insight",
+              "pos": "n.",
+              "zh": "（尤指对复杂情况、看法的）领悟；见解"
+            },
+            {
+              "id": "B2U5-words-10",
+              "num": 10,
+              "en": "narrator",
+              "pos": "n.",
+              "zh": "叙述者；讲述者"
+            },
+            {
+              "id": "B2U5-words-11",
+              "num": 11,
+              "en": "monologue",
+              "pos": "n.",
+              "zh": "长篇独白"
+            },
+            {
+              "id": "B2U5-words-12",
+              "num": 12,
+              "en": "paradoxically",
+              "pos": "ad.",
+              "zh": "出乎意料地；反常地"
+            },
+            {
+              "id": "B2U5-words-13",
+              "num": 13,
+              "en": "interior",
+              "pos": "a./n.",
+              "zh": "内心的；精神的；内部；里面"
+            },
+            {
+              "id": "B2U5-words-14",
+              "num": 14,
+              "en": "universal",
+              "pos": "a.",
+              "zh": "普遍的；全体的；共同的"
+            },
+            {
+              "id": "B2U5-words-15",
+              "num": 15,
+              "en": "universality",
+              "pos": "n.",
+              "zh": "普遍性；通用性"
+            },
+            {
+              "id": "B2U5-words-16",
+              "num": 16,
+              "en": "timelessness",
+              "pos": "n.",
+              "zh": "永恒；不朽"
+            },
+            {
+              "id": "B2U5-words-17",
+              "num": 17,
+              "en": "subconscious",
+              "pos": "a.",
+              "zh": "下意识的；潜意识的"
+            },
+            {
+              "id": "B2U5-words-18",
+              "num": 18,
+              "en": "ease",
+              "pos": "v./n.",
+              "zh": "缓解；减轻；容易；轻易；不费劲"
+            },
+            {
+              "id": "B2U5-words-19",
+              "num": 19,
+              "en": "empathetic",
+              "pos": "a.",
+              "zh": "同情的；共鸣的"
+            },
+            {
+              "id": "B2U5-words-20",
+              "num": 20,
+              "en": "mild",
+              "pos": "a.",
+              "zh": "不严重的；轻微的；不浓烈的；淡的；不辣的"
+            },
+            {
+              "id": "B2U5-words-21",
+              "num": 21,
+              "en": "symptom",
+              "pos": "n.",
+              "zh": "症状"
+            },
+            {
+              "id": "B2U5-words-22",
+              "num": 22,
+              "en": "bibliotherapist",
+              "pos": "n.",
+              "zh": "阅读治疗专家"
+            },
+            {
+              "id": "B2U5-words-23",
+              "num": 23,
+              "en": "continually",
+              "pos": "ad.",
+              "zh": "多次重复地；频繁地；持续地；不间断地"
+            },
+            {
+              "id": "B2U5-words-24",
+              "num": 24,
+              "en": "grieve",
+              "pos": "v.",
+              "zh": "（尤指因所爱之人去世而）感到悲痛"
+            },
+            {
+              "id": "B2U5-words-25",
+              "num": 25,
+              "en": "plot",
+              "pos": "n.",
+              "zh": "（书、电影、戏剧的）情节"
+            },
+            {
+              "id": "B2U5-words-26",
+              "num": 26,
+              "en": "fictional",
+              "pos": "a.",
+              "zh": "虚构的；编造的；小说（中）的"
+            },
+            {
+              "id": "B2U5-words-27",
+              "num": 27,
+              "en": "retirement",
+              "pos": "n.",
+              "zh": "退休；退职"
+            },
+            {
+              "id": "B2U5-words-28",
+              "num": 28,
+              "en": "transient",
+              "pos": "a.",
+              "zh": "短暂的；转瞬即逝的；一时的"
+            },
+            {
+              "id": "B2U5-words-29",
+              "num": 29,
+              "en": "transience",
+              "pos": "n.",
+              "zh": "短暂；转瞬即逝"
+            },
+            {
+              "id": "B2U5-words-30",
+              "num": 30,
+              "en": "messy",
+              "pos": "a.",
+              "zh": "（状况）棘手的；脏的；乱的"
+            },
+            {
+              "id": "B2U5-words-31",
+              "num": 31,
+              "en": "grief",
+              "pos": "n.",
+              "zh": "悲痛，极度悲伤（尤指因所爱之人去世）"
+            },
+            {
+              "id": "B2U5-words-32",
+              "num": 32,
+              "en": "despair",
+              "pos": "n.",
+              "zh": "绝望"
+            },
+            {
+              "id": "B2U5-words-33",
+              "num": 33,
+              "en": "memoir",
+              "pos": "n.",
+              "zh": "传略；实录；（名人）回忆录"
+            },
+            {
+              "id": "B2U5-words-34",
+              "num": 34,
+              "en": "narrative",
+              "pos": "n.",
+              "zh": "叙述；叙述技巧；（尤指小说中的）叙述，记叙"
+            },
+            {
+              "id": "B2U5-words-35",
+              "num": 35,
+              "en": "optimistic",
+              "pos": "a.",
+              "zh": "乐观的；乐观主义的"
+            },
+            {
+              "id": "B2U5-words-36",
+              "num": 36,
+              "en": "evolution",
+              "pos": "n.",
+              "zh": "演变；逐步发展；进化（论）"
+            },
+            {
+              "id": "B2U5-words-37",
+              "num": 37,
+              "en": "netspeak",
+              "pos": "n.",
+              "zh": "网络语言"
+            },
+            {
+              "id": "B2U5-words-38",
+              "num": 38,
+              "en": "slang",
+              "pos": "n.",
+              "zh": "俚语"
+            },
+            {
+              "id": "B2U5-words-39",
+              "num": 39,
+              "en": "abbreviation",
+              "pos": "n.",
+              "zh": "缩略语，缩写（形式）"
+            },
+            {
+              "id": "B2U5-words-40",
+              "num": 40,
+              "en": "stretch",
+              "pos": "v.",
+              "zh": "（使）变大；（使）变松；拉长"
+            },
+            {
+              "id": "B2U5-words-41",
+              "num": 41,
+              "en": "crowdfunding",
+              "pos": "n.",
+              "zh": "众筹（向大众募集资金的做法，常在因特网上进行）"
+            },
+            {
+              "id": "B2U5-words-42",
+              "num": 42,
+              "en": "selfie",
+              "pos": "n.",
+              "zh": "自拍照片"
+            },
+            {
+              "id": "B2U5-words-43",
+              "num": 43,
+              "en": "cyberbullying",
+              "pos": "n.",
+              "zh": "网络霸凌（欺凌）"
+            },
+            {
+              "id": "B2U5-words-44",
+              "num": 44,
+              "en": "pre-existing",
+              "pos": "a.",
+              "zh": "先于…存在的"
+            },
+            {
+              "id": "B2U5-words-45",
+              "num": 45,
+              "en": "engagement",
+              "pos": "n.",
+              "zh": "密切关系；婚约；订婚期间"
+            },
+            {
+              "id": "B2U5-words-46",
+              "num": 46,
+              "en": "accelerate",
+              "pos": "v.",
+              "zh": "（使）加快；（使）加速"
+            },
+            {
+              "id": "B2U5-words-47",
+              "num": 47,
+              "en": "lexicon",
+              "pos": "n.",
+              "zh": "（个人、语言或学科的）词汇"
+            },
+            {
+              "id": "B2U5-words-48",
+              "num": 48,
+              "en": "TTFN",
+              "pos": "abbr.",
+              "zh": "(ta-ta for now) 回头见（用于电子邮件和手机短信中）"
+            },
+            {
+              "id": "B2U5-words-49",
+              "num": 49,
+              "en": "trace",
+              "pos": "vt.",
+              "zh": "追溯；追查；仔细找寻"
+            },
+            {
+              "id": "B2U5-words-50",
+              "num": 50,
+              "en": "doh",
+              "pos": "int.",
+              "zh": "噢，呀（幽默用法，意识到自己做错事或说蠢话时发出的感叹语）"
+            },
+            {
+              "id": "B2U5-words-51",
+              "num": 51,
+              "en": "directory",
+              "pos": "n.",
+              "zh": "（通常按字母顺序排列的）地址录，名录，电话簿"
+            },
+            {
+              "id": "B2U5-words-52",
+              "num": 52,
+              "en": "assistance",
+              "pos": "n.",
+              "zh": "帮助；援助"
+            },
+            {
+              "id": "B2U5-words-53",
+              "num": 53,
+              "en": "blur",
+              "pos": "v.",
+              "zh": "（使）（想法、主题等）难以区分，模糊；（使）（某物）模糊不清"
+            },
+            {
+              "id": "B2U5-words-54",
+              "num": 54,
+              "en": "distinction",
+              "pos": "n.",
+              "zh": "差别；区别；差异"
+            },
+            {
+              "id": "B2U5-words-55",
+              "num": 55,
+              "en": "prevalent",
+              "pos": "a.",
+              "zh": "普遍的；流行的"
+            },
+            {
+              "id": "B2U5-words-56",
+              "num": 56,
+              "en": "linguistics",
+              "pos": "n.",
+              "zh": "语言学"
+            },
+            {
+              "id": "B2U5-words-57",
+              "num": 57,
+              "en": "acronym",
+              "pos": "n.",
+              "zh": "首字母缩略词"
+            },
+            {
+              "id": "B2U5-words-58",
+              "num": 58,
+              "en": "LOL",
+              "pos": "abbr.",
+              "zh": "(laughing out loud) 大声笑（用于电子邮件、手机短信等中表示认为某事很好笑）"
+            },
+            {
+              "id": "B2U5-words-59",
+              "num": 59,
+              "en": "longevity",
+              "pos": "n.",
+              "zh": "持续时间；寿命"
+            },
+            {
+              "id": "B2U5-words-60",
+              "num": 60,
+              "en": "eligible",
+              "pos": "a.",
+              "zh": "合格的；有资格的"
+            },
+            {
+              "id": "B2U5-words-61",
+              "num": 61,
+              "en": "revisit",
+              "pos": "vt.",
+              "zh": "重新考虑；再次讨论；重游；再访"
+            },
+            {
+              "id": "B2U5-words-62",
+              "num": 62,
+              "en": "usage",
+              "pos": "n.",
+              "zh": "使用方法；使用量；（词语的）用法"
+            },
+            {
+              "id": "B2U5-words-63",
+              "num": 63,
+              "en": "mainstream",
+              "pos": "a./n.",
+              "zh": "主流的；主要的；（思想或方法的）主流；主流群体"
+            },
+            {
+              "id": "B2U5-words-64",
+              "num": 64,
+              "en": "fuzzy",
+              "pos": "a.",
+              "zh": "模糊的；不明确的；（形状或声音）模糊的"
+            },
+            {
+              "id": "B2U5-words-65",
+              "num": 65,
+              "en": "appearance",
+              "pos": "n.",
+              "zh": "首次出现（使用）；出现；外表；外观"
+            },
+            {
+              "id": "B2U5-words-66",
+              "num": 66,
+              "en": "jargon",
+              "pos": "n.",
+              "zh": "行话；术语（含贬义）"
+            },
+            {
+              "id": "B2U5-words-67",
+              "num": 67,
+              "en": "timeless",
+              "pos": "a.",
+              "zh": "不受时间影响的；永不过时的"
+            },
+            {
+              "id": "B2U5-words-68",
+              "num": 68,
+              "en": "impose",
+              "pos": "vt.",
+              "zh": "将（想法、信仰等）强加（于某人）；强制推行；强制实行"
+            },
+            {
+              "id": "B2U5-words-69",
+              "num": 69,
+              "en": "dislike",
+              "pos": "n./vt.",
+              "zh": "不喜欢的东西；不喜欢；讨厌"
+            },
+            {
+              "id": "B2U5-words-70",
+              "num": 70,
+              "en": "worrisome",
+              "pos": "a.",
+              "zh": "令人焦虑的"
+            },
+            {
+              "id": "B2U5-words-71",
+              "num": 71,
+              "en": "fascinating",
+              "pos": "a.",
+              "zh": "迷人的；非常有趣的"
+            },
+            {
+              "id": "B2U5-words-72",
+              "num": 72,
+              "en": "remake",
+              "pos": "vt.",
+              "zh": "(remade, remade)（尤指以不同的方式）重新制作"
+            }
+          ]
+        },
+        {
+          "match": {},
+          "key": "phrases",
+          "label": "词语",
+          "title": "词语(Phrases and expressions)",
+          "entries": [
+            {
+              "id": "B2U5-phrases-1",
+              "num": 1,
+              "en": "one after the other",
+              "pos": "",
+              "zh": "一个接一个地；接二连三地"
+            },
+            {
+              "id": "B2U5-phrases-2",
+              "num": 2,
+              "en": "in the hope of / that",
+              "pos": "",
+              "zh": "抱着…的希望"
+            },
+            {
+              "id": "B2U5-phrases-3",
+              "num": 3,
+              "en": "one's fair share",
+              "pos": "",
+              "zh": "（问题，成功或冒险经历等）相当多的"
+            },
+            {
+              "id": "B2U5-phrases-4",
+              "num": 4,
+              "en": "come and go",
+              "pos": "",
+              "zh": "时来时去"
+            },
+            {
+              "id": "B2U5-phrases-5",
+              "num": 5,
+              "en": "speed up",
+              "pos": "",
+              "zh": "（使）加快速度"
+            },
+            {
+              "id": "B2U5-phrases-6",
+              "num": 6,
+              "en": "through / by word of mouth",
+              "pos": "",
+              "zh": "口口相传"
+            },
+            {
+              "id": "B2U5-phrases-7",
+              "num": 7,
+              "en": "stick around",
+              "pos": "",
+              "zh": "待在某地；待在附近"
+            },
+            {
+              "id": "B2U5-phrases-8",
+              "num": 8,
+              "en": "keep up with",
+              "pos": "",
+              "zh": "跟上；保持同步"
+            }
+          ]
+        },
+        {
+          "match": {},
+          "key": "names",
+          "label": "专有名词",
+          "title": "专有名词(Proper names)",
+          "entries": [
+            {
+              "id": "B2U5-names-1",
+              "num": 1,
+              "en": "Michel de Montaigne",
+              "pos": "",
+              "zh": "米歇尔·德·蒙田（法国作家、哲学家）"
+            },
+            {
+              "id": "B2U5-names-2",
+              "num": 2,
+              "en": "University of Sussex",
+              "pos": "",
+              "zh": "萨塞克斯大学（英国大学，位于英格兰）"
+            },
+            {
+              "id": "B2U5-names-3",
+              "num": 3,
+              "en": "Helen Garner",
+              "pos": "",
+              "zh": "海伦·加纳（澳大利亚作家）"
+            },
+            {
+              "id": "B2U5-names-4",
+              "num": 4,
+              "en": "Robert Dessaux",
+              "pos": "",
+              "zh": "罗伯特·德塞（澳大利亚作家）"
+            },
+            {
+              "id": "B2U5-names-5",
+              "num": 5,
+              "en": "Bangor University",
+              "pos": "",
+              "zh": "班戈大学（英国大学，位于威尔士）"
             }
           ]
         }

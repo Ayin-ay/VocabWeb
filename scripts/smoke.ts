@@ -25,9 +25,9 @@ const ok = (cond: boolean, msg: string) => {
   if (!cond) fails.push(msg)
 }
 
-// 教材八单元是拍照录进来的基准，条数一动就说明解析出过问题；四级这类新词库只要求成库
+// 教材九个单元是拍照录进来的基准，条数一动就说明解析出过问题；四级这类新词库只要求成库
 const TEXTBOOK = ALL.filter((w) => w.unitId !== 'CET4')
-ok(TEXTBOOK.length === 679, `拍照录入的教材词条 ${TEXTBOOK.length} 条，应为 679`)
+ok(TEXTBOOK.length === 764, `拍照录入的教材词条 ${TEXTBOOK.length} 条，应为 764`)
 ok(COUNT.total === ALL.length && COUNT.units === LIBS.length, '词条总数或词库数与词表不一致')
 ok(new Set(ALL.map((w) => w.id)).size === ALL.length, '存在重复 id')
 ok(ALL.every((w) => w.en && w.zh), '有空字段')
