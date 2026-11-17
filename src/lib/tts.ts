@@ -74,16 +74,40 @@ async function probeNativeVoice(): Promise<number | null> {
   return nativeVoice
 }
 
-/** 浏览器那套：也是 App 里原生引擎叫不通时的唯一退路 */
-function webSpeak(said: string, opt: SpeakOptions): void {
-  if (!webTts) return
-  const u = new SpeechSynthesisUtterance(said)
-  u.lang = 'en-US'
-  u.rate = clampRate(opt.rate)
-  const v = pickVoice(englishVoices(), opt.voiceURI)
-  if (v) u.voice = v
-  window.speechSynthesis.cancel()
-  window.speechSynthesis.speak(u)
+export type SpeakVia = 'native' | 'web' | 'net'
+export interface SpeakResult {
+  err: string | null
+  via: SpeakVia
+}
+
+/** 浏览器那套：装了引擎的浏览器能出声，安卓 WebView 常常整个接口都不存在 */
+function webSpeak(said: string, opt: SpeakOptions): Promise<SpeakResult> {
+  return new Promise((resolve) => {
+    const finish = (err: string | null): void => {
+      window.clearTimeout(t)
+      resolve({ err, via: 'web' })
+    }
+    if (!webTts) {
+      finish('这台设备没有文字转语音接口')
+      return
+    }
+    const u = new SpeechSynthesisUtterance(said)
+    u.lang = 'en-US'
+    u.rate = clampRate(opt.rate)
+    const v = pickVoice(englishVoices(), opt.voiceURI)
+    if (v) u.voice = v
+    let settled = false
+    const done = (err: string | null): void => {
+      if (settled) return
+      settled = true
+      finish(err)
+    }
+    const t = window.setTimeout(() => done('网页语音没响应'), 4000)
+    u.onstart = () => done(null)
+    u.onerror = () => done('网页语音：引擎拒绝朗读')
+    window.speechSynthesis.cancel()
+    window.speechSynthesis.speak(u)
+  })
 }
 
 const why = (e: unknown): string => {
@@ -92,39 +116,115 @@ const why = (e: unknown): string => {
 }
 
 /**
- * 念一遍。返回 null 表示调用通了，返回字符串是失败原因。
- * 原生那一路以前是 catch 掉就完事，结果引擎叫不通时整个应用一声不响、也没处看原因。
+ * 有道免费发音：不吃系统引擎，同学装机不用配置就能听见。type=2 是美音。
+ * 只喂词条原文——清洗过的「somebody, for example」这种长串它念不出来。
  */
-export async function speak(text: string, opt: SpeakOptions): Promise<string | null> {
-  const said = speechText(text)
-  if (!said) return '要念的内容是空的'
-  if (native()) {
-    try {
-      const voice = await probeNativeVoice()
-      await TextToSpeech.speak({
-        text: said,
-        lang: 'en-US',
-        rate: clampRate(opt.rate),
-        pitch: 1,
-        volume: 1,
-        ...(voice === null ? {} : { voice })
-      })
-      return null
-    } catch (e) {
-      const msg = `系统引擎：${why(e)}`
-      if (!webTts) return msg
-      webSpeak(said, opt)
-      return `${msg}（已改走网页语音）`
+let netAudio: HTMLAudioElement | null = null
+
+function netSpeak(word: string, opt: SpeakOptions): Promise<SpeakResult> {
+  return new Promise((resolve) => {
+    const finish = (err: string | null): void => {
+      window.clearTimeout(t)
+      resolve({ err, via: 'net' })
     }
+    if (typeof Audio === 'undefined') {
+      finish('这台设备放不了音频')
+      return
+    }
+    if (netAudio) netAudio.pause()
+    const a = new Audio(`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(word)}&type=2`)
+    netAudio = a
+    let settled = false
+    const done = (err: string | null): void => {
+      if (settled) return
+      settled = true
+      finish(err)
+    }
+    const t = window.setTimeout(() => done('在线发音没响应：手机网络不通？'), 7000)
+    a.onplaying = () => done(null)
+    a.onerror = () => done('在线发音取不到音频：手机网络不通？')
+    a.onloadedmetadata = () => {
+      a.playbackRate = clampRate(opt.rate)
+    }
+    void a.play().catch(() => undefined)
+  })
+}
+
+async function nativeSpeak(said: string, opt: SpeakOptions): Promise<SpeakResult> {
+  try {
+    const voice = await probeNativeVoice()
+    await TextToSpeech.speak({
+      text: said,
+      lang: 'en-US',
+      rate: clampRate(opt.rate),
+      pitch: 1,
+      volume: 1,
+      ...(voice === null ? {} : { voice })
+    })
+    return { err: null, via: 'native' }
+  } catch (e) {
+    return { err: `系统引擎：${why(e)}`, via: 'native' }
   }
-  if (!webTts) return '这台设备没有文字转语音接口'
-  webSpeak(said, opt)
-  return null
+}
+
+/**
+ * 系统引擎通不通记一次：不通的话每题都白等两趟失败 + 1.5 秒，朗读会拖到手感很烂。
+ * 试听和「查引擎」会把它清掉重问，所以装完引擎不用重启 App。
+ */
+let nativeOk: boolean | null = null
+
+export function resetNativeProbe(): void {
+  nativeOk = null
+  nativeProbed = false
+  nativeVoice = null
+}
+
+/**
+ * 念一遍。err 为 null 表示确实开始出声了；err 非空是最后一路失败的原因。
+ * 顺序：App 里先系统引擎（绑定是异步的，失败等 1.5 秒再试一次）→ 在线发音；
+ * 浏览器先网页语音 → 在线发音。
+ */
+export async function speak(text: string, opt: SpeakOptions): Promise<SpeakResult> {
+  const word = text.trim()
+  const said = speechText(text)
+  if (!said) return { err: '要念的内容是空的', via: 'native' }
+  if (native()) {
+    if (nativeOk === false) return netSpeak(word, opt)
+    const first = await nativeSpeak(said, opt)
+    if (!first.err) {
+      nativeOk = true
+      return first
+    }
+    await new Promise((r) => window.setTimeout(r, 1500))
+    const again = await nativeSpeak(said, opt)
+    if (!again.err) {
+      nativeOk = true
+      return again
+    }
+    nativeOk = false
+    const net = await netSpeak(word, opt)
+    return net.err ? { ...net, err: `${net.err}（${again.err}）` } : net
+  }
+  const web = await webSpeak(said, opt)
+  if (!web.err) return web
+  return netSpeak(word, opt)
+}
+
+/** 拉起手机系统的「文字转语音」设置/安装页，只有装机的 App 里能用 */
+export async function openTtsInstall(): Promise<string | null> {
+  if (!native()) return '这一步只在装机的 App 里有效，浏览器请用系统的语音设置'
+  try {
+    await TextToSpeech.openInstall()
+    return null
+  } catch (e) {
+    return `打不开系统语音设置：${why(e)}`
+  }
 }
 
 export function stopSpeak(): void {
   if (native()) void TextToSpeech.stop().catch(() => undefined)
   if (webTts) window.speechSynthesis.cancel()
+  if (netAudio) netAudio.pause()
 }
 
 /**
@@ -150,10 +250,12 @@ export async function englishVoiceReady(): Promise<boolean> {
 
 /** 设置页「查引擎」：把问得到的事实逐条列出来，比在手机上猜音量或猜引擎有用 */
 export async function engineReport(): Promise<string[]> {
+  resetNativeProbe()
+  const netRow = '朗读兜底：有道在线发音（要联网）'
   if (!native()) {
-    if (!webTts) return ['运行环境：浏览器', '网页语音接口：没有（这台设备不暴露 speechSynthesis）']
+    if (!webTts) return ['运行环境：浏览器', '网页语音接口：没有（这台设备不暴露 speechSynthesis）', netRow]
     const list = englishVoices()
-    return ['运行环境：浏览器', '网页语音接口：有', `英文音色 ${list.length} 个${list.length ? '' : '（只能交给默认引擎）'}`]
+    return ['运行环境：浏览器', '网页语音接口：有', `英文音色 ${list.length} 个${list.length ? '' : '（只能交给默认引擎）'}`, netRow]
   }
   const rows: string[] = ['运行环境：App', '原生桥：通（能读到 APK 版本才会走到这里）']
   try {
@@ -168,5 +270,6 @@ export async function engineReport(): Promise<string[]> {
   } catch (e) {
     rows.push(`音色查询失败：${why(e)}`)
   }
+  rows.push(netRow)
   return rows
 }

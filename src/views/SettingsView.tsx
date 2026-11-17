@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { UnitsPicker } from '../components/Bits'
 import { ALL, LEX, wordsOf } from '../lib/lexicon'
 import { PROVIDER_PRESETS, DEFAULT_LLM, generateNotes, isConfigured, ping } from '../lib/llm'
-import { canSpeak, englishVoiceReady, englishVoices, engineReport, speak } from '../lib/tts'
+import { canSpeak, englishVoiceReady, englishVoices, engineReport, openTtsInstall, resetNativeProbe, speak } from '../lib/tts'
+import type { SpeakVia } from '../lib/tts'
 import { apkVersion, fetchRelease, inApp, isNewer, siteVersion } from '../lib/appshell'
 import type { ReleaseInfo } from '../lib/appshell'
 import type { AiNote } from '../lib/types'
@@ -19,6 +20,7 @@ export function SettingsView({ app }: { app: App }) {
   const [err, setErr] = useState('')
   const [voice, setVoice] = useState<boolean | null>(null)
   const [speakErr, setSpeakErr] = useState<string | null>(null)
+  const [via, setVia] = useState<SpeakVia | null>(null)
   const [report, setReport] = useState<string[] | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -95,7 +97,11 @@ export function SettingsView({ app }: { app: App }) {
               type="button"
               onClick={() => {
                 setReport(null)
-                void speak('ambitious', { rate: app.settings.ttsRate, voiceURI: app.settings.voiceURI }).then(setSpeakErr)
+                resetNativeProbe()
+                void speak('ambitious', { rate: app.settings.ttsRate, voiceURI: app.settings.voiceURI }).then((r) => {
+                  setSpeakErr(r.err)
+                  setVia(r.via)
+                })
               }}
               disabled={!speakable}
             >
@@ -112,11 +118,29 @@ export function SettingsView({ app }: { app: App }) {
             >
               查引擎
             </button>
+            {wrapped && (
+              <button
+                type="button"
+                className="chip"
+                onClick={() => {
+                  setReport(null)
+                  setSpeakErr(null)
+                  void openTtsInstall().then(setSpeakErr)
+                }}
+              >
+                去装语音
+              </button>
+            )}
           </div>
         </div>
         {speakErr && (
           <div className="notice" data-tone="warn" style={{ marginTop: 8 }}>
             {speakErr}
+          </div>
+        )}
+        {!speakErr && via === 'net' && (
+          <div className="muted" style={{ marginTop: 8 }}>
+            刚才这句走的是有道在线发音：这台手机的系统语音引擎绑不上，朗读改从网上取音频，语速照样生效，但要联网。
           </div>
         )}
         {report && (
@@ -133,9 +157,11 @@ export function SettingsView({ app }: { app: App }) {
         )}
         {voice === false && (
           <div className="notice" data-tone="warn" style={{ marginTop: 8 }}>
-            {speakable
-              ? '这台设备找不到英文语音，朗读会用中文引擎念英文、或者干脆没声。安卓去「设置 → 可访问性 → 文字转语音」装英文语音，iPhone 去「设置 → 辅助功能 → 朗读内容 → 音色」加 English。'
-              : '这台设备没有可用的文字转语音引擎，先装一个系统 TTS。'}
+            {wrapped
+              ? '这台手机的系统语音引擎绑不上（多半是没装或被禁用）。朗读会自动改走有道在线发音，要联网；点「去装语音」装个系统引擎就能离线读。'
+              : speakable
+                ? '这台设备找不到英文语音，朗读会改走有道在线发音（要联网）。想离线读：安卓去「设置 → 可访问性 → 文字转语音」装英文语音，iPhone 去「设置 → 辅助功能 → 朗读内容 → 音色」加 English。'
+                : '这台设备没有文字转语音接口，朗读只能靠有道在线发音（要联网）。'}
           </div>
         )}
       </section>
