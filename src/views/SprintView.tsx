@@ -58,6 +58,13 @@ export function SprintView({ app }: { app: App }) {
     []
   )
 
+  /** 答对就自动下一题；答错留着看正确拼写。进沉淀的自评不在这里点也行——顶上「回看上一词」还能翻出来 */
+  useEffect(() => {
+    if (!verdict || !verdict.correct || rollback) return
+    const t = window.setTimeout(() => setVerdict(null), 900)
+    return () => window.clearTimeout(t)
+  }, [verdict, rollback])
+
   const word = sprint && !verdict && !libOpen ? front(sprint) : null
   const item = word && sprint ? sprint.items[word.id] : undefined
   const stage = item?.stage ?? 'choice'
