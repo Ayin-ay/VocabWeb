@@ -246,7 +246,9 @@ export function SprintView({ app }: { app: App }) {
       {!finished && word && !verdict && (
         <section className="panel sprint-q">
           <div className="row-between">
-            <span className="tag">{stage === 'spell' ? '第二次遇见 · 拼写' : '第一次遇见 · 选中文'}</span>
+            <span className="tag">
+              第 {item ? item.right + item.wrong + 1 : 1} 次遇见 · {stage === 'spell' ? '拼写' : '选中文'}
+            </span>
             <span className="muted">
               {word.unitId} · {word.sectionLabel}
             </span>
@@ -293,6 +295,7 @@ export function SprintView({ app }: { app: App }) {
                 <span className="muted mono">
                   {word.pos || '—'} · {word.en.length} 个字母 · 首字母 {word.en.slice(0, 1)}
                 </span>
+                {item?.wrong ? <span className="tag" data-tone="warn">错过 {item.wrong} 次</span> : null}
                 {item?.mastered ? <span className="tag">已掌握</span> : null}
               </div>
               <button type="button" className="sprint-typed" data-empty={given ? undefined : '1'} onClick={() => setKbOpen(true)}>
