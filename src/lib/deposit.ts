@@ -30,12 +30,12 @@ const blank = (): DepositItem => ({ right: 0, wrong: 0, streak: 0 })
 /** 默认判据：这一轮答错过至少一次就进沉淀 */
 export const defaultMark = (it: ItemState | undefined): 'in' | 'out' => ((it?.wrong ?? 0) > 0 ? 'in' : 'out')
 
-/** 沉淀名单：先看玩家在判定卡上的自评，没自评才按「答错过」这条默认 */
+/** 沉淀名单：借过的词一律不收，其余先看玩家在判定卡上的自评，没自评才按「答错过」这条默认 */
 export function rosterOf(sprint: SprintState): string[] {
   const ids: string[] = []
   for (const w of ALL) {
     const it = sprint.items[w.id]
-    if (!it) continue
+    if (!it || it.passed) continue
     if (it.mark ? it.mark === 'in' : defaultMark(it) === 'in') ids.push(w.id)
   }
   return ids
@@ -67,6 +67,26 @@ export function requeue(state: DepositState): DepositState {
 }
 
 export const front = (state: DepositState): Word | null => WORD_BY_ID.get(state.queue[0] ?? '') ?? null
+
+/**
+ * 借过一个已经在沉淀名单里的词：从名单和队列里摘掉，名单空了这一轮就算练完。
+ * 不记沉淀通关——它不是连对到位出去的，是玩家直接放过的。
+ */
+export function drop(state: DepositState, id: string): DepositState | null {
+  if (!state.roster.includes(id)) return state
+  const roster = state.roster.filter((x) => x !== id)
+  if (!roster.length) return null
+  const queue = state.queue.filter((x) => x !== id)
+  const items = { ...state.items }
+  delete items[id]
+  return {
+    ...state,
+    roster,
+    queue,
+    items,
+    finishedAt: state.finishedAt ?? (queue.length ? null : new Date().toISOString())
+  }
+}
 
 export function answer(state: DepositState, id: string, correct: boolean): DepositState {
   if (!WORD_BY_ID.has(id) || state.queue[0] !== id) return state

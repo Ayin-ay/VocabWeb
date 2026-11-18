@@ -5,9 +5,28 @@ import { move as move2048, newGame } from './lib/game2048'
 import type { Dir } from './lib/game2048'
 import { fxMemory, fxMove, fxPenalty } from './lib/gamefx'
 import type { FxMemory, GameFx } from './lib/gamefx'
-import { answer as sprintAnswerOf, addLib, initSprint, normalize as normalizeSprint, removeLib, rewardOf, setMark } from './lib/sprint'
+import {
+  addLib,
+  answer as sprintAnswerOf,
+  initSprint,
+  normalize as normalizeSprint,
+  pass as passSprint,
+  removeLib,
+  restart as sprintRestartOf,
+  rewardOf,
+  setMark,
+  unpass as unpassSprint
+} from './lib/sprint'
 import type { SprintState } from './lib/sprint'
-import { answer as depositAnswerOf, DEPOSIT_STREAK, newDeposit, normalize as normalizeDeposit, requeue as depositRequeue, rosterOf } from './lib/deposit'
+import {
+  answer as depositAnswerOf,
+  DEPOSIT_STREAK,
+  drop as depositDrop,
+  newDeposit,
+  normalize as normalizeDeposit,
+  requeue as depositRequeue,
+  rosterOf
+} from './lib/deposit'
 import type { DepositState } from './lib/deposit'
 import { add as addDay, dayKey, DEFAULT_TARGET, normalize as normalizeDays, todayRow, weekRow } from './lib/days'
 import type { Days } from './lib/days'
@@ -158,10 +177,41 @@ export function useAppState() {
    */
   const sprintRestart = useCallback(() => {
     if (!deposit) depositCollect()
-    const next = initSprint(sprint ? sprint.scope : undefined, sprintRaw?.game.best ?? 0)
+    const next = sprintRestartOf(sprint, sprintRaw?.game.best ?? 0)
     setSprintRaw(next)
     fxReset(next.game.board)
   }, [deposit, depositCollect, setSprintRaw, sprintRaw, sprint, fxReset])
+
+  /**
+   * 借过：这题从此不进冲刺也不进沉淀，当天的战绩一个数都不加（签到也不算它）。
+   * pass 对已经借过的词返回同一个对象，所以连点两下不会记两笔账。
+   */
+  const sprintPass = useCallback(
+    (id: string) => {
+      if (!sprint) return
+      const next = passSprint(sprint, id)
+      if (next === sprint) return
+      setSprintRaw(next)
+      if (deposit) {
+        const kept = depositDrop(deposit, id)
+        if (kept !== deposit) setDepositRaw(kept)
+      }
+      bumpDay({ passed: 1 })
+    },
+    [sprint, deposit, setSprintRaw, setDepositRaw, bumpDay]
+  )
+
+  /** 取消借过：词回到队尾，靠答题挣来的掌握原样还在；沉淀名单不追溯补回，下次收名单自然收进来 */
+  const sprintUnpass = useCallback(
+    (id: string) => {
+      if (!sprint) return
+      const next = unpassSprint(sprint, id)
+      if (next === sprint) return
+      setSprintRaw(next)
+      bumpDay({ passed: -1 })
+    },
+    [sprint, setSprintRaw, bumpDay]
+  )
 
   /** 棋盘仍然归冲刺那份档管，沉淀只负责自己的名单与计数 */
   const depositAnswer = useCallback(
@@ -225,7 +275,7 @@ export function useAppState() {
     llm, setLlm,
     ai, mergeAi, setAi,
     records, setRecords, addRecord,
-    sprint, sprintAnswer, sprintMove, sprintRestart, sprintNewBoard, sprintSetLib, sprintMark, gameFx,
+    sprint, sprintAnswer, sprintMove, sprintRestart, sprintNewBoard, sprintSetLib, sprintMark, sprintPass, sprintUnpass, gameFx,
     deposit, missed, depositCollect, depositAnswer, depositAgain, depositClear,
     days, dayToday, dayWeek,
     exportAll, importAll,

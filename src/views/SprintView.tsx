@@ -4,7 +4,7 @@ import { Keyboard } from '../components/Keyboard'
 import { ALL, LIBS, POS_LABELS } from '../lib/lexicon'
 import { generate, sameSpelling } from '../lib/quiz'
 import type { Question } from '../lib/quiz'
-import { ALL_LIBS, front, stats } from '../lib/sprint'
+import { ALL_LIBS, front, isDone, stats } from '../lib/sprint'
 import { defaultMark } from '../lib/deposit'
 import { speechDone, speak } from '../lib/tts'
 import { registerBack } from '../lib/backstack'
@@ -115,6 +115,13 @@ export function SprintView({ app }: { app: App }) {
     answer(sameSpelling(given, word.en), given.trim())
   }
 
+  /** 借过：这题从此不再出现，今天也不算进战绩。点下去队列直接换下一词 */
+  const passWord = () => {
+    if (!word) return
+    app.sprintPass(word.id)
+    setGiven('')
+  }
+
   const finished = Boolean(sprint.finishedAt) && !reportSeen
   const canRollback = Boolean(last && !verdict && sprint.items[last.word.id])
 
@@ -123,7 +130,7 @@ export function SprintView({ app }: { app: App }) {
     let mastered = 0
     let inQueue = 0
     for (const id of l.ids) {
-      if (sprint.items[id]?.mastered) mastered += 1
+      if (isDone(sprint.items[id])) mastered += 1
       if (queued.has(id)) inQueue += 1
     }
     return { id: l.id, label: l.label, total: l.ids.length, mastered, inQueue, on: sprint.scope.includes(l.id) }
@@ -250,7 +257,7 @@ export function SprintView({ app }: { app: App }) {
               第 {item ? item.right + item.wrong + 1 : 1} 次遇见 · {stage === 'spell' ? '拼写' : '选中文'}
             </span>
             <span className="muted">
-              {word.unitId} · {word.sectionLabel}
+              {word.unitShort} · {word.sectionLabel}
             </span>
           </div>
 
@@ -279,6 +286,9 @@ export function SprintView({ app }: { app: App }) {
                 <button type="button" onClick={() => say(word.en)}>
                   朗读
                 </button>
+                <button type="button" className="pass-btn" onClick={passWord}>
+                  借过
+                </button>
                 {item?.wrong ? <span className="tag" data-tone="warn">错过 {item.wrong} 次</span> : null}
                 {item?.mastered ? <span className="tag">已掌握</span> : null}
               </div>
@@ -295,6 +305,9 @@ export function SprintView({ app }: { app: App }) {
                 <span className="muted mono">
                   {word.pos || '—'} · {word.en.length} 个字母 · 首字母 {word.en.slice(0, 1)}
                 </span>
+                <button type="button" className="pass-btn" onClick={passWord}>
+                  借过
+                </button>
                 {item?.wrong ? <span className="tag" data-tone="warn">错过 {item.wrong} 次</span> : null}
                 {item?.mastered ? <span className="tag">已掌握</span> : null}
               </div>
@@ -332,7 +345,7 @@ export function SprintView({ app }: { app: App }) {
               {verdict.correct ? '答对' : '答错'}
             </span>
             <span className="muted">
-              {verdict.word.unitId} · {verdict.stage === 'spell' ? '拼写' : '选中文'}
+              {verdict.word.unitShort} · {verdict.stage === 'spell' ? '拼写' : '选中文'}
             </span>
           </div>
           <div className="sprint-word">{verdict.word.en}</div>

@@ -4,10 +4,10 @@ import type { QuizKind } from '../src/lib/quiz'
 import { emptyBoard, hasMoves, isFull, move, newGame, spawn, WARN_LIMIT } from '../src/lib/game2048'
 import type { MoveResult } from '../src/lib/game2048'
 import { COMBO_MERGES, emptyFx, fxMemory, fxMove, fxPenalty } from '../src/lib/gamefx'
-import { FRONT, addLib, answer, front, initSprint, normalize, removeLib, rewardOf, scopeIds, setMark, stats } from '../src/lib/sprint'
+import { FRONT, addLib, answer, front, initSprint, normalize, pass, removeLib, restart, rewardOf, scopeIds, setMark, stats, unpass } from '../src/lib/sprint'
 import type { ItemState, SprintState } from '../src/lib/sprint'
 import { DriftError, lexiconFingerprint, libFingerprints, unwrapBackup, wrapBackup } from '../src/lib/backup'
-import { DEPOSIT_STREAK, answer as depositAnswer, defaultMark, newDeposit, normalize as normalizeDeposit, requeue, rosterOf, stats as depositStats } from '../src/lib/deposit'
+import { DEPOSIT_STREAK, answer as depositAnswer, defaultMark, drop as depositDrop, newDeposit, normalize as normalizeDeposit, requeue, rosterOf, stats as depositStats } from '../src/lib/deposit'
 import { speechText } from '../src/lib/ttstext'
 import { DEFAULT_TARGET, TARGET_MAX, accuracy, add, checkIn, clampTarget, dayKey, normalize as normalizeDays, signed, sum, weekKeys, weekRow, weekStart } from '../src/lib/days'
 import type { Days } from '../src/lib/days'
@@ -25,9 +25,20 @@ const ok = (cond: boolean, msg: string) => {
   if (!cond) fails.push(msg)
 }
 
-// 教材九个单元是拍照录进来的基准，条数一动就说明解析出过问题；四级这类新词库只要求成库
+// 教材那九批拍照词表是基准，条数一动就说明解析出过问题；四级这类新词库只要求成库
 const TEXTBOOK = ALL.filter((w) => w.unitId !== 'CET4')
 ok(TEXTBOOK.length === 764, `拍照录入的教材词条 ${TEXTBOOK.length} 条，应为 764`)
+// 教材是一套书、没有分册：B1U1 与 B2U1 是同一个 Unit 1 的 Reading One / Reading Two 两张词表
+ok(ALL.every((w) => !/册/.test(w.unitLabel)), '教材标签里不许再出现「册」')
+ok(ALL.every((w) => (w.unitId.startsWith('CET') ? w.reading === 0 : w.reading === 1 || w.reading === 2)), 'reading 只能是一或二，四级词库不分成两个 Reading')
+ok(ALL.every((w) => w.unitShort), '题卡与单词本用的短名要每条都有')
+ok(TEXTBOOK.every((w) => w.unitShort !== w.unitId), '教材的短名要写成「U 单元·R Reading」，不许在题卡上直接露内部 id')
+ok(LIBS.every((l) => l.label && l.short), '每个词库都要有全名和短名')
+ok(
+  TEXTBOOK.every((w) => w.unitLabel === `Unit ${w.unitId.slice(3)} · Reading ${w.reading === 1 ? 'One' : 'Two'}`),
+  '词库全名要按「同一单元的 Reading One / Two」拼，B 后面的数字是 Reading 号'
+)
+ok(new Set(TEXTBOOK.map((w) => w.unitShort)).size === 9, '九批拍照词表按「单元 + Reading」取名后仍要各自独立、互不撞号')
 ok(COUNT.total === ALL.length && COUNT.units === LIBS.length, '词条总数或词库数与词表不一致')
 ok(new Set(ALL.map((w) => w.id)).size === ALL.length, '存在重复 id')
 ok(ALL.every((w) => w.en && w.zh), '有空字段')
@@ -341,6 +352,101 @@ ok(missedIds.length > 0, '每三题错一次的半程局必然留下错过的词
 ok(missedIds.every((id) => (midway.items[id]?.wrong ?? 0) > 0), '名单里混进了没答错过的词')
 ok(new Set(missedIds).size === missedIds.length, '名单里有重复条目')
 
+// ---- 借过：永久摘出冲刺与沉淀，当天战绩一个数都不加 ----
+const passOps = (() => {
+  const id = missedIds[0]!
+  const lib = initSprint([libOf(id)])
+  const rest = lib.queue.filter((x) => x !== id)
+  const seeded: SprintState = {
+    ...lib,
+    queue: [...rest, id],
+    items: { [id]: { stage: 'choice', mastered: false, streak: 0, right: 0, wrong: 1, mark: null, passed: false } }
+  }
+  const done = pass(seeded, id)
+  const back = unpass(done, id)
+  return {
+    before: rosterOf(seeded).includes(id),
+    queueHas: done.queue.includes(id),
+    queueLen: done.queue.length,
+    seededLen: seeded.queue.length,
+    rosterAfter: rosterOf(done).includes(id),
+    mastered: stats(done).mastered,
+    finished: Boolean(done.finishedAt),
+    twice: pass(done, id) === done,
+    answered: answer(done, id, true).state === done,
+    backHas: back.queue.includes(id),
+    backPassed: back.items[id]!.passed,
+    backMastered: back.items[id]!.mastered,
+    backWrong: back.items[id]!.wrong
+  }
+})()
+ok(passOps.before, '借过用例的前提：答错过的那个词本来该在沉淀名单里')
+ok(!passOps.queueHas && passOps.queueLen === passOps.seededLen - 1, `借过要把词从队列里摘掉：${passOps.queueLen}/${passOps.seededLen}`)
+ok(!passOps.rosterAfter, '借过的词不该再进沉淀名单')
+ok(passOps.mastered === 1, `借过要在掌握数里算一个：实际 ${passOps.mastered}`)
+ok(!passOps.finished, '借过一个词不该把整轮判成完成')
+ok(passOps.twice, '重复点借过要返回同一个对象，不然战绩会记两笔')
+ok(passOps.answered, '借过的词已经不在队首，作答必须完全无效')
+ok(
+  passOps.backHas && !passOps.backPassed && !passOps.backMastered && passOps.backWrong === 1,
+  '取消借过要回队尾，答错过的记录一个字都不动'
+)
+
+// 借过是对「词」的永久账，跟当前选没选那个词库无关：
+// 单词本里能挑到任何词库的词，取消借过绝不能把一个没选中的词塞进正在跑的这一轮。
+{
+  const only = initSprint(['B1U1'])
+  const foreign = WORD_BY_ID.has('CET4-words-1') ? 'CET4-words-1' : ALL.find((w) => w.unitId === 'CET4')!.id
+  const passed = pass(only, foreign)
+  const back = unpass(passed, foreign)
+  ok(
+    passed.queue.length === only.queue.length && back.queue.length === only.queue.length,
+    '给没选中的词库借过或取消借过，都不许改动当前这一轮的队列'
+  )
+  const wide = initSprint(['B1U1', 'CET4'])
+  const wPassed = pass(wide, foreign)
+  const wBack = unpass(wPassed, foreign)
+  ok(
+    wPassed.queue.length === wide.queue.length - 1 && wBack.queue.length === wide.queue.length,
+    '选中了那个词库时，借过要摘掉一个、取消要放回一个'
+  )
+}
+
+const passKeep = (() => {
+  const base = initSprint(['B1U1'])
+  const id = base.queue[0]!
+  const done = pass(base, id)
+  const again = restart(done, 0)
+  const outside = LIBS.find((l) => l.id === 'B1U2')!.ids[0]!
+  const widened = addLib(pass(done, outside), 'B1U2')
+  const stale = normalize({ ...done, queue: [id, ...done.queue] })
+  return {
+    againHas: again.queue.includes(id),
+    againPassed: again.items[id]?.passed === true,
+    againScope: again.scope.join(),
+    outsideHas: widened.queue.includes(outside),
+    outsideOn: widened.scope.includes('B1U2'),
+    staleHas: stale.queue.includes(id)
+  }
+})()
+ok(!passKeep.againHas && passKeep.againPassed, '重开一轮不许把借过冲掉')
+ok(passKeep.againScope === 'B1U1', '重开一轮仍按原来选中的词库')
+ok(!passKeep.outsideHas && passKeep.outsideOn, '后加的词库里借过的词不许排回队列')
+ok(!passKeep.staleHas, '存档里借过的词还挂在队列上时，读档直接摘掉')
+
+const depositPass = (() => {
+  const ids = missedIds.slice(0, 3)
+  const dropped = depositDrop(newDeposit(ids), ids[0]!)
+  return {
+    roster: dropped?.roster.length ?? -1,
+    queue: dropped?.queue.length ?? -1,
+    kept: dropped?.items[ids[0]!] !== undefined,
+    empty: depositDrop(newDeposit([ids[0]!]), ids[0]!)
+  }
+})()
+ok(depositPass.roster === 2 && depositPass.queue === 2 && !depositPass.kept, '借过一个已收进沉淀的词要名单和队列一起缩')
+ok(depositPass.empty === null, '沉淀名单被借过清空后这一轮就该结束')
+
 // ---- 判定卡上的自评：答对也能判不熟，答错也能判手滑 ----
 const cleanId = Object.keys(midway.items).find((id) => midway.items[id]!.wrong === 0)!
 const rustyId = missedIds[0]!
@@ -483,6 +589,12 @@ const wk = add(add({}, '2026-11-16', { answered: 5, deposited: 2, mastered: 3 })
 ok(weekRow(wk, '2026-11-17').answered === 9, `本周答题数应是两天之和：${weekRow(wk, '2026-11-17').answered}`)
 ok(weekRow(wk, '2026-11-17').mastered === 2 && weekRow(wk, '2026-11-17').deposited === 3, '本周掌握与沉淀通关口径不对')
 ok(weekRow(wk, '2026-11-18').answered === 9, '本周还没走到的那几天不该多算')
+// 借过单独一格：绝不并进掌握数，也绝不参与签到判据
+const passDay = add(add({}, '2026-11-17', { passed: 3 }), '2026-11-17', { passed: -1 })
+ok(passDay['2026-11-17']!.passed === 2 && passDay['2026-11-17']!.mastered === 0, '借过只记自己那一格，不许碰新增掌握')
+ok(normalizeDays({ '2026-11-17': { answered: 2, right: 2 } })['2026-11-17']!.passed === 0, '老存档没有 passed 字段时要读成 0')
+ok(checkIn(add({}, '2026-11-17', { passed: 99 }), 30, '2026-11-17').hit === false, '借再多过也不算签到')
+ok(weekRow(add({}, '2026-11-17', { passed: -4 }), '2026-11-17').passed === 0, '取消借过把那格压成负数时本周要当 0 显示')
 
 const junk = normalizeDays({ '2026-11-16': { answered: 3 }, '2026/11/16': { answered: 9 }, '1999-01-01': { answered: 7 }, nothing: 1, '2026-11-17': { answered: 'x', best: 5 } } as unknown)
 ok(junk['2026-11-16']?.answered === 3, '合法的那一格要留下')
@@ -492,11 +604,11 @@ ok(junk['2026-11-17']?.answered === 0 && junk['2026-11-17']?.best === 5, '格子
 ok(Object.keys(normalizeDays(null)).length === 0 && Object.keys(normalizeDays([])).length === 0, '没存档时按天空对象')
 ok(KEYS.days === 'vocab.days.v1', '按天计数的存档键名不能改，改了老计数就丢')
 
-// ---- 战绩海报：图上五个数都要跟按天计数对得上 ----
+// ---- 战绩海报：图上六个数都要跟按天计数对得上 ----
 const pDays = add(
   add({}, '2026-11-16', { answered: 4, right: 3, mastered: 2, best: 300 }),
   '2026-11-17',
-  { answered: 6, right: 5, wrong: 1, mastered: 1, deposited: 3, best: 1200 }
+  { answered: 6, right: 5, wrong: 1, mastered: 1, deposited: 3, passed: 2, best: 1200 }
 )
 const pm = posterModel(pDays, '  阿离  ', '2026-11-17')
 const cell = (i: number): string => `${pm.rows[i]!.today}/${pm.rows[i]!.week}`
@@ -508,14 +620,17 @@ ok(pm.rows[0]!.today === 6 && pm.rows[0]!.week === 10, `作答题数不对：${c
 ok(pm.rows[1]!.today === 83 && pm.rows[1]!.week === 80, `正确率要跟站内口径一致：${cell(1)}`)
 ok(pm.rows[2]!.today === 1 && pm.rows[2]!.week === 3, `新增掌握不对：${cell(2)}`)
 ok(pm.rows[3]!.today === 3 && pm.rows[3]!.week === 3, `沉淀通关不对：${cell(3)}`)
-ok(pm.rows[4]!.today === 1200 && pm.rows[4]!.week === 1200, `2048 要取本周峰值：${cell(4)}`)
+ok(pm.rows[4]!.today === 2 && pm.rows[4]!.week === 2, `借过不对：${cell(4)}`)
+ok(pm.rows[5]!.today === 1200 && pm.rows[5]!.week === 1200, `2048 要取本周峰值：${cell(5)}`)
+ok(pm.rows.length === 6, `海报的小字栏现在排 ${pm.rows.length} 项，栏宽平分与自检都要跟着改`)
 ok(pm.rows.every((r) => r.label && r.unit), '海报上每行都要有名有单位')
 ok(posterModel({}, '', '2026-11-17').nick === '一位同学', '没填昵称时图上要有个说法')
 ok(posterModel({}, '   ', '2026-11-17').nick === '一位同学', '全是空白的昵称也算没填')
 ok(posterModel({}, 'x'.repeat(30), '2026-11-17').nick.length === 12, '昵称再长也要截进图里')
-ok(posterModel({}, 'a', '2026-11-17').rows.every((r) => !r.today && !r.week), '没存档时五个数都该是 0')
-const pNeg = posterModel(add(add({}, '2026-11-17', { answered: 2, right: 2, mastered: -3, deposited: -1 }), '2026-11-16', { mastered: -2 }), 'a', '2026-11-17').rows
+ok(posterModel({}, 'a', '2026-11-17').rows.every((r) => !r.today && !r.week), '没存档时六个数都该是 0')
+const pNeg = posterModel(add(add({}, '2026-11-17', { answered: 2, right: 2, mastered: -3, deposited: -1, passed: -2 }), '2026-11-16', { mastered: -2 }), 'a', '2026-11-17').rows
 ok(pNeg[2]!.today === 0 && pNeg[3]!.today === 0 && pNeg[2]!.week === 0, `撤销多了也不许在图上写负数：${pNeg[2]!.today}/${pNeg[2]!.week}`)
+ok(pNeg[4]!.today === 0, '取消借过把那格压成负数时图上不许写负数')
 ok(posterModel(pDays, 'a', '2026-11-16').weekLabel === '本周首日 11-16 周一', '周一当天区间里不许出现还没到的日子')
 
 // ---- 每日签到：判据是当天净新增掌握，断签归零，最长只回看留存窗口 ----
@@ -617,7 +732,7 @@ ok(pen.drawn.some((d) => d.t === pm.nick), '昵称没上到海报上')
 ok(pen.drawn.some((d) => d.t === SITE_HOST), '落款网址没上到海报上')
 ok(pen.drawn.some((d) => d.t === '1,200'), '2048 分数要按千分位写进图')
 // 极限档：12 字昵称 + 五位数分数 + 四位数题量，按这个尺寸留的栏宽，不许撞版
-const worst = posterModel(add({}, '2026-11-17', { answered: 9999, right: 9999, mastered: 9999, deposited: 9999, best: 99999 }), '一二三四五六七八九十甲乙', '2026-11-17')
+const worst = posterModel(add({}, '2026-11-17', { answered: 9999, right: 9999, mastered: 9999, deposited: 9999, passed: 9999, best: 99999 }), '一二三四五六七八九十甲乙', '2026-11-17')
 audit(worst, '极限档')
 
 // 徽章撑满的一档：目标拉到 60、当天一个词没掌握、昨天起连签满留存窗口
@@ -672,7 +787,7 @@ try {
 }
 ok(drift instanceof DriftError, '词条都认得、只是词库换过版：应是确认一次就能放行的 DriftError')
 ok(
-  drift instanceof DriftError && drift.message.includes('第1册 Unit 1'),
+  drift instanceof DriftError && drift.message.includes('Unit 1 · Reading One'),
   `换版提示要点名是哪个词库动的：${drift instanceof Error ? drift.message : String(drift)}`
 )
 ok(unwrapBackup(movedBackup, true).settings !== undefined, '确认之后要原样收下这份备份')

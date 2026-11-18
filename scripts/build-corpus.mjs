@@ -122,7 +122,8 @@ for (const uid of UNITS) {
 
   const order = (cat) => CATS.findIndex((c) => c.cat === cat)
   cards.sort((x, y) => order(x.cat) - order(y.cat) || x.id.localeCompare(y.id))
-  units.push({ id: uid, label: `\u7b2c2\u518c Unit ${uid.slice(3)}`, theme: data.theme.trim(), cards })
+  // \u6559\u6750\u4e0d\u5206\u518c\uff1aB2U* \u662f\u5404\u5355\u5143 Reading Two \u7684\u90a3\u5f20\u8bcd\u8868\uff0c\u4f5c\u6587\u9898\u6309\u5355\u5143\u51fa\uff0c\u6240\u4ee5\u6807\u7b7e\u53ea\u5199\u5355\u5143\u53f7
+  units.push({ id: uid, label: `Unit ${uid.slice(3)}`, theme: data.theme.trim(), cards })
 }
 
 if (problems.length) {

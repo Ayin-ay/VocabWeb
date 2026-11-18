@@ -38,6 +38,9 @@ const TAIL_POS_RE = new RegExp(`(^|[\\s(（一-鿿])(${posRun(POS_ALT_NO_ABBR)})
 const PLACEHOLDER_RE = /^[（(][^）)]*(原图无|缺|跳过)[^）)]*[）)]?$/
 const UNIT_RE = /^(?:B(\d)U(\d)|CET(\d))$/
 const LEVEL_CN = { 4: '四', 6: '六' }
+// 一套教材，没有分册：B1U1 与 B2U1 是同一个单元的 Reading One / Reading Two 两张词表。
+// 所以 B 后面的那个数字是 Reading 号，U 后面的才是单元号。
+const READING_EN = { 1: 'One', 2: 'Two' }
 const SECTION_RE = /^[一二三四五六]、\s*(.+)$/
 const ENTRY_RE = /^(\d{1,4})[.、]\s*(.*)$/
 const CJK_RE = /[　-〿一-鿿＀-￯]/
@@ -139,8 +142,16 @@ for (const line of lines) {
     // 单元号是全库 id 的前缀，两份 raw 撞号会让词条 id 重复、进度互相顶掉
     if (units.some((x) => x.id === line)) problems.push(`单元号重复：${line}`)
     unit = u[1]
-      ? { id: line, book: Number(u[1]), unit: Number(u[2]), label: `第${u[1]}册 Unit ${u[2]}`, sections: [] }
-      : { id: line, book: Number(u[3]), unit: Number(u[3]), label: `${LEVEL_CN[u[3]] ?? u[3]}级词汇`, sections: [] }
+      ? {
+          id: line,
+          book: Number(u[1]),
+          reading: Number(u[1]),
+          unit: Number(u[2]),
+          label: `Unit ${u[2]} · Reading ${READING_EN[u[1]] ?? u[1]}`,
+          short: `U${u[2]}·R${u[1]}`,
+          sections: []
+        }
+      : { id: line, book: Number(u[3]), reading: 0, unit: Number(u[3]), label: `${LEVEL_CN[u[3]] ?? u[3]}级词汇`, short: `CET${u[3]}`, sections: [] }
     units.push(unit)
     continue
   }
@@ -175,7 +186,7 @@ for (const u of units) {
 
 const flat = units.flatMap((u) => u.sections.flatMap((s) => s.entries))
 const lexicon = {
-  source: '《新视野大学英语》B1U1–B2U5 课后词表（拍照提取）+ 大学英语四级大纲词表（CET4）',
+  source: '《新视野大学英语》各单元 Reading One / Reading Two 课后词表（拍照提取）+ 大学英语四级大纲词表（CET4）',
   builtAt: new Date().toISOString().slice(0, 10),
   total: flat.length,
   units

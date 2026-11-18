@@ -31,7 +31,7 @@ export function CompositionView() {
         <div className="row">
           {CORPUS_UNITS.map((u) => (
             <button key={u.id} type="button" className="chip" data-on={u.id === unit.id ? '1' : '0'} onClick={() => setUnitId(u.id)}>
-              {u.label.replace('第2册 ', '')} · {u.theme}
+              {u.label} · {u.theme}
             </button>
           ))}
         </div>

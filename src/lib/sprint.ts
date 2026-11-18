@@ -26,6 +26,12 @@ export interface ItemState {
    * 每次重新作答都会清回 null，让最新那一次的自评说话。
    */
   mark: 'in' | 'out' | null
+  /**
+   * 借过：玩家直接认定这个词不用再练。它从此不进冲刺队列、也不进沉淀名单，
+   * 并且一个字都不计入当天的战绩（签到 therefore 也不算它）。
+   * 刻意不动 mastered——答题挣来的掌握是另一回事，取消借过后要能原样还回去。
+   */
+  passed: boolean
 }
 
 export interface SprintState {
@@ -40,7 +46,10 @@ export interface SprintState {
   finishedAt: string | null
 }
 
-const blank = (): ItemState => ({ stage: 'choice', mastered: false, streak: 0, right: 0, wrong: 0, mark: null })
+const blank = (): ItemState => ({ stage: 'choice', mastered: false, streak: 0, right: 0, wrong: 0, mark: null, passed: false })
+
+/** 这个词算不算过：答题挣来的掌握，或者借过——两者都让队列不再拦它 */
+export const isDone = (it: ItemState | undefined): boolean => Boolean(it && (it.mastered || it.passed))
 
 /** 只有「单词」这一节会进到拼写关；词组和专有名词始终看英文选中文 */
 export const stageFor = (w: Word): ItemState['stage'] => (w.section === 'words' ? 'spell' : 'choice')
@@ -49,10 +58,11 @@ export const stageFor = (w: Word): ItemState['stage'] => (w.section === 'words' 
 export const scopeIds = (state: Pick<SprintState, 'scope'>): string[] =>
   state.scope.flatMap((id) => LIBS.find((l) => l.id === id)?.ids ?? [])
 
-export function initSprint(scope: string[] = ALL_LIBS, best = 0): SprintState {
+export function initSprint(scope: string[] = ALL_LIBS, best = 0, items: Record<string, ItemState> = {}): SprintState {
   return {
-    queue: shuffle(scopeIds({ scope })),
-    items: {},
+    // 借过的词连着新的一轮也不许回来，所以开局队列就把它剔掉
+    queue: shuffle(scopeIds({ scope }).filter((id) => !items[id]?.passed)),
+    items,
     scope: [...scope],
     game: newGame(best),
     canMove: false,
@@ -132,7 +142,7 @@ export function answer(state: SprintState, id: string, correct: boolean): Answer
   // 沉淀模块共用这套奖惩：答对换一步可移动，答错立刻落新数字并锁住
   const reward = rewardOf(state.game, correct)
 
-  const masteredAll = queue.every((qid) => items[qid]?.mastered)
+  const masteredAll = queue.every((qid) => isDone(items[qid]))
   return {
     state: {
       ...state,
@@ -155,12 +165,59 @@ export function setMark(state: SprintState, id: string, mark: ItemState['mark'])
   return { ...state, items: { ...state.items, [id]: { ...item, mark } } }
 }
 
+/**
+ * 借过：把这题从队列里永久摘掉，之后不进冲刺也不进沉淀。
+ * 重复点按原样返回同一个对象，状态层靠这一点决定要不要记账。
+ */
+export function pass(state: SprintState, id: string): SprintState {
+  if (state.items[id]?.passed) return state
+  const items = { ...state.items, [id]: { ...(state.items[id] ?? blank()), passed: true } }
+  const queue = state.queue.filter((qid) => qid !== id)
+  return {
+    ...state,
+    items,
+    queue,
+    finishedAt: state.finishedAt ?? (queue.every((qid) => isDone(items[qid])) ? new Date().toISOString() : null)
+  }
+}
+
+/** 取消借过：词回到队尾。mastered 一个字节都没被借过动过，所以答题挣来的掌握原样还在 */
+export function unpass(state: SprintState, id: string): SprintState {
+  const item = state.items[id]
+  if (!item?.passed) return state
+  const items = { ...state.items, [id]: { ...item, passed: false } }
+  if (state.queue.includes(id)) return { ...state, items }
+  // 单词本可以对没选中的词库借过，取消时也不能把它塞进当前这一轮的队列
+  if (!state.scope.includes(libOf(id))) return { ...state, items }
+  const queue = [...state.queue, id]
+  const allDone = queue.every((qid) => isDone(items[qid]))
+  return {
+    ...state,
+    items,
+    queue,
+    finishedAt: allDone ? state.finishedAt ?? new Date().toISOString() : null
+  }
+}
+
+/**
+ * 重开一轮：重新洗牌、把这一轮的答题与掌握记录全部清零，
+ * 但借过是跨轮的台账，不许被一次「重新开始」冲掉。
+ */
+export function restart(state: SprintState | null, best = 0): SprintState {
+  const items = Object.fromEntries(
+    Object.entries(state?.items ?? {})
+      .filter(([, it]) => it.passed)
+      .map(([id]) => [id, { ...blank(), passed: true }])
+  ) as Record<string, ItemState>
+  return initSprint(state ? state.scope : ALL_LIBS, best, items)
+}
+
 /** 选中一个词库：没答过的词一律排到队尾，当前这道题和已答记录都不动 */
 export function addLib(state: SprintState, libId: string): SprintState {
   const lib = LIBS.find((l) => l.id === libId)
   if (!lib || state.scope.includes(libId)) return state
   const queued = new Set(state.queue)
-  const fresh = shuffle(lib.ids.filter((id) => !queued.has(id) && !state.items[id]?.mastered))
+  const fresh = shuffle(lib.ids.filter((id) => !queued.has(id) && !isDone(state.items[id])))
   return {
     ...state,
     scope: [...state.scope, libId],
@@ -173,7 +230,7 @@ export function addLib(state: SprintState, libId: string): SprintState {
 export function removeLib(state: SprintState, libId: string): SprintState {
   if (!state.scope.includes(libId)) return state
   const queue = state.queue.filter((id) => libOf(id) !== libId)
-  const done = queue.every((id) => state.items[id]?.mastered)
+  const done = queue.every((id) => isDone(state.items[id]))
   return {
     ...state,
     scope: state.scope.filter((id) => id !== libId),
@@ -205,7 +262,7 @@ export function stats(state: SprintState): SprintStats {
     if (!s) continue
     right += s.right
     wrong += s.wrong
-    if (s.mastered) mastered += 1
+    if (isDone(s)) mastered += 1
     if (s.stage === 'spell') spelling += 1
   }
   const asked = right + wrong
@@ -228,12 +285,13 @@ export function stats(state: SprintState): SprintStats {
  */
 export function normalize(state: SprintState | null | undefined, best = 0): SprintState {
   if (!state || !Array.isArray(state.queue) || !state.items || !state.game?.board) return initSprint(ALL_LIBS, best)
-  const queue = state.queue.filter((id, i) => WORD_BY_ID.has(id) && state.queue.indexOf(id) === i)
   const isLib = (id: string) => LIBS.some((l) => l.id === id)
   const items: Record<string, ItemState> = {}
   for (const [id, s] of Object.entries(state.items)) {
-    if (WORD_BY_ID.has(id) && s && typeof s === 'object') items[id] = { ...blank(), ...s }
+    // passed 是这轮新加的字段：老存档根本没有，一律当没借过；借过的词下面直接从队列里摘掉
+    if (WORD_BY_ID.has(id) && s && typeof s === 'object') items[id] = { ...blank(), ...s, passed: Boolean(s.passed) }
   }
+  const queue = state.queue.filter((id, i) => WORD_BY_ID.has(id) && state.queue.indexOf(id) === i && !items[id]?.passed)
   // 只有老存档根本没有 scope 字段时才反推词库：按这一轮实际碰过的词补一份，
   // 否则一轮练完之后作用域变成 0，报告就成了「本轮 0 词」。
   // 存档里写了 scope 却是个空数组，那是玩家真的一个词库都没选，绝不许拿已答记录把它塞回去。

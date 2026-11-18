@@ -1,13 +1,15 @@
 {
-  "source": "《新视野大学英语》B1U1–B2U5 课后词表（拍照提取）+ 大学英语四级大纲词表（CET4）",
-  "builtAt": "2026-11-17",
+  "source": "《新视野大学英语》各单元 Reading One / Reading Two 课后词表（拍照提取）+ 大学英语四级大纲词表（CET4）",
+  "builtAt": "2026-11-18",
   "total": 5301,
   "units": [
     {
       "id": "B1U1",
       "book": 1,
+      "reading": 1,
       "unit": 1,
-      "label": "第1册 Unit 1",
+      "label": "Unit 1 · Reading One",
+      "short": "U1·R1",
       "sections": [
         {
           "match": {},
@@ -633,8 +635,10 @@
     {
       "id": "B1U2",
       "book": 1,
+      "reading": 1,
       "unit": 2,
-      "label": "第1册 Unit 2",
+      "label": "Unit 2 · Reading One",
+      "short": "U2·R1",
       "sections": [
         {
           "match": {},
@@ -1267,8 +1271,10 @@
     {
       "id": "B1U3",
       "book": 1,
+      "reading": 1,
       "unit": 3,
-      "label": "第1册 Unit 3",
+      "label": "Unit 3 · Reading One",
+      "short": "U3·R1",
       "sections": [
         {
           "match": {},
@@ -1746,8 +1752,10 @@
     {
       "id": "B1U4",
       "book": 1,
+      "reading": 1,
       "unit": 4,
-      "label": "第1册 Unit 4",
+      "label": "Unit 4 · Reading One",
+      "short": "U4·R1",
       "sections": [
         {
           "match": {},
@@ -2268,8 +2276,10 @@
     {
       "id": "B2U1",
       "book": 2,
+      "reading": 2,
       "unit": 1,
-      "label": "第2册 Unit 1",
+      "label": "Unit 1 · Reading Two",
+      "short": "U1·R2",
       "sections": [
         {
           "match": {},
@@ -2958,8 +2968,10 @@
     {
       "id": "B2U2",
       "book": 2,
+      "reading": 2,
       "unit": 2,
-      "label": "第2册 Unit 2",
+      "label": "Unit 2 · Reading Two",
+      "short": "U2·R2",
       "sections": [
         {
           "match": {},
@@ -3816,8 +3828,10 @@
     {
       "id": "B2U3",
       "book": 2,
+      "reading": 2,
       "unit": 3,
-      "label": "第2册 Unit 3",
+      "label": "Unit 3 · Reading Two",
+      "short": "U3·R2",
       "sections": [
         {
           "match": {},
@@ -4428,8 +4442,10 @@
     {
       "id": "B2U4",
       "book": 2,
+      "reading": 2,
       "unit": 4,
-      "label": "第2册 Unit 4",
+      "label": "Unit 4 · Reading Two",
+      "short": "U4·R2",
       "sections": [
         {
           "match": {},
@@ -4999,8 +5015,10 @@
     {
       "id": "B2U5",
       "book": 2,
+      "reading": 2,
       "unit": 5,
-      "label": "第2册 Unit 5",
+      "label": "Unit 5 · Reading Two",
+      "short": "U5·R2",
       "sections": [
         {
           "match": {},
@@ -5626,8 +5644,10 @@
     {
       "id": "CET4",
       "book": 4,
+      "reading": 0,
       "unit": 4,
       "label": "四级词汇",
+      "short": "CET4",
       "sections": [
         {
           "match": {},

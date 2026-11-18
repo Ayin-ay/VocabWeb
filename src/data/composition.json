@@ -2,7 +2,7 @@
   "units": [
     {
       "id": "B2U1",
-      "label": "第2册 Unit 1",
+      "label": "Unit 1",
       "theme": "科技与创新",
       "cards": [
         {
@@ -531,7 +531,7 @@
     },
     {
       "id": "B2U2",
-      "label": "第2册 Unit 2",
+      "label": "Unit 2",
       "theme": "旅行与行走",
       "cards": [
         {
@@ -1070,7 +1070,7 @@
     },
     {
       "id": "B2U3",
-      "label": "第2册 Unit 3",
+      "label": "Unit 3",
       "theme": "现代生活与幸福感",
       "cards": [
         {
@@ -1609,7 +1609,7 @@
     },
     {
       "id": "B2U4",
-      "label": "第2册 Unit 4",
+      "label": "Unit 4",
       "theme": "性别、身份与文化传承",
       "cards": [
         {

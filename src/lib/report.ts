@@ -26,7 +26,7 @@ export interface PosterModel {
   dateLabel: string
   /** 本周 11-16 周一 ~ 11-17 周二 */
   weekLabel: string
-  /** 前两条是大字号，后三条是小字号，绘制端按这个下标分工 */
+  /** 前两条是大字号，其余是小字号并排平分栏宽，绘制端按这个下标分工 */
   rows: MetricRow[]
   /** 签到徽章的两行文案，措辞在这里定，绘制端只管摆 */
   badge: { top: string; sub: string }
@@ -67,6 +67,7 @@ export function posterModel(days: Days, nick: string, key: string = nowKey(), ta
       row('正确率', '%', accuracy(t), accuracy(w)),
       row('新增掌握', '词', t.mastered, w.mastered),
       row('沉淀通关', '词', t.deposited, w.deposited),
+      row('借过', '词', t.passed, w.passed),
       row('2048 最高分', '分', t.best, w.best)
     ],
     badge: {
@@ -120,21 +121,21 @@ function at(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, f
   ctx.fillText(text, x, y)
 }
 
-/** 一个数字配它的单位，再在底下挂指标名 */
+/** 一个数字配它的单位，再在底下挂指标名。小字栏现在是四栏，字号按栏宽收过一档 */
 function stat(ctx: CanvasRenderingContext2D, cx: number, baseline: number, value: number, unit: string, label: string, big: boolean): void {
-  const vf = big ? `700 104px ${MONO}` : `600 58px ${MONO}`
-  const uf = big ? `500 38px ${SANS}` : `400 30px ${SANS}`
-  const lf = big ? `400 34px ${SANS}` : `400 28px ${SANS}`
+  const vf = big ? `700 104px ${MONO}` : `600 48px ${MONO}`
+  const uf = big ? `500 38px ${SANS}` : `500 26px ${SANS}`
+  const lf = big ? `400 34px ${SANS}` : `400 24px ${SANS}`
   const txt = num(value)
   ctx.font = vf
   const vw = ctx.measureText(txt).width
   ctx.font = uf
   const uw = ctx.measureText(unit).width
-  const gap = big ? 10 : 6
+  const gap = big ? 10 : 5
   const left = cx - (vw + gap + uw) / 2
   at(ctx, txt, left, baseline, vf, C.accent)
   at(ctx, unit, left + vw + gap, baseline, uf, C.ink2)
-  at(ctx, label, cx, baseline + (big ? 52 : 42), lf, C.ink2, 'center')
+  at(ctx, label, cx, baseline + (big ? 52 : 40), lf, C.ink2, 'center')
 }
 
 /** 一张卡：标题 + 两个大数 + 三个小数 */
@@ -156,8 +157,9 @@ function panel(ctx: CanvasRenderingContext2D, y: number, title: string, sub: str
   ctx.moveTo(x + 44, y + 272)
   ctx.lineTo(x + w - 44, y + 272)
   ctx.stroke()
+  const small = Math.max(1, rows.length - 2)
   rows.slice(2).forEach((r, i) => {
-    stat(ctx, x + 44 + (inner / 3) * (i + 0.5), y + 356, r[pick], r.unit, r.label, false)
+    stat(ctx, x + 44 + (inner / small) * (i + 0.5), y + 356, r[pick], r.unit, r.label, false)
   })
 }
 

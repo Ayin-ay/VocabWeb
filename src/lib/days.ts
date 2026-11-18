@@ -14,6 +14,11 @@ export interface DayRow {
   mastered: number
   /** 当天从沉淀名单里通关移出的词数 */
   deposited: number
+  /**
+   * 当天借过的词数（净：取消借过会减回去）。
+   * 单独一格记，绝不并进 mastered——借过不算今日战绩，也就不算签到。
+   */
+  passed: number
   /** 当天见过的最高那局 2048 分数 */
   best: number
 }
@@ -24,7 +29,7 @@ export const CN_OFFSET_MS = 8 * 60 * 60 * 1000
 /** 只留最近这些天：够了算本周，也够榜上做趋势，不让存档无限涨 */
 export const KEEP_DAYS = 120
 
-export const blankDay = (): DayRow => ({ answered: 0, right: 0, wrong: 0, mastered: 0, deposited: 0, best: 0 })
+export const blankDay = (): DayRow => ({ answered: 0, right: 0, wrong: 0, mastered: 0, deposited: 0, passed: 0, best: 0 })
 
 const pad = (n: number): string => String(n).padStart(2, '0')
 
@@ -74,6 +79,7 @@ export function add(days: Days, key: string, d: Partial<DayRow>): Days {
       wrong: cur.wrong + (d.wrong ?? 0),
       mastered: cur.mastered + (d.mastered ?? 0),
       deposited: cur.deposited + (d.deposited ?? 0),
+      passed: cur.passed + (d.passed ?? 0),
       best: Math.max(cur.best, d.best ?? 0),
     },
   }
@@ -89,6 +95,7 @@ export function sum(days: Days, keys: string[]): DayRow {
       wrong: acc.wrong + r.wrong,
       mastered: acc.mastered + r.mastered,
       deposited: acc.deposited + r.deposited,
+      passed: acc.passed + r.passed,
       best: Math.max(acc.best, r.best),
     }
   }, blankDay())
@@ -96,10 +103,15 @@ export function sum(days: Days, keys: string[]): DayRow {
 
 export const todayRow = (days: Days, key: string = nowKey()): DayRow => sum(days, [key])
 
-/** 本周行：mastered/deposited 用 max(0, …) 兜一下，避免哪天撤销多了显示成负数 */
+/** 本周行：mastered/deposited/passed 用 max(0, …) 兜一下，避免哪天撤销多了显示成负数 */
 export function weekRow(days: Days, key: string = nowKey()): DayRow {
   const r = sum(days, weekKeys(key))
-  return { ...r, mastered: Math.max(0, r.mastered), deposited: Math.max(0, r.deposited) }
+  return {
+    ...r,
+    mastered: Math.max(0, r.mastered),
+    deposited: Math.max(0, r.deposited),
+    passed: Math.max(0, r.passed)
+  }
 }
 
 export const accuracy = (r: DayRow): number => (r.answered ? Math.round((r.right / r.answered) * 100) : 0)
@@ -170,6 +182,7 @@ export function normalize(raw: unknown): Days {
       wrong: isNum(r.wrong) ? Math.max(0, Math.trunc(r.wrong)) : 0,
       mastered: isNum(r.mastered) ? Math.trunc(r.mastered) : 0,
       deposited: isNum(r.deposited) ? Math.trunc(r.deposited) : 0,
+      passed: isNum(r.passed) ? Math.trunc(r.passed) : 0,
       best: isNum(r.best) ? Math.max(0, Math.trunc(r.best)) : 0,
     }
   }

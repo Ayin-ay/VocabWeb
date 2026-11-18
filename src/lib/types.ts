@@ -18,8 +18,12 @@ export interface LexSection {
 export interface LexUnit {
   id: string
   book: number
+  /** 这套教材只有一个册别，1/2 是同一个单元里的 Reading One / Reading Two；四级词库没有分 Reading，记 0 */
+  reading: number
   unit: number
   label: string
+  /** 词库全名太长，题卡与单词本那种窄位置用这个短名 */
+  short: string
   sections: LexSection[]
 }
 
@@ -34,7 +38,10 @@ export interface Lexicon {
 export interface Word extends LexEntry {
   unitId: string
   unitLabel: string
+  unitShort: string
   book: number
+  /** 这个词来自单元里的第几张词表（Reading One / Two），四级词库为 0 */
+  reading: number
   section: SectionKey
   sectionLabel: string
 }

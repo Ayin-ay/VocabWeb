@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ALL, LIBS, libsOf } from '../lib/lexicon'
+import { ALL, LIB_BY_ID, LIBS, libsOf } from '../lib/lexicon'
 import { speak } from '../lib/tts'
 import type { App } from '../state'
 
@@ -74,20 +74,30 @@ export function WordbookView({ app }: { app: App }) {
         {list.slice(0, shown).map(({ w, libs }) => {
           const st = items[w.id]
           return (
-            <button key={w.id} type="button" className="wb-row" onClick={() => say(w.en)}>
-              <span className="wb-en">
-                {w.en}
-                {w.pos ? <small>{w.pos}</small> : null}
-              </span>
-              <span className="wb-zh">{w.zh}</span>
-              <span className="wb-tags">
-                {libs.map((id) => (
-                  <i key={id}>{id}</i>
-                ))}
-                {st?.mastered ? <i data-tone="ok">已掌握</i> : null}
-                {st?.wrong ? <i data-tone="warn">错 {st.wrong}</i> : null}
-              </span>
-            </button>
+            <div key={w.id} className="wb-item">
+              <button type="button" className="wb-row" onClick={() => say(w.en)}>
+                <span className="wb-en">
+                  {w.en}
+                  {w.pos ? <small>{w.pos}</small> : null}
+                </span>
+                <span className="wb-zh">{w.zh}</span>
+                <span className="wb-tags">
+                  {libs.map((id) => (
+                    <i key={id}>{LIB_BY_ID.get(id)?.short ?? id}</i>
+                  ))}
+                  {st?.mastered ? <i data-tone="ok">已掌握</i> : null}
+                  {st?.wrong ? <i data-tone="warn">错 {st.wrong}</i> : null}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="chip wb-pass"
+                data-on={st?.passed ? '1' : '0'}
+                onClick={() => (st?.passed ? app.sprintUnpass(w.id) : app.sprintPass(w.id))}
+              >
+                {st?.passed ? '取消借过' : '借过'}
+              </button>
+            </div>
           )
         })}
         {shown < list.length && (

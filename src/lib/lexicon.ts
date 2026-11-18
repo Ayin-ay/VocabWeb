@@ -1,5 +1,5 @@
 import raw from '../data/lexicon.json'
-import type { LexEntry, Lexicon, SectionKey, Word } from './types'
+import type { LexEntry, LexUnit, Lexicon, SectionKey, Word } from './types'
 
 export const LEX = raw as unknown as Lexicon
 
@@ -20,13 +20,20 @@ export const POS_LABELS: Record<string, string> = {
   'prep.': '介'
 }
 
-function attach(unitId: string, unitLabel: string, book: number, section: SectionKey, e: LexEntry): Word {
-  return { ...e, unitId, unitLabel, book, section, sectionLabel: SECTION_LABELS[section] }
+function attach(u: LexUnit, section: SectionKey, e: LexEntry): Word {
+  return {
+    ...e,
+    unitId: u.id,
+    unitLabel: u.label,
+    unitShort: u.short,
+    book: u.book,
+    reading: u.reading,
+    section,
+    sectionLabel: SECTION_LABELS[section]
+  }
 }
 
-export const ALL: Word[] = LEX.units.flatMap((u) =>
-  u.sections.flatMap((s) => s.entries.map((e) => attach(u.id, u.label, u.book, s.key, e)))
-)
+export const ALL: Word[] = LEX.units.flatMap((u) => u.sections.flatMap((s) => s.entries.map((e) => attach(u, s.key, e))))
 
 export const WORD_BY_ID = new Map<string, Word>(ALL.map((w) => [w.id, w]))
 
@@ -43,18 +50,21 @@ export const COUNT = {
 }
 
 /**
- * 一个可选词库 = 一个单元：拍照传进来的 8 个教材单元各自成库，四级整体成一库。
+ * 一个可选词库 = 一张词表：教材那一批拍照词表每张各自成库，四级整体成一库。
+ * 同一个单元有 Reading One、Reading Two 两张词表，所以它们是两套相邻的词库 id。
  * 冲刺按词库整取整放，所以切分口径以导入源为准，不在站内再拆。
  */
 export interface Library {
   id: string
   label: string
+  short: string
   ids: string[]
 }
 
 export const LIBS: Library[] = LEX.units.map((u) => ({
   id: u.id,
   label: u.label,
+  short: u.short,
   ids: u.sections.flatMap((s) => s.entries.map((e) => e.id))
 }))
 
