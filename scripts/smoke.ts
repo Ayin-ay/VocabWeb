@@ -4,7 +4,7 @@ import type { QuizKind } from '../src/lib/quiz'
 import { emptyBoard, hasMoves, isFull, move, newGame, spawn, WARN_LIMIT } from '../src/lib/game2048'
 import type { MoveResult } from '../src/lib/game2048'
 import { COMBO_MERGES, emptyFx, fxMemory, fxMove, fxPenalty } from '../src/lib/gamefx'
-import { FRONT, addLib, answer, front, initSprint, normalize, pass, removeLib, restart, rewardOf, scopeIds, setMark, stats, unpass } from '../src/lib/sprint'
+import { FRONT, addLib, answer, drawWrong, front, initSprint, normalize, pass, removeLib, restart, rewardOf, scopeIds, setMark, stats, unpass, wrongPool } from '../src/lib/sprint'
 import type { ItemState, SprintState } from '../src/lib/sprint'
 import { DriftError, lexiconFingerprint, libFingerprints, unwrapBackup, wrapBackup } from '../src/lib/backup'
 import { DEPOSIT_STREAK, answer as depositAnswer, defaultMark, drop as depositDrop, newDeposit, normalize as normalizeDeposit, requeue, rosterOf, stats as depositStats } from '../src/lib/deposit'
@@ -378,7 +378,7 @@ const passOps = (() => {
   const seeded: SprintState = {
     ...lib,
     queue: [...rest, id],
-    items: { [id]: { stage: 'choice', mastered: false, streak: 0, right: 0, wrong: 1, mark: null, passed: false } }
+    items: { [id]: { stage: 'choice', mastered: false, streak: 0, right: 0, wrong: 1, mark: null, passed: false, waived: null } }
   }
   const done = pass(seeded, id)
   const back = unpass(done, id)
@@ -467,20 +467,71 @@ ok(depositPass.empty === null, '沉淀名单被借过清空后这一轮就该结
 
 // ---- 判定卡上的自评：答对也能判不熟，答错也能判手滑 ----
 const cleanId = Object.keys(midway.items).find((id) => midway.items[id]!.wrong === 0)!
-const rustyId = missedIds[0]!
+// 放行只作用在「还没掌握、正排在队列里」的词上，用例必须挑一个这样的错过词，否则随机局会忽成忽不成
+const rustyId = missedIds.find((id) => !midway.items[id]!.mastered)!
+ok(Boolean(rustyId), '测试前提：半程局里要有错过又没掌握到的词')
 ok(defaultMark(midway.items[cleanId]) === 'out', '没答错过的词默认不该进沉淀')
 ok(defaultMark(midway.items[rustyId]) === 'in', '答错过的词默认该进沉淀')
-const selfReport = setMark(setMark(midway, cleanId, 'in'), rustyId, 'out')
+const selfReport = setMark(setMark(midway, cleanId, 'in', true), rustyId, 'out', false)
 const selfRoster = rosterOf(selfReport)
 ok(selfRoster.includes(cleanId), '自评「进沉淀」要把只答对过的词也收进名单')
 ok(!selfRoster.includes(rustyId), '自评「不进沉淀」要把答错过的词判成手滑')
 ok(selfRoster.length === missedIds.length, '一进一出之后名单总数不该变')
-// 自评只改名单去向：队列、2048、掌握标记一律不动
+// 自评不动 2048，也不动别人的排队位置：只有被判「不进沉淀」的那一个词出队
+ok(selfReport.game.board === midway.game.board && selfReport.canMove === midway.canMove, '自评改动了 2048')
 ok(
-  selfReport.queue.length === midway.queue.length && selfReport.game.board === midway.game.board && selfReport.canMove === midway.canMove,
-  '自评改动了冲刺进度或 2048'
+  selfReport.queue.length === midway.queue.length - 1 && !selfReport.queue.includes(rustyId) &&
+    selfReport.queue.filter((id) => id !== rustyId).join() === midway.queue.filter((id) => id !== rustyId).join(),
+  '「不进沉淀」只许把那一个词从队列里摘掉，其余顺序一个字都不动'
 )
-ok(selfReport.items[rustyId]!.wrong === midway.items[rustyId]!.wrong, '自评不该改写答题计数')
+ok(selfReport.queue.includes(cleanId), '「进沉淀」的词不该被顺手挪出队列')
+
+// 「不进沉淀」＝这一问算做对：错过的计数翻回来、词直接标掌握，于是下一次填词题根本不再出现
+const waiver = (() => {
+  const id = ALL.find((w) => w.section === 'words')!.id
+  let st = initSprint([libOf(id)])
+  st = { ...st, queue: [id, ...st.queue.filter((x) => x !== id)] }
+  const before = st.items[id]
+  const wrongOne = answer(st, id, false).state // 第一题是选择题，答错：转拼写关、插回队列
+  const out = setMark(wrongOne, id, 'out', false)
+  const back = setMark(out, id, 'in', false)
+  return {
+    turned: wrongOne.items[id]!.stage === 'spell' && wrongOne.items[id]!.wrong === 1,
+    first: before === undefined,
+    it: out.items[id]!,
+    queued: out.queue.includes(id),
+    stats: stats(out).mastered - stats(wrongOne).mastered,
+    inRoster: rosterOf(out).includes(id),
+    twice: setMark(out, id, 'out', false) === out,
+    back: back.items[id]!,
+    backQueued: back.queue.includes(id),
+    backLen: back.queue.length,
+    wrongLen: wrongOne.queue.length
+  }
+})()
+ok(waiver.first && waiver.turned, '测试前提：这题要刚在选择题上答错过一次')
+ok(waiver.it.right === 1 && waiver.it.wrong === 0, '答错改成不进沉淀要把这一问改判成做对')
+ok(waiver.it.mastered && waiver.it.waived === 'answer' && !waiver.queued, '改判后词要标成已掌握并出队，下一次填词题不再出现')
+ok(waiver.stats === 1, `改判要在掌握数里算一个：实际多 ${waiver.stats}`)
+ok(!waiver.inRoster, '改判过的词不许进沉淀名单')
+ok(waiver.twice, '重复点同一个自评要返回同一个对象，不然战绩会记两笔')
+ok(
+  waiver.back.right === 0 && waiver.back.wrong === 1 && !waiver.back.mastered && waiver.back.waived === null,
+  '点回「进沉淀」要把改判原样撤回，计数与掌握一起还原'
+)
+ok(waiver.backQueued && waiver.backLen === waiver.wrongLen, '撤回改判要把词放回队列，队列总数回到原样')
+
+// 答对了但连对没到位时，「不进沉淀」只提前放行，不许偷改对错计数
+const earlyOut = (() => {
+  const id = ALL.find((w) => w.section === 'phrases')!.id
+  let st = initSprint([libOf(id)])
+  st = { ...st, queue: [id, ...st.queue.filter((x) => x !== id)], items: { [id]: { stage: 'choice', mastered: false, streak: 1, right: 1, wrong: 0, mark: null, passed: false, waived: null } } }
+  const out = setMark(st, id, 'out', true)
+  return { it: out.items[id]!, queued: out.queue.includes(id), back: setMark(out, id, 'in', true).items[id]! }
+})()
+ok(earlyOut.it.right === 1 && earlyOut.it.wrong === 0 && earlyOut.it.mastered && earlyOut.it.waived === 'early', '答对时的放行只改掌握，不动对错计数')
+ok(!earlyOut.queued, '答对时放行也要把词从队列里摘掉')
+ok(!earlyOut.back.mastered && earlyOut.back.right === 1 && earlyOut.back.waived === null, '撤回放行只还掌握，不还那一问的对')
 
 // 重新作答必须把上一次的自评清掉，让最新那一次的说法说话
 let selfRun = initSprint(SCOPE, 5)
@@ -495,6 +546,76 @@ ok(selfRun.queue[0] === selfId && selfRun.items[selfId] !== undefined, `测试�
 const selfMarked = setMark(selfRun, selfId, 'in')
 ok(selfMarked.items[selfId]!.mark === 'in', '自评要写在条目的 mark 上')
 ok(answer(selfMarked, selfId, true).state.items[selfId]!.mark === null, '重新作答必须清掉上一次的自评')
+
+// ---- 错题抽查：开关一开，答完一题按概率把一道错题提到队首 ----
+const drawOps = (() => {
+  let st = initSprint(['B1U1'])
+  for (let i = 0; i < 30; i += 1) st = answer(st, st.queue[0]!, i % 3 === 0).state
+  const off = { ...st, wrongOn: false }
+  const pool = wrongPool(st, undefined)
+  const asked = st.queue[0]!
+  const on = { ...st, wrongOn: true }
+  const drawn = drawWrong(on, pool, 1)
+  const twiceDraw = drawWrong(drawn, pool, 1)
+  const none = drawWrong(on, [], 1)
+  const passed = pass(on, pool[0]!)
+  const afterPass = drawWrong(passed, wrongPool(passed, undefined), 1)
+  const outside = ALL.find((w) => libOf(w.id) === 'B1U2')!.id
+  const foreign = drawWrong(on, [outside], 1)
+  return {
+    poolLen: pool.length,
+    offSame: drawWrong(off, pool, 1) === off,
+    front: drawn.queue[0]!,
+    inPool: pool.includes(drawn.queue[0]!),
+    notAsked: drawn.queue[0] !== asked,
+    dup: new Set(drawn.queue).size === drawn.queue.length,
+    grew: drawn.queue.length === st.queue.length + (st.queue.includes(drawn.queue[0]!) ? 0 : 1),
+    twiceDup: new Set(twiceDraw.queue).size === twiceDraw.queue.length && twiceDraw.queue[0] !== drawn.queue[0],
+    noneSame: none === on,
+    skipsPassed: afterPass.queue[0] !== pool[0]!,
+    poolClean: !wrongPool(passed, undefined).includes(pool[0]!),
+    skipsForeign: foreign === on
+  }
+})()
+ok(drawOps.poolLen > 0, '每三题错一次的局里错题池不该是空的')
+ok(drawOps.offSame, '抽查开关关掉时一题都不许插')
+ok(drawOps.inPool && drawOps.notAsked && drawOps.dup && drawOps.grew, `抽到的错题要提到队首、不许重复排队：${drawOps.front}`)
+ok(drawOps.twiceDup, '连着抽两题也不许在队列里排出一份重复的')
+ok(drawOps.noneSame, '池子空时抽查要原样返回，不能把队列换掉')
+ok(drawOps.poolClean && drawOps.skipsPassed, '借过的词要立刻退出错题池，也不许被抽回队首')
+ok(drawOps.skipsForeign, '没选中的词库里的错题不许抽')
+
+// 抽一道已经掌握过的错题回来答错，掌握必须照常被撤销——抽查不是走过场
+const drawRevoke = (() => {
+  let st = initSprint(['B1U1'])
+  for (let i = 0; i < 30; i += 1) st = answer(st, st.queue[0]!, i % 3 === 0).state
+  const id = Object.keys(st.items).find((x) => st.items[x]!.mastered && st.items[x]!.wrong > 0)
+  if (!id) return { skipped: true }
+  const on = { ...st, wrongOn: true }
+  const drawn = drawWrong(on, [id], 1)
+  const after = answer(drawn, id, false).state
+  return { skipped: false, front: drawn.queue[0] === id, mastered: after.items[id]!.mastered }
+})()
+ok(drawRevoke.skipped || (drawRevoke.front && drawRevoke.mastered === false), '抽回来的错题答错要照常撤销掌握')
+
+// 沉淀里答错过的词也算错题：本轮冲刺重开之后照样抽得到
+const poolFromDeposit = (() => {
+  const st = initSprint(['B1U1'])
+  const id = st.queue[0]!
+  const items: Record<string, { wrong: number }> = { [id]: { right: 0, wrong: 2, streak: 0 } }
+  return wrongPool(st, items).includes(id)
+})()
+ok(poolFromDeposit, '沉淀名单里答错过的词要进错题池')
+
+// 抽查开关与改判标记都是新字段：旧存档缺了只能当「没开、没改判」，绝不许报错
+const { wrongOn: _noFlag, ...noFlagState } = initSprint(['B1U1'])
+ok(normalize(noFlagState as unknown as SprintState).wrongOn === false, '旧存档没写 wrongOn 时要当关掉')
+const legacyItem = normalize({
+  ...initSprint(['B1U1']),
+  items: { [ALL[0]!.id]: { stage: 'spell', mastered: true, streak: 2, right: 2, wrong: 0, mark: 'out' } }
+} as unknown as SprintState)
+ok(legacyItem.items[ALL[0]!.id]?.waived === null, '旧存档没写 waived 时要当没改判过')
+ok(restart({ ...initSprint(['B1U1']), wrongOn: true }, 0).wrongOn === true, '重开一轮不许替玩家关掉抽查')
 
 // 单元素名单把「连对两次才出名单」的节奏钉死
 const soloId = ALL.find((w) => w.section === 'words')!.id

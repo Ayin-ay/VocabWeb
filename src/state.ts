@@ -8,6 +8,7 @@ import type { FxMemory, GameFx } from './lib/gamefx'
 import {
   addLib,
   answer as sprintAnswerOf,
+  drawWrong,
   initSprint,
   normalize as normalizeSprint,
   pass as passSprint,
@@ -15,7 +16,8 @@ import {
   restart as sprintRestartOf,
   rewardOf,
   setMark,
-  unpass as unpassSprint
+  unpass as unpassSprint,
+  wrongPool
 } from './lib/sprint'
 import type { SprintState } from './lib/sprint'
 import {
@@ -96,20 +98,25 @@ export function useAppState() {
     [setDaysRaw]
   )
 
+  /** 错题抽查要读沉淀那份档的错数，而 deposit 声明在下面，先用这个指针接住最新那一份 */
+  const depositRef = useRef<DepositState | null>(null)
+
   const sprintAnswer = useCallback(
     (id: string, correct: boolean) => {
       if (!sprint) return
-      const next = sprintAnswerOf(sprint, id, correct)
-      setSprintRaw(next.state)
-      if (!correct) fxBump((mem) => fxPenalty(mem, next.spawned, next.warned), next.state.game.board)
+      const res = sprintAnswerOf(sprint, id, correct)
+      // 错题抽查：答完这题按概率把一道错题提到队首，抽题本身不另记一笔账
+      const next = drawWrong(res.state, wrongPool(res.state, depositRef.current?.items))
+      setSprintRaw(next)
+      if (!correct) fxBump((mem) => fxPenalty(mem, res.spawned, res.warned), next.game.board)
       const before = sprint.items[id]?.mastered ?? false
-      const after = next.state.items[id]?.mastered ?? false
+      const after = next.items[id]?.mastered ?? false
       bumpDay({
         answered: 1,
         right: correct ? 1 : 0,
         wrong: correct ? 0 : 1,
         mastered: (after ? 1 : 0) - (before ? 1 : 0),
-        best: next.state.game.score,
+        best: next.game.score,
       })
     },
     [sprint, setSprintRaw, bumpDay, fxBump]
@@ -140,12 +147,39 @@ export function useAppState() {
     [setSprintRaw]
   )
 
-  /** 判定卡上的「进沉淀 / 不进沉淀」自评，只影响名单去向 */
-  const sprintMark = useCallback(
-    (id: string, mark: 'in' | 'out') => {
-      setSprintRaw((s) => (s ? setMark(normalizeSprint(s), id, mark) : s))
+  /** 错题抽查开关：词库面板里那条「错题」，只影响之后每答完一题要不要插一道错题，不动队列已有顺序 */
+  const sprintSetWrong = useCallback(
+    (on: boolean) => {
+      setSprintRaw((s) => {
+        if (!s) return s
+        const next = normalizeSprint(s)
+        return next.wrongOn === on ? next : { ...next, wrongOn: on }
+      })
     },
     [setSprintRaw]
+  )
+
+  /**
+   * 判定卡上的「进沉淀 / 不进沉淀」。「不进沉淀」是放行：这一问答错过的改判成做对、词标掌握出队，
+   * 所以今日战绩要跟着这笔改判一起动；点回「进沉淀」原样撤回，账也一起倒回去。
+   */
+  const sprintMark = useCallback(
+    (id: string, mark: 'in' | 'out', correct = true) => {
+      if (!sprint) return
+      const next = setMark(sprint, id, mark, correct)
+      if (next === sprint) return
+      const before = sprint.items[id]
+      const after = next.items[id]
+      setSprintRaw(next)
+      if (before && after) {
+        bumpDay({
+          right: after.right - before.right,
+          wrong: after.wrong - before.wrong,
+          mastered: (after.mastered ? 1 : 0) - (before.mastered ? 1 : 0)
+        })
+      }
+    },
+    [sprint, setSprintRaw, bumpDay]
   )
 
   const sprintNewBoard = useCallback(() => {
@@ -158,6 +192,7 @@ export function useAppState() {
   const [depositRaw, setDepositRaw] = useJson<DepositState | null>(KEYS.deposit, null)
 
   const deposit = depositRaw ? normalizeDeposit(depositRaw) : null
+  depositRef.current = deposit
 
   const missed = useMemo(() => (sprint ? rosterOf(sprint).length : 0), [sprint])
 
@@ -275,7 +310,7 @@ export function useAppState() {
     llm, setLlm,
     ai, mergeAi, setAi,
     records, setRecords, addRecord,
-    sprint, sprintAnswer, sprintMove, sprintRestart, sprintNewBoard, sprintSetLib, sprintMark, sprintPass, sprintUnpass, gameFx,
+    sprint, sprintAnswer, sprintMove, sprintRestart, sprintNewBoard, sprintSetLib, sprintSetWrong, sprintMark, sprintPass, sprintUnpass, gameFx,
     deposit, missed, depositCollect, depositAnswer, depositAgain, depositClear,
     days, dayToday, dayWeek,
     exportAll, importAll,

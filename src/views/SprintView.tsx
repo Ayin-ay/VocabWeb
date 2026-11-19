@@ -4,7 +4,7 @@ import { Keyboard } from '../components/Keyboard'
 import { ALL, LIBS, POS_LABELS } from '../lib/lexicon'
 import { generate, sameSpelling } from '../lib/quiz'
 import type { Question } from '../lib/quiz'
-import { ALL_LIBS, front, isDone, stats } from '../lib/sprint'
+import { ALL_LIBS, front, isDone, stats, wrongPool } from '../lib/sprint'
 import { defaultMark } from '../lib/deposit'
 import { speechDone, speak } from '../lib/tts'
 import { registerBack } from '../lib/backstack'
@@ -126,15 +126,27 @@ export function SprintView({ app }: { app: App }) {
   const canRollback = Boolean(last && !verdict && sprint.items[last.word.id])
 
   const queued = new Set(sprint.queue)
-  const libRows = LIBS.map((l) => {
-    let mastered = 0
-    let inQueue = 0
-    for (const id of l.ids) {
-      if (isDone(sprint.items[id])) mastered += 1
-      if (queued.has(id)) inQueue += 1
-    }
-    return { id: l.id, label: l.label, total: l.ids.length, mastered, inQueue, on: sprint.scope.includes(l.id) }
-  })
+  const wrongIds = wrongPool(sprint, app.deposit?.items)
+  const libRows = [
+    {
+      id: 'WRONG',
+      label: '错题抽查',
+      total: wrongIds.length,
+      mastered: 0,
+      inQueue: 0,
+      on: sprint.wrongOn,
+      hint: `概率 ${Math.round(100 / 3)}%`
+    },
+    ...LIBS.map((l) => {
+      let mastered = 0
+      let inQueue = 0
+      for (const id of l.ids) {
+        if (isDone(sprint.items[id])) mastered += 1
+        if (queued.has(id)) inQueue += 1
+      }
+      return { id: l.id, label: l.label, total: l.ids.length, mastered, inQueue, on: sprint.scope.includes(l.id), hint: '' }
+    })
+  ]
 
   return (
     <div className="sprint" data-stage={verdict ? 'verdict' : stage}>
@@ -149,6 +161,7 @@ export function SprintView({ app }: { app: App }) {
               <span className="tag">待攻 {s.pending}</span>
               <span className="tag">正确率 {s.accuracy}%</span>
               <span className="tag">队列 {sprint.queue.length}</span>
+              {sprint.wrongOn ? <span className="tag" data-tone={wrongIds.length ? undefined : 'warn'}>错题抽查 {wrongIds.length}</span> : null}
             </span>
           </div>
           {!app.storageOk && <span className="tag" data-tone="warn">存储不可写</span>}
@@ -195,17 +208,21 @@ export function SprintView({ app }: { app: App }) {
                 type="button"
                 className="lib-item"
                 data-on={l.on ? '1' : '0'}
-                onClick={() => app.sprintSetLib(l.id, !l.on)}
+                onClick={() => (l.id === 'WRONG' ? app.sprintSetWrong(!l.on) : app.sprintSetLib(l.id, !l.on))}
               >
                 <span className="lib-name">
                   {l.label}
-                  <small className="mono">{l.id}</small>
+                  {l.id !== 'WRONG' && <small className="mono">{l.id}</small>}
                 </span>
                 <span className="muted mono">{l.total} 词</span>
-                <span className="tag" data-tone={l.mastered === l.total ? 'ok' : undefined}>
-                  掌握 {l.mastered}
-                </span>
-                {l.on ? <span className="muted">在队 {l.inQueue}</span> : null}
+                {l.id === 'WRONG' ? (
+                  <span className="muted">{l.hint}</span>
+                ) : (
+                  <span className="tag" data-tone={l.mastered === l.total ? 'ok' : undefined}>
+                    掌握 {l.mastered}
+                  </span>
+                )}
+                {l.on && l.id !== 'WRONG' ? <span className="muted">在队 {l.inQueue}</span> : null}
               </button>
             ))}
           </div>
@@ -367,11 +384,18 @@ export function SprintView({ app }: { app: App }) {
               const cur = sprint.items[verdict.word.id]
               const on = (cur?.mark ?? defaultMark(cur)) === m
               return (
-                <button key={m} type="button" className="chip" data-on={on ? '1' : '0'} onClick={() => app.sprintMark(verdict.word.id, m)}>
+                <button
+                  key={m}
+                  type="button"
+                  className="chip"
+                  data-on={on ? '1' : '0'}
+                  onClick={() => app.sprintMark(verdict.word.id, m, verdict.correct)}
+                >
                   {m === 'in' ? '进沉淀' : '不进沉淀'}
                 </button>
               )
             })}
+            {sprint.items[verdict.word.id]?.waived ? <span className="tag" data-tone="ok">已算掌握</span> : null}
           </div>
           <div className="row sprint-actions">
             <button
@@ -383,6 +407,19 @@ export function SprintView({ app }: { app: App }) {
               }}
             >
               {rollback ? '返回当前题' : '下一题'}
+            </button>
+            <button
+              type="button"
+              className="pass-btn"
+              onClick={() => {
+                app.sprintPass(verdict.word.id)
+                setVerdict(null)
+                setRollback(false)
+                setLast(null)
+                setGiven('')
+              }}
+            >
+              借过
             </button>
             <button type="button" onClick={() => say(verdict.word.en)}>
               朗读

@@ -32,6 +32,12 @@ export interface ItemState {
    * 刻意不动 mastered——答题挣来的掌握是另一回事，取消借过后要能原样还回去。
    */
   passed: boolean
+  /**
+   * 「不进沉淀」的改判记录，点回「进沉淀」照它原样撤回：
+   * 'answer' = 这一问答错被改判成做对（对错计数与掌握一起改、词出队）；
+   * 'early' = 答对了但连对没到位，玩家提前放行（只改掌握与队列）。
+   */
+  waived: 'answer' | 'early' | null
 }
 
 export interface SprintState {
@@ -39,6 +45,8 @@ export interface SprintState {
   items: Record<string, ItemState>
   /** 这一轮选中的词库（单元号）。词库换了只影响可选范围，不重开正在跑的这轮 */
   scope: string[]
+  /** 错题抽查开关，对应词库面板里那条「错题」 */
+  wrongOn: boolean
   game: GameState
   /** 答对换来的一步：true 时玩家可以选方向移动 2048 */
   canMove: boolean
@@ -46,7 +54,16 @@ export interface SprintState {
   finishedAt: string | null
 }
 
-const blank = (): ItemState => ({ stage: 'choice', mastered: false, streak: 0, right: 0, wrong: 0, mark: null, passed: false })
+const blank = (): ItemState => ({
+  stage: 'choice',
+  mastered: false,
+  streak: 0,
+  right: 0,
+  wrong: 0,
+  mark: null,
+  passed: false,
+  waived: null
+})
 
 /** 这个词算不算过：答题挣来的掌握，或者借过——两者都让队列不再拦它 */
 export const isDone = (it: ItemState | undefined): boolean => Boolean(it && (it.mastered || it.passed))
@@ -58,12 +75,18 @@ export const stageFor = (w: Word): ItemState['stage'] => (w.section === 'words' 
 export const scopeIds = (state: Pick<SprintState, 'scope'>): string[] =>
   state.scope.flatMap((id) => LIBS.find((l) => l.id === id)?.ids ?? [])
 
-export function initSprint(scope: string[] = ALL_LIBS, best = 0, items: Record<string, ItemState> = {}): SprintState {
+export function initSprint(
+  scope: string[] = ALL_LIBS,
+  best = 0,
+  items: Record<string, ItemState> = {},
+  wrongOn = false
+): SprintState {
   return {
     // 借过的词连着新的一轮也不许回来，所以开局队列就把它剔掉
     queue: shuffle(scopeIds({ scope }).filter((id) => !items[id]?.passed)),
     items,
     scope: [...scope],
+    wrongOn,
     game: newGame(best),
     canMove: false,
     startedAt: new Date().toISOString(),
@@ -112,6 +135,8 @@ export function answer(state: SprintState, id: string, correct: boolean): Answer
   const items = { ...state.items }
   const item: ItemState = { ...(items[id] ?? blank()) }
   item.mark = null
+  // 重新作答就把上一次的「不进沉淀」改判收回：这一问的结果由这次作答自己说话
+  item.waived = null
   item.right += correct ? 1 : 0
   item.wrong += correct ? 0 : 1
 
@@ -158,12 +183,42 @@ export function answer(state: SprintState, id: string, correct: boolean): Answer
   }
 }
 
-/** 判定卡上的自评：只改沉淀名单的去向，不动队列、不动掌握标记，也不动 2048 */
-export function setMark(state: SprintState, id: string, mark: ItemState['mark']): SprintState {
+/**
+ * 判定卡上的自评。「进沉淀」只改名单去向；「不进沉淀」是放行：
+ * 这一问答错过的直接改判成做对（对错计数一起改），词标成已掌握并出队，
+ * 于是下一次轮到它的填词题根本不再出现。点回「进沉淀」按 waived 原样撤回。
+ */
+export function setMark(state: SprintState, id: string, mark: ItemState['mark'], correct = true): SprintState {
   const item = state.items[id]
   if (!item || item.mark === mark) return state
-  return { ...state, items: { ...state.items, [id]: { ...item, mark } } }
+  const items = { ...state.items, [id]: { ...item, mark } }
+  if (mark === 'out' && !item.passed && !item.mastered && !item.waived) {
+    const next: ItemState = { ...item, mark, mastered: true, waived: correct ? 'early' : 'answer' }
+    if (!correct) {
+      next.right += 1
+      next.wrong -= 1
+    }
+    items[id] = next
+    const queue = state.queue.filter((qid) => qid !== id)
+    return { ...state, items, queue, finishedAt: done(state, items, queue) }
+  }
+  if (mark === 'in' && item.waived) {
+    const next: ItemState = { ...item, mark, mastered: false, waived: null }
+    if (item.waived === 'answer') {
+      next.right -= 1
+      next.wrong += 1
+    }
+    items[id] = next
+    // 改判撤回的词回队尾重练；不在当前作用域里的（单词本对未选词库放行过）不塞进这一轮
+    const queue = state.queue.includes(id) || !state.scope.includes(libOf(id)) ? state.queue : [...state.queue, id]
+    return { ...state, items, queue, finishedAt: done(state, items, queue) }
+  }
+  return { ...state, items }
 }
+
+/** 队列里的词是不是全过完了：过完才有「本轮完成」，改判与撤回都可能把它翻回来 */
+const done = (state: SprintState, items: Record<string, ItemState>, queue: string[]): string | null =>
+  state.finishedAt ?? (queue.every((id) => isDone(items[id])) ? new Date().toISOString() : null)
 
 /**
  * 借过：把这题从队列里永久摘掉，之后不进冲刺也不进沉淀。
@@ -199,6 +254,38 @@ export function unpass(state: SprintState, id: string): SprintState {
   }
 }
 
+/** 错题抽查：每答完一题，这么多概率从错题池里提一题到队首 */
+export const WRONG_RATE = 1 / 3
+
+/**
+ * 错题池：本轮冲刺与沉淀名单里答错过的词，加上被「不进沉淀」放行过的（那一次改判抹掉了错数，
+ * 但错过是事实）。借过的不算——那是玩家明确说不用再练。
+ */
+export function wrongPool(state: SprintState, depositItems?: Record<string, { wrong: number }>): string[] {
+  const ids = new Set<string>()
+  for (const [id, it] of Object.entries(state.items)) {
+    if (it && !it.passed && (it.wrong > 0 || it.waived)) ids.add(id)
+  }
+  for (const [id, d] of Object.entries(depositItems ?? {})) {
+    if (d && d.wrong > 0 && !state.items[id]?.passed) ids.add(id)
+  }
+  return [...ids].filter((id) => WORD_BY_ID.has(id) && state.scope.includes(libOf(id)))
+}
+
+/**
+ * 抽一题错题提到队首：按 rate 的概率决定这次抽不抽，池子空、抽到的正是当前这题、
+ * 或那个词已经借过，都原样返回同一个对象。
+ * 题型沿用该词自己的规则（单词出填空，词组与专名出选择），所以抽出来两种都会掺进来。
+ */
+export function drawWrong(state: SprintState, pool: string[], rate = WRONG_RATE): SprintState {
+  if (!state.wrongOn) return state
+  const cands = pool.filter((id) => id !== state.queue[0] && !state.items[id]?.passed && state.scope.includes(libOf(id)))
+  if (!cands.length || Math.random() >= rate) return state
+  const pick = cands[Math.floor(Math.random() * cands.length)]!
+  // 池子里的词可能还排在队列后段，提到队首要把它原来那一份摘掉，否则 id 会出现两次
+  return { ...state, queue: [pick, ...state.queue.filter((id) => id !== pick)], finishedAt: null }
+}
+
 /**
  * 重开一轮：重新洗牌、把这一轮的答题与掌握记录全部清零，
  * 但借过是跨轮的台账，不许被一次「重新开始」冲掉。
@@ -209,7 +296,8 @@ export function restart(state: SprintState | null, best = 0): SprintState {
       .filter(([, it]) => it.passed)
       .map(([id]) => [id, { ...blank(), passed: true }])
   ) as Record<string, ItemState>
-  return initSprint(state ? state.scope : ALL_LIBS, best, items)
+  // 错题抽查是玩家自己拧的开关，重开一轮不该替他关掉
+  return initSprint(state ? state.scope : ALL_LIBS, best, items, state?.wrongOn ?? false)
 }
 
 /** 选中一个词库：没答过的词一律排到队尾，当前这道题和已答记录都不动 */
@@ -288,8 +376,10 @@ export function normalize(state: SprintState | null | undefined, best = 0): Spri
   const isLib = (id: string) => LIBS.some((l) => l.id === id)
   const items: Record<string, ItemState> = {}
   for (const [id, s] of Object.entries(state.items)) {
-    // passed 是这轮新加的字段：老存档根本没有，一律当没借过；借过的词下面直接从队列里摘掉
-    if (WORD_BY_ID.has(id) && s && typeof s === 'object') items[id] = { ...blank(), ...s, passed: Boolean(s.passed) }
+    // passed 与 waived 是老存档可能没有的字段：一律当没借过、没改判，缺了不许算成有
+    if (WORD_BY_ID.has(id) && s && typeof s === 'object') {
+      items[id] = { ...blank(), ...s, passed: Boolean(s.passed), waived: s.waived === 'answer' || s.waived === 'early' ? s.waived : null }
+    }
   }
   const queue = state.queue.filter((id, i) => WORD_BY_ID.has(id) && state.queue.indexOf(id) === i && !items[id]?.passed)
   // 只有老存档根本没有 scope 字段时才反推词库：按这一轮实际碰过的词补一份，
@@ -306,6 +396,7 @@ export function normalize(state: SprintState | null | undefined, best = 0): Spri
     queue,
     items,
     scope,
+    wrongOn: Boolean(state.wrongOn),
     // 满格警示是这轮新加的字段，旧存档里没有，一律当 0 次
     game: { ...state.game, best: state.game.best ?? best, warn: state.game.warn ?? 0 },
     startedAt: typeof state.startedAt === 'string' ? state.startedAt : new Date().toISOString()
