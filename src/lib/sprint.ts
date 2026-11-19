@@ -1,4 +1,4 @@
-import { LIBS, WORD_BY_ID, libOf } from './lexicon'
+import { LIBS, LIB_MIGRATION, WORD_BY_ID, libOf } from './lexicon'
 import { shuffle } from './quiz'
 import { hasMoves, isFull, newGame, spawnAt, WARN_LIMIT } from './game2048'
 import type { GameState } from './game2048'
@@ -297,7 +297,10 @@ export function normalize(state: SprintState | null | undefined, best = 0): Spri
   // 存档里写了 scope 却是个空数组，那是玩家真的一个词库都没选，绝不许拿已答记录把它塞回去。
   const infer = () =>
     [...new Set((queue.length ? queue : Object.keys(items)).map(libOf))].filter(isLib)
-  const scope = Array.isArray(state.scope) ? state.scope.filter(isLib) : infer()
+  // 批次拆成两张词表之后，旧 scope 里那个批次号认不出了：按迁移表展开，
+  // 否则一次归类就把玩家正在跑的这一轮凭空少掉一个词库。
+  const expand = (sel: string[]) => [...new Set(sel.flatMap((id) => LIB_MIGRATION.get(id) ?? [id]))].filter(isLib)
+  const scope = Array.isArray(state.scope) ? expand(state.scope) : infer()
   return {
     ...state,
     queue,

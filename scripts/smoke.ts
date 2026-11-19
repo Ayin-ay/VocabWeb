@@ -1,4 +1,4 @@
-import { ALL, COUNT, LIBS, SHARED_COUNT, WORD_BY_ID, libOf, libsOf, wordsOf } from '../src/lib/lexicon'
+import { ALL, COUNT, LIB_BY_ID, LIB_MIGRATION, LIBS, SHARED_COUNT, WORD_BY_ID, libOf, libsOf, wordsOf } from '../src/lib/lexicon'
 import { generate } from '../src/lib/quiz'
 import type { QuizKind } from '../src/lib/quiz'
 import { emptyBoard, hasMoves, isFull, move, newGame, spawn, WARN_LIMIT } from '../src/lib/game2048'
@@ -28,20 +28,38 @@ const ok = (cond: boolean, msg: string) => {
 // 教材那九批拍照词表是基准，条数一动就说明解析出过问题；四级这类新词库只要求成库
 const TEXTBOOK = ALL.filter((w) => w.unitId !== 'CET4')
 ok(TEXTBOOK.length === 764, `拍照录入的教材词条 ${TEXTBOOK.length} 条，应为 764`)
-// 教材是一套书、没有分册：B1U1 与 B2U1 是同一个 Unit 1 的 Reading One / Reading Two 两张词表
+// 教材是一套书、没有分册：一个单元有 Reading One / Reading Two 两张词表，各自成一个可选词库
 ok(ALL.every((w) => !/册/.test(w.unitLabel)), '教材标签里不许再出现「册」')
-ok(ALL.every((w) => (w.unitId.startsWith('CET') ? w.reading === 0 : w.reading === 1 || w.reading === 2)), 'reading 只能是一或二，四级词库不分成两个 Reading')
-ok(ALL.every((w) => w.unitShort), '题卡与单词本用的短名要每条都有')
-ok(TEXTBOOK.every((w) => w.unitShort !== w.unitId), '教材的短名要写成「U 单元·R Reading」，不许在题卡上直接露内部 id')
+ok(ALL.every((w) => w.reading === 0 || w.reading === 1 || w.reading === 2), 'reading 只能是一、二或零（整批一库）')
+ok(ALL.every((w) => w.libId && w.libShort), '每个词条都要认得出自己属于哪个词库、短名是什么')
+ok(ALL.every((w) => LIB_BY_ID.has(w.libId)), '词条挂到了不存在的词库上')
+ok(LIBS.every((l) => l.ids.every((id) => libOf(id) === l.id)), '词库名单和 libOf 的归属对不上')
 ok(LIBS.every((l) => l.label && l.short), '每个词库都要有全名和短名')
-ok(
-  TEXTBOOK.every((w) => w.unitLabel === `Unit ${w.unitId.slice(3)} · Reading ${w.reading === 1 ? 'One' : 'Two'}`),
-  '词库全名要按「同一单元的 Reading One / Two」拼，B 后面的数字是 Reading 号'
-)
-ok(new Set(TEXTBOOK.map((w) => w.unitShort)).size === 9, '九批拍照词表按「单元 + Reading」取名后仍要各自独立、互不撞号')
-ok(COUNT.total === ALL.length && COUNT.units === LIBS.length, '词条总数或词库数与词表不一致')
+ok(new Set(LIBS.map((l) => l.label)).size === LIBS.length, '词库全名互不撞号，窄位置上也分得清')
+ok(COUNT.total === ALL.length && COUNT.words + COUNT.phrases + COUNT.names === ALL.length, '词条总数与分节数不一致')
 ok(new Set(ALL.map((w) => w.id)).size === ALL.length, '存在重复 id')
 ok(ALL.every((w) => w.en && w.zh), '有空字段')
+
+{
+  // Unit 5 是第一个真按 Reading 拆开的批次：p.137–142 的照片把 85 条分成 41 + 44，边界钉死
+  const r1 = LIB_BY_ID.get('B2U5R1')
+  const r2 = LIB_BY_ID.get('B2U5R2')
+  ok(r1 && r2 && r1.ids.length === 41 && r2.ids.length === 44, `Unit 5 没拆成 41 + 44 两张词表（${r1?.ids.length ?? 0} + ${r2?.ids.length ?? 0}）`)
+  ok(!LIB_BY_ID.has('B2U5'), '拆过表的批次不许再留一个整批词库')
+  ok([...r1!.ids, ...r2!.ids].every((id) => id.startsWith('B2U5-')), '拆表只动归属，词条 id 一个都不许改')
+  ok(libOf('B2U5-words-35') === 'B2U5R1' && libOf('B2U5-words-36') === 'B2U5R2', '单词节的边界要落在 optimistic / evolution 之间')
+  ok(libOf('B2U5-phrases-2') === 'B2U5R1' && libOf('B2U5-phrases-3') === 'B2U5R2', '词语节的边界要落在 in the hope of / one\u2019s fair share 之间')
+  ok(libOf('B2U5-names-4') === 'B2U5R1' && libOf('B2U5-names-5') === 'B2U5R2', '专名节的边界要落在 Dessaux / Bangor 之间')
+  ok(r1!.label === 'Unit 5 · Reading One' && r2!.label === 'Unit 5 · Reading Two', 'Unit 5 两张词表的全名要按 Reading 写')
+  ok(LIB_MIGRATION.get('B2U5')?.join() === 'B2U5R1,B2U5R2', '旧 scope 里的批次号要能展开成这两张词表')
+  const legacy = normalize({ ...initSprint(['B2U5R1', 'B2U5R2']), scope: ['B2U5'] })
+  ok(legacy.scope.join() === 'B2U5R1,B2U5R2', `旧存档的 scope 展开成了 ${legacy.scope.join()}`)
+  ok(legacy.queue.length === initSprint(['B2U5R1', 'B2U5R2']).queue.length, '展开 scope 不许改动正在跑的队列')
+  // 还没归类的批次整批一库，标签要老实写着待归类，不许冒充某个 Reading
+  const pending = LIBS.filter((l) => l.reading === 0 && l.unitId !== 'CET4')
+  ok(pending.length === 8 && pending.every((l) => /待归类/.test(l.label)), `待归类的教材批次判成了 ${pending.length} 库`)
+  ok(SHARED_COUNT === 236, `共有词形判成 ${SHARED_COUNT} 个，应为 236`)
+}
 
 const KINDS: QuizKind[] = ['en2cn', 'cn2en', 'spelling', 'dictation', 'matching']
 const progress: Record<string, CardState> = {}
@@ -75,7 +93,7 @@ for (const kind of KINDS) {
 // ---- 词库切分与单词本归属 ----
 const libIds = LIBS.flatMap((l) => l.ids)
 ok(new Set(libIds).size === libIds.length && libIds.length === ALL.length, '词库必须把全库不重不漏地切一遍')
-ok(ALL.every((w) => libOf(w.id) === w.unitId), `id 反查词库跟单元号对不上：${ALL.find((w) => libOf(w.id) !== w.unitId)?.id}`)
+ok(ALL.every((w) => libOf(w.id) === w.libId && LIB_BY_ID.get(w.libId)?.unitId === w.unitId), `id 反查词库跟归属对不上：${ALL.find((w) => libOf(w.id) !== w.libId)?.id}`)
 ok(LIBS.every((l) => l.ids.length > 0 && l.label), '有词库是空的或缺名字')
 ok(wordsOf('CET4', 'words').length >= 4000, `四级单词只有 ${wordsOf('CET4', 'words').length} 条`)
 ok(wordsOf('CET4', 'names').length >= 1, '四级专名要单独成节，跟教材一样走选择题')
@@ -778,7 +796,7 @@ ok(
   ghostErr instanceof Error && !(ghostErr instanceof DriftError) && ghostErr.message.includes('1 个词条'),
   `备份里混进库外词条时必须硬拒，不许只是问一句：${ghostErr}`
 )
-const movedBackup = JSON.stringify({ ...(JSON.parse(backup) as object), k: 'stale', libs: { ...libFingerprints(), B1U1: 'old' } })
+const movedBackup = JSON.stringify({ ...(JSON.parse(backup) as object), k: 'stale', libs: { ...libFingerprints(), B2U5R1: 'old' } })
 let drift: unknown = null
 try {
   unwrapBackup(movedBackup)
@@ -787,7 +805,7 @@ try {
 }
 ok(drift instanceof DriftError, '词条都认得、只是词库换过版：应是确认一次就能放行的 DriftError')
 ok(
-  drift instanceof DriftError && drift.message.includes('Unit 1 · Reading One'),
+  drift instanceof DriftError && drift.message.includes('Unit 5 · Reading One'),
   `换版提示要点名是哪个词库动的：${drift instanceof Error ? drift.message : String(drift)}`
 )
 ok(unwrapBackup(movedBackup, true).settings !== undefined, '确认之后要原样收下这份备份')

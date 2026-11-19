@@ -1021,6 +1021,7 @@ B2U4
 非三洲连接的地区）
 B2U5
 一、单词(New words)
+#Reading 1
 1. console vt. 安慰；慰藉
 2. heal v. （在精神或感情上）（使）复原；（使）坚强起来；（使）康复；复原
 3. coincidence n. 巧合；巧事
@@ -1056,6 +1057,7 @@ B2U5
 33. memoir n. 传略；实录；（名人）回忆录
 34. narrative n. 叙述；叙述技巧；（尤指小说中的）叙述，记叙
 35. optimistic a. 乐观的；乐观主义的
+#Reading 2
 36. evolution n. 演变；逐步发展；进化（论）
 37. netspeak n. 网络语言
 38. slang n. 俚语
@@ -1094,8 +1096,10 @@ B2U5
 71. fascinating a. 迷人的；非常有趣的
 72. remake vt. (remade, remade)（尤指以不同的方式）重新制作
 二、词语(Phrases and expressions)
+#Reading 1
 1. one after the other 一个接一个地；接二连三地
 2. in the hope of / that 抱着…的希望
+#Reading 2
 3. one's fair share （问题，成功或冒险经历等）相当多的
 4. come and go 时来时去
 5. speed up （使）加快速度
@@ -1103,8 +1107,10 @@ B2U5
 7. stick around 待在某地；待在附近
 8. keep up with 跟上；保持同步
 三、专有名词(Proper names)
+#Reading 1
 1. Michel de Montaigne 米歇尔·德·蒙田（法国作家、哲学家）
 2. University of Sussex 萨塞克斯大学（英国大学，位于英格兰）
 3. Helen Garner 海伦·加纳（澳大利亚作家）
 4. Robert Dessaux 罗伯特·德塞（澳大利亚作家）
+#Reading 2
 5. Bangor University 班戈大学（英国大学，位于威尔士）

@@ -189,7 +189,7 @@ export function DepositView({ app }: { app: App }) {
           <div className="row-between">
             <span className="tag">{stage === 'spell' ? '拼写' : '选中文'}</span>
             <span className="muted">
-              {word.unitId} · {word.sectionLabel}
+              {word.libShort} · {word.sectionLabel}
             </span>
           </div>
 
@@ -254,7 +254,7 @@ export function DepositView({ app }: { app: App }) {
               {verdict.correct ? '答对' : '答错'}
             </span>
             <span className="muted">
-              {verdict.word.unitId} · {verdict.stage === 'spell' ? '拼写' : '选中文'}
+              {verdict.word.libShort} · {verdict.stage === 'spell' ? '拼写' : '选中文'}
             </span>
           </div>
           <div className="sprint-word">{verdict.word.en}</div>

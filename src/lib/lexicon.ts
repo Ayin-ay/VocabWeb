@@ -20,20 +20,54 @@ export const POS_LABELS: Record<string, string> = {
   'prep.': '介'
 }
 
-function attach(u: LexUnit, section: SectionKey, e: LexEntry): Word {
+function attach(u: LexUnit, lib: LibRef, section: SectionKey, e: LexEntry): Word {
   return {
     ...e,
     unitId: u.id,
     unitLabel: u.label,
     unitShort: u.short,
     book: u.book,
-    reading: u.reading,
+    libId: lib.id,
+    libShort: lib.short,
     section,
     sectionLabel: SECTION_LABELS[section]
   }
 }
 
-export const ALL: Word[] = LEX.units.flatMap((u) => u.sections.flatMap((s) => s.entries.map((e) => attach(u, s.key, e))))
+/**
+ * 一个可选词库 = 一张词表。一个教材批次要么整批一库（还没按 Reading 归类），
+ * 要么拆成 Reading One / Reading Two 两库；四级整表一库。
+ * 拆表只动词库归属，词条 id 一律冻结，所以旧存档里每一条进度都还在原词上。
+ */
+interface LibRef {
+  id: string
+  label: string
+  short: string
+}
+
+const READING_EN: Record<number, string> = { 1: 'One', 2: 'Two' }
+
+/** 批次号 → Reading 号 → 词库。Reading 0 表示这批只出一库。 */
+function libsOfUnit(u: LexUnit): Map<number, LibRef> {
+  const readings = new Set(u.sections.flatMap((s) => s.entries.map((e) => e.reading)))
+  const map = new Map<number, LibRef>()
+  for (const r of readings) {
+    if (r === 0) {
+      map.set(r, u.pending
+        ? { id: u.id, label: `${u.id} · 待归类`, short: u.id }
+        : { id: u.id, label: u.label, short: u.short })
+    } else {
+      map.set(r, { id: `${u.id}R${r}`, label: `${u.label} · Reading ${READING_EN[r] ?? r}`, short: `${u.short}·R${r}` })
+    }
+  }
+  return map
+}
+
+const UNIT_LIBS = new Map<string, Map<number, LibRef>>(LEX.units.map((u) => [u.id, libsOfUnit(u)]))
+
+export const ALL: Word[] = LEX.units.flatMap((u) =>
+  u.sections.flatMap((s) => s.entries.map((e) => attach(u, UNIT_LIBS.get(u.id)!.get(e.reading)!, s.key, e)))
+)
 
 export const WORD_BY_ID = new Map<string, Word>(ALL.map((w) => [w.id, w]))
 
@@ -50,28 +84,48 @@ export const COUNT = {
 }
 
 /**
- * 一个可选词库 = 一张词表：教材那一批拍照词表每张各自成库，四级整体成一库。
- * 同一个单元有 Reading One、Reading Two 两张词表，所以它们是两套相邻的词库 id。
  * 冲刺按词库整取整放，所以切分口径以导入源为准，不在站内再拆。
+ * 词库 id：未拆分的批次沿用批次号，拆过的批次是「批次号 + R + Reading 号」。
  */
-export interface Library {
-  id: string
-  label: string
-  short: string
+export interface Library extends LibRef {
+  unitId: string
+  /** 0 = 整批一库，1 / 2 = Reading One / Two */
+  reading: number
   ids: string[]
 }
 
-export const LIBS: Library[] = LEX.units.map((u) => ({
-  id: u.id,
-  label: u.label,
-  short: u.short,
-  ids: u.sections.flatMap((s) => s.entries.map((e) => e.id))
-}))
+export const LIBS: Library[] = LEX.units.flatMap((u) => {
+  const byReading = new Map<number, string[]>()
+  for (const s of u.sections) for (const e of s.entries) {
+    const bucket = byReading.get(e.reading)
+    if (bucket) bucket.push(e.id)
+    else byReading.set(e.reading, [e.id])
+  }
+  const refs = UNIT_LIBS.get(u.id)!
+  return [...byReading]
+    .sort((a, b) => a[0] - b[0])
+    .map(([reading, ids]) => ({ ...refs.get(reading)!, unitId: u.id, reading, ids }))
+})
 
 export const LIB_BY_ID = new Map<string, Library>(LIBS.map((l) => [l.id, l]))
 
-/** 词条属于哪个词库：id 是「单元号-分节-序号」，单元号本身不含连字符 */
-export const libOf = (id: string): string => id.slice(0, id.indexOf('-'))
+const LIB_BY_ENTRY = new Map<string, string>(ALL.map((w) => [w.id, w.libId]))
+
+/**
+ * 词条属于哪个词库。拆表之后词库 id 不再等于 id 前缀（B2U5R1 的前缀是 B2U5），
+ * 所以必须查表；前缀只留给查不到的历史 id 兜底。
+ */
+export const libOf = (id: string): string => LIB_BY_ENTRY.get(id) ?? id.slice(0, id.indexOf('-'))
+
+/**
+ * 旧存档的 scope 记的是批次号：一个批次拆成两张词表后，那个号就不再是任何词库了。
+ * 载入时按这张表展开，正在跑的这轮才不会莫名少掉一个词库。
+ */
+export const LIB_MIGRATION = new Map<string, string[]>(
+  LEX.units
+    .filter((u) => u.sections.some((s) => s.entries.some((e) => e.reading > 0)))
+    .map((u) => [u.id, LIBS.filter((l) => l.unitId === u.id).map((l) => l.id)])
+)
 
 /**
  * 词形 → 出现过的词库。同一个词既在教材单元又在四级里时，
@@ -83,12 +137,12 @@ for (const w of ALL) {
   const key = FORM_KEY(w.en)
   if (!key) continue
   const set = FORM_LIBS.get(key)
-  if (set) set.add(w.unitId)
-  else FORM_LIBS.set(key, new Set([w.unitId]))
+  if (set) set.add(w.libId)
+  else FORM_LIBS.set(key, new Set([w.libId]))
 }
 
 /** 这个词形在哪些词库里出现（含同名异写的其它条目） */
-export const libsOf = (w: Word): string[] => [...(FORM_LIBS.get(FORM_KEY(w.en)) ?? [w.unitId])]
+export const libsOf = (w: Word): string[] => [...(FORM_LIBS.get(FORM_KEY(w.en)) ?? [w.libId])]
 
 /** 教材单元与四级都收了的词形，单词本里单独可筛 */
 export const SHARED_COUNT = [...FORM_LIBS.values()].filter((s) => s.size > 1).length

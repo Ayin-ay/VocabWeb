@@ -6,6 +6,8 @@ export interface LexEntry {
   en: string
   pos: string
   zh: string
+  /** 这条来自单元里的第几张词表：1 = Reading One，2 = Reading Two，0 = 整批一库（四级，或还没归类的教材批次） */
+  reading: number
 }
 
 export interface LexSection {
@@ -18,12 +20,12 @@ export interface LexSection {
 export interface LexUnit {
   id: string
   book: number
-  /** 这套教材只有一个册别，1/2 是同一个单元里的 Reading One / Reading Two；四级词库没有分 Reading，记 0 */
-  reading: number
   unit: number
   label: string
   /** 词库全名太长，题卡与单词本那种窄位置用这个短名 */
   short: string
+  /** 这批拍照词表还没按 Reading 归类：整批先当一个词库，界面上要标出来 */
+  pending: boolean
   sections: LexSection[]
 }
 
@@ -40,8 +42,10 @@ export interface Word extends LexEntry {
   unitLabel: string
   unitShort: string
   book: number
-  /** 这个词来自单元里的第几张词表（Reading One / Two），四级词库为 0 */
-  reading: number
+  /** 这个词属于哪个可选词库：一个批次拆成两张词表时，词条 id 不变、词库 id 变 */
+  libId: string
+  /** 题卡与单词本上的短名，跟着词库走 */
+  libShort: string
   section: SectionKey
   sectionLabel: string
 }

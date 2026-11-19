@@ -257,7 +257,7 @@ export function SprintView({ app }: { app: App }) {
               第 {item ? item.right + item.wrong + 1 : 1} 次遇见 · {stage === 'spell' ? '拼写' : '选中文'}
             </span>
             <span className="muted">
-              {word.unitShort} · {word.sectionLabel}
+              {word.libShort} · {word.sectionLabel}
             </span>
           </div>
 
@@ -345,7 +345,7 @@ export function SprintView({ app }: { app: App }) {
               {verdict.correct ? '答对' : '答错'}
             </span>
             <span className="muted">
-              {verdict.word.unitShort} · {verdict.stage === 'spell' ? '拼写' : '选中文'}
+              {verdict.word.libShort} · {verdict.stage === 'spell' ? '拼写' : '选中文'}
             </span>
           </div>
           <div className="sprint-word">{verdict.word.en}</div>

@@ -12,6 +12,8 @@
  *
  * 用法：node scripts/build-lexicon.mjs [--raw scripts/wordlist_raw.txt,scripts/cet4_raw.txt]
  * 自检：每个分节的序号必须递增且不超过 4 位，每条必须有英文和释义，词头不许残留词性或间隔号，否则退出码 1。
+ * 拆 Reading：在批次内插一行 `#Reading 1` / `#Reading 2`，从这行往后的条目归到那张词表；
+ *               每个分节都要各自标一遍，一节都没标就整批当一个词库（界面上写「待归类」）。
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -36,13 +38,16 @@ const HEAD_POS_RE = new RegExp(`(^|[\\s(（])(${posRun(POS_ALT)})`, 'i')
 const TAIL_POS_RE = new RegExp(`(^|[\\s(（一-鿿])(${posRun(POS_ALT_NO_ABBR)})(?=[^A-Za-z0-9]|$)`, 'i')
 
 const PLACEHOLDER_RE = /^[（(][^）)]*(原图无|缺|跳过)[^）)]*[）)]?$/
+// 一套教材，没有分册：B 后面的数字只是拍照批次号，U 后面才是单元号。
+// 一个批次通常把同一个单元的 Reading One / Reading Two 两张词表合在一起录（多数按字母序），
+// 只有显式标了 `#Reading 2` 的批次才拆成两张词表。批次号继续当词条 id 的前缀，
+// 所以序号一动就等于旧存档错位；要拆表只能加标记，不许重排。
 const UNIT_RE = /^(?:B(\d)U(\d)|CET(\d))$/
 const LEVEL_CN = { 4: '四', 6: '六' }
-// 一套教材，没有分册：B1U1 与 B2U1 是同一个单元的 Reading One / Reading Two 两张词表。
-// 所以 B 后面的那个数字是 Reading 号，U 后面的才是单元号。
-const READING_EN = { 1: 'One', 2: 'Two' }
 const SECTION_RE = /^[一二三四五六]、\s*(.+)$/
 const ENTRY_RE = /^(\d{1,4})[.、]\s*(.*)$/
+/** 批次内的分表标记：从这一行往后的条目属于 Reading 2 */
+const READING_RE = /^#Reading\s*([12])$/
 const CJK_RE = /[　-〿一-鿿＀-￯]/
 
 const SECTION_KEYS = [
@@ -113,6 +118,8 @@ const units = []
 let unit = null
 let section = null
 let entry = null
+/** 当前条目属于哪张词表：0 = 整批一库（四级，或还没归类的教材批次） */
+let reading = 0
 const problems = []
 const skipped = []
 
@@ -130,7 +137,7 @@ const flush = () => {
   if (CJK_RE.test(en)) problems.push(`${unit.id} ${section.key} #${entry.num}：英文词头混进了中文 —— ${entry.text}`)
   if (HEAD_POS_RE.test(en) || /[·]/.test(en)) problems.push(`${unit.id} ${section.key} #${entry.num}：英文词头残留词性或间隔号 —— ${entry.text}`)
   if (TAIL_POS_RE.test(zh)) problems.push(`${unit.id} ${section.key} #${entry.num}：释义里残留词性 —— ${entry.text}`)
-  section.entries.push({ id: `${unit.id}-${section.key}-${entry.num}`, num: entry.num, en, pos, zh })
+  section.entries.push({ id: `${unit.id}-${section.key}-${entry.num}`, num: entry.num, reading, en, pos, zh })
   entry = null
 }
 
@@ -142,17 +149,10 @@ for (const line of lines) {
     // 单元号是全库 id 的前缀，两份 raw 撞号会让词条 id 重复、进度互相顶掉
     if (units.some((x) => x.id === line)) problems.push(`单元号重复：${line}`)
     unit = u[1]
-      ? {
-          id: line,
-          book: Number(u[1]),
-          reading: Number(u[1]),
-          unit: Number(u[2]),
-          label: `Unit ${u[2]} · Reading ${READING_EN[u[1]] ?? u[1]}`,
-          short: `U${u[2]}·R${u[1]}`,
-          sections: []
-        }
-      : { id: line, book: Number(u[3]), reading: 0, unit: Number(u[3]), label: `${LEVEL_CN[u[3]] ?? u[3]}级词汇`, short: `CET${u[3]}`, sections: [] }
+      ? { id: line, book: Number(u[1]), unit: Number(u[2]), label: `Unit ${u[2]}`, short: `U${u[2]}`, sections: [] }
+      : { id: line, book: Number(u[3]), unit: Number(u[3]), label: `${LEVEL_CN[u[3]] ?? u[3]}级词汇`, short: `CET${u[3]}`, sections: [] }
     units.push(unit)
+    reading = 0
     continue
   }
   const s = line.match(SECTION_RE)
@@ -162,6 +162,19 @@ for (const line of lines) {
     const meta = sectionOf(s[1])
     section = { ...meta, title: s[1], entries: [] }
     unit.sections.push(section)
+    // 分表标记只在本分节内有效：两张词表各自带自己的单词 / 词语 / 专名三节，
+    // 所以每个分节标题都要重新从 #Reading 1 开始标。
+    reading = 0
+    continue
+  }
+  const r = line.match(READING_RE)
+  if (r) {
+    flush()
+    if (!unit || !section) { problems.push(`出现分表标记却没有分节上下文：${line}`); continue }
+    const next = Number(r[1])
+    if (/^CET/.test(unit.id)) problems.push(`四级整表不许标分表：${unit.id} ${line}`)
+    else if (next < reading) problems.push(`${unit.id} ${section.key}：Reading ${next} 标在 Reading ${reading} 之后，要按顺序标`)
+    reading = next
     continue
   }
   if (!unit || !section) { problems.push(`游离行：${line}`); continue }
@@ -182,6 +195,17 @@ for (const u of units) {
       if (i > 0 && e.num <= s.entries[i - 1].num) problems.push(`${u.id} ${s.key}：序号 ${e.num} 没有递增`)
     })
   }
+  // 拆过表的批次里漏标一节，就会把整节全塞进 Reading One：同一批次各节的 Reading 集合必须一致
+  const sets = u.sections.map((s) => [...new Set(s.entries.map((e) => e.reading))].sort().join())
+  const wide = sets.length ? sets.reduce((a, b) => (a.length > b.length ? a : b)) : ''
+  for (const [i, s] of sets.entries()) {
+    if (s !== wide) problems.push(`${u.id} ${u.sections[i].key}：这一节的 Reading 划分（${s}）和同批其它节（${wide}）不一致，多半是漏标了 #Reading`)
+  }
+}
+
+// 一张 #Reading 标记都没标的教材批次 = 还没归类，整批先当一个词库，界面上要能看出来
+for (const u of units) {
+  u.pending = !/^CET/.test(u.id) && !u.sections.some((s) => s.entries.some((e) => e.reading > 0))
 }
 
 const flat = units.flatMap((u) => u.sections.flatMap((s) => s.entries))
@@ -195,7 +219,15 @@ const lexicon = {
 const outPath = join(ROOT, 'src/data/lexicon.json')
 writeFileSync(outPath, JSON.stringify(lexicon, null, 2), 'utf8')
 
-const summary = units.map((u) => `${u.id} ${u.sections.map((s) => `${s.key}:${s.entries.length}`).join(' ')}`).join('\n')
+const summary = units
+  .map((u) => {
+    const byReading = u.sections
+      .flatMap((s) => s.entries.map((e) => e.reading))
+      .reduce((m, r) => ((m[r] = (m[r] ?? 0) + 1), m), {})
+    const split = Object.entries(byReading).map(([r, n]) => `R${r}:${n}`).join(' ')
+    return `${u.id} ${split} | ${u.sections.map((s) => `${s.key}:${s.entries.length}`).join(' ')}`
+  })
+  .join('\n')
 const posSet = [...new Set(flat.map((e) => e.pos).filter(Boolean))].sort()
 writeFileSync(join(ROOT, 'scripts/lexicon-report.txt'), `${summary}\n\ntotal=${flat.length}\npos=${posSet.join(' ')}\n\nskipped=${skipped.length}\n${skipped.join('\n')}\n\nproblems=${problems.length}\n${problems.join('\n')}\n`, 'utf8')
 console.log(`units=${units.length} entries=${flat.length} skipped=${skipped.length} problems=${problems.length}`)
