@@ -4,12 +4,12 @@ import type { QuizKind } from '../src/lib/quiz'
 import { emptyBoard, hasMoves, isFull, move, newGame, spawn, WARN_LIMIT } from '../src/lib/game2048'
 import type { MoveResult } from '../src/lib/game2048'
 import { COMBO_MERGES, emptyFx, fxMemory, fxMove, fxPenalty } from '../src/lib/gamefx'
-import { FRONT, addLib, answer, drawWrong, front, initSprint, normalize, pass, removeLib, restart, rewardOf, scopeIds, setMark, stats, unpass, wrongPool } from '../src/lib/sprint'
+import { FRONT, REVIEW_RATE, addLib, answer, drawReview, front, initSprint, normalize, pass, removeLib, restart, reviewPool, rewardOf, scopeIds, setMark, stats, unpass } from '../src/lib/sprint'
 import type { ItemState, SprintState } from '../src/lib/sprint'
 import { DriftError, lexiconFingerprint, libFingerprints, unwrapBackup, wrapBackup } from '../src/lib/backup'
 import { DEPOSIT_STREAK, answer as depositAnswer, defaultMark, drop as depositDrop, newDeposit, normalize as normalizeDeposit, requeue, rosterOf, stats as depositStats } from '../src/lib/deposit'
 import { speechText } from '../src/lib/ttstext'
-import { DEFAULT_TARGET, TARGET_MAX, accuracy, add, checkIn, clampTarget, dayKey, normalize as normalizeDays, signed, sum, weekKeys, weekRow, weekStart } from '../src/lib/days'
+import { DEFAULT_TARGET, TARGET_MAX, accuracy, add, checkIn, clampTarget, dayKey, normalize as normalizeDays, nowKey, signed, sum, weekKeys, weekRow, weekStart } from '../src/lib/days'
 import type { Days } from '../src/lib/days'
 import { SITE_HOST, drawPoster, posterModel } from '../src/lib/report'
 import { POSTER_H, POSTER_W } from '../src/lib/report'
@@ -27,7 +27,7 @@ const ok = (cond: boolean, msg: string) => {
 
 // 教材那九批拍照词表是基准，条数一动就说明解析出过问题；四级这类新词库只要求成库
 const TEXTBOOK = ALL.filter((w) => w.unitId !== 'CET4')
-ok(TEXTBOOK.length === 764, `拍照录入的教材词条 ${TEXTBOOK.length} 条，应为 764`)
+ok(TEXTBOOK.length === 767, `拍照录入的教材词条 ${TEXTBOOK.length} 条，应为 767`)
 // 教材是一套书、没有分册：一个单元有 Reading One / Reading Two 两张词表，各自成一个可选词库
 ok(ALL.every((w) => !/册/.test(w.unitLabel)), '教材标签里不许再出现「册」')
 ok(ALL.every((w) => w.reading === 0 || w.reading === 1 || w.reading === 2), 'reading 只能是一、二或零（整批一库）')
@@ -57,8 +57,32 @@ ok(ALL.every((w) => w.en && w.zh), '有空字段')
   ok(legacy.queue.length === initSprint(['B2U5R1', 'B2U5R2']).queue.length, '展开 scope 不许改动正在跑的队列')
   // 还没归类的批次整批一库，标签要老实写着待归类，不许冒充某个 Reading
   const pending = LIBS.filter((l) => l.reading === 0 && l.unitId !== 'CET4')
-  ok(pending.length === 8 && pending.every((l) => /待归类/.test(l.label)), `待归类的教材批次判成了 ${pending.length} 库`)
+  ok(pending.length === 7 && pending.every((l) => /待归类/.test(l.label)), `待归类的教材批次判成了 ${pending.length} 库`)
   ok(SHARED_COUNT === 236, `共有词形判成 ${SHARED_COUNT} 个，应为 236`)
+}
+
+{
+  // Unit 1 是第一个用「点名式」拆表的批次：raw 按字母序录，两张词表穿插，一刀切不开
+  const r1 = LIB_BY_ID.get('B2U1R1')
+  const r2 = LIB_BY_ID.get('B2U1R2')
+  ok(r1 && r2 && r1.ids.length === 57 && r2.ids.length === 40, `Unit 1 没拆成 57 + 40 两张词表（${r1?.ids.length ?? 0} + ${r2?.ids.length ?? 0}）`)
+  ok(!LIB_BY_ID.has('B2U1'), '拆过表的批次不许再留一个整批词库')
+  ok([...r1!.ids, ...r2!.ids].every((id) => id.startsWith('B2U1-')), '点名拆表只动归属，词条 id 一个都不许改')
+  // p.24–27 是 Reading 1，p.28–30 是 Reading 2：按书页上的归属逐节抽验
+  ok(libOf('B2U1-words-2') === 'B2U1R2' && libOf('B2U1-words-3') === 'B2U1R1', 'amazement 在 Reading 2、artificial 在 Reading 1')
+  ok(libOf('B2U1-words-46') === 'B2U1R2' && libOf('B2U1-words-25') === 'B2U1R1', 'millennial 在 Reading 2、entrepreneur 在 Reading 1')
+  ok(libOf('B2U1-phrases-2') === 'B2U1R1' && libOf('B2U1-phrases-1') === 'B2U1R2', 'for now 在 Reading 1、as compared to 在 Reading 2')
+  ok(libOf('B2U1-names-2') === 'B2U1R2' && libOf('B2U1-names-3') === 'B2U1R1', 'Melbourne 在 Reading 2、Silicon Valley 在 Reading 1')
+  // 照片查出原批次漏了 3 条，补在批次末尾（新 id 不许挤动任何旧 id）
+  ok(libOf('B2U1-words-82') === 'B2U1R1' && libOf('B2U1-words-84') === 'B2U1R1', 'amid / aerospace / dogged 要归 Reading 1')
+  ok(WORD_BY_ID.get('B2U1-words-82')?.en === 'amid' && WORD_BY_ID.get('B2U1-words-84')?.en === 'dogged', '补进去的三条要落在 82 / 83 / 84 号上')
+  // 穿插证明：字母序里两表交替出现，位置标记做不到，只有点名能拆
+  const seq = ALL.filter((w) => w.unitId === 'B2U1' && w.section === 'words').map((w) => w.reading)
+  ok(seq.indexOf(1) < seq.lastIndexOf(2) && seq.indexOf(2) < seq.lastIndexOf(1), 'Unit 1 两张词表在字母序里是穿插的，点名标记要照原样拆出来')
+  ok(LIB_MIGRATION.get('B2U1')?.join() === 'B2U1R1,B2U1R2', '旧 scope 里的 B2U1 要能展开成这两张词表')
+  const legacy = normalize({ ...initSprint(['B2U1R1', 'B2U1R2']), scope: ['B2U1'] })
+  ok(legacy.scope.join() === 'B2U1R1,B2U1R2', `旧存档的 scope 展开成了 ${legacy.scope.join()}`)
+  ok(legacy.queue.length === initSprint(['B2U1R1', 'B2U1R2']).queue.length, '展开 scope 不许改动正在跑的队列')
 }
 
 const KINDS: QuizKind[] = ['en2cn', 'cn2en', 'spelling', 'dictation', 'matching']
@@ -547,75 +571,131 @@ const selfMarked = setMark(selfRun, selfId, 'in')
 ok(selfMarked.items[selfId]!.mark === 'in', '自评要写在条目的 mark 上')
 ok(answer(selfMarked, selfId, true).state.items[selfId]!.mark === null, '重新作答必须清掉上一次的自评')
 
-// ---- 错题抽查：开关一开，答完一题按概率把一道错题提到队首 ----
-const drawOps = (() => {
+// ---- 回顾复习：答完一题按概率从「以前某天掌握、今天没掌握」的词里抽一道提到队首 ----
+const PAST = '2026-01-05'
+const reviewRun = (() => {
   let st = initSprint(['B1U1'])
-  for (let i = 0; i < 30; i += 1) st = answer(st, st.queue[0]!, i % 3 === 0).state
-  const off = { ...st, wrongOn: false }
-  const pool = wrongPool(st, undefined)
-  const asked = st.queue[0]!
-  const on = { ...st, wrongOn: true }
-  const drawn = drawWrong(on, pool, 1)
-  const twiceDraw = drawWrong(drawn, pool, 1)
-  const none = drawWrong(on, [], 1)
-  const passed = pass(on, pool[0]!)
-  const afterPass = drawWrong(passed, wrongPool(passed, undefined), 1)
+  for (let i = 0; i < 20; i += 1) st = answer(st, st.queue[0]!, true).state
+  // 把这一轮攒下的掌握全部推回「以前的某一天」，模拟昨天练完、今天重开一局
+  const items: Record<string, ItemState> = { ...st.items }
+  for (const [id, it] of Object.entries(items)) if (it.mastered) items[id] = { ...it, masteredDay: PAST }
+  const base = { ...st, items, reviewOn: true }
+  const pool = reviewPool(base)
+  const asked = base.queue[0]!
+  const drawn = drawReview(base, pool, 1)
+  const pick = drawn.queue[0]!
+  const word = WORD_BY_ID.get(pick)!
+  const off = { ...base, reviewOn: false }
+  const doneToday = { ...base, reviewDay: nowKey() }
+  const none = drawReview(base, [], 1)
   const outside = ALL.find((w) => libOf(w.id) === 'B1U2')!.id
-  const foreign = drawWrong(on, [outside], 1)
+  const foreign = drawReview(base, [outside], 1)
+  const borrowed = pass(base, pool[0]!)
+  const afterBorrow = drawReview(borrowed, reviewPool(borrowed), 1)
   return {
     poolLen: pool.length,
-    offSame: drawWrong(off, pool, 1) === off,
-    front: drawn.queue[0]!,
-    inPool: pool.includes(drawn.queue[0]!),
-    notAsked: drawn.queue[0] !== asked,
+    // 掌握就记在今天，当天绝不回头抽自己
+    todayOnly: reviewPool({ ...base, items: Object.fromEntries(Object.entries(base.items).map(([id, it]) => [id, { ...it, masteredDay: nowKey() }])) }).length,
+    offSame: drawReview(off, pool, 1) === off,
+    doneSame: drawReview(doneToday, pool, 1) === doneToday,
+    lowRate: drawReview(base, pool, 0) === base,
+    noneSame: none === base,
+    skipsForeign: foreign === base,
+    front: pick,
+    inPool: pool.includes(pick),
+    notAsked: pick !== asked,
     dup: new Set(drawn.queue).size === drawn.queue.length,
-    grew: drawn.queue.length === st.queue.length + (st.queue.includes(drawn.queue[0]!) ? 0 : 1),
-    twiceDup: new Set(twiceDraw.queue).size === twiceDraw.queue.length && twiceDraw.queue[0] !== drawn.queue[0],
-    noneSame: none === on,
-    skipsPassed: afterPass.queue[0] !== pool[0]!,
-    poolClean: !wrongPool(passed, undefined).includes(pool[0]!),
-    skipsForeign: foreign === on
+    sameLen: drawn.queue.length === base.queue.length,
+    spellFirst: drawn.items[pick]!.stage === (word.section === 'words' ? 'spell' : 'choice'),
+    picked: drawn.reviewPick === pick,
+    reopened: drawn.finishedAt === null,
+    skipsBorrowed: afterBorrow.queue[0] !== pool[0]!,
+    poolClean: !reviewPool(borrowed).includes(pool[0]!)
   }
 })()
-ok(drawOps.poolLen > 0, '每三题错一次的局里错题池不该是空的')
-ok(drawOps.offSame, '抽查开关关掉时一题都不许插')
-ok(drawOps.inPool && drawOps.notAsked && drawOps.dup && drawOps.grew, `抽到的错题要提到队首、不许重复排队：${drawOps.front}`)
-ok(drawOps.twiceDup, '连着抽两题也不许在队列里排出一份重复的')
-ok(drawOps.noneSame, '池子空时抽查要原样返回，不能把队列换掉')
-ok(drawOps.poolClean && drawOps.skipsPassed, '借过的词要立刻退出错题池，也不许被抽回队首')
-ok(drawOps.skipsForeign, '没选中的词库里的错题不许抽')
+ok(reviewRun.poolLen > 0, '昨天掌握的词今天得在回顾池里')
+ok(reviewRun.todayOnly === 0, '当天掌握的词不许进回顾池')
+ok(reviewRun.offSame, '回顾开关关掉时一题都不许插')
+ok(reviewRun.doneSame, '当天已经回顾成功过一次，就不许再抽第二道')
+ok(reviewRun.lowRate && reviewRun.noneSame && reviewRun.skipsForeign, '概率为 0、池子空、词不在选中词库里都要原样返回')
+ok(reviewRun.inPool && reviewRun.notAsked && reviewRun.dup && reviewRun.sameLen, `抽到的旧词要提到队首且不许重复排队：${reviewRun.front}`)
+ok(reviewRun.spellFirst && reviewRun.picked, '回顾题要从填空查起，并记下抽的是哪一道')
+ok(reviewRun.skipsBorrowed && reviewRun.poolClean, '借过的词要立刻退出回顾池，也不许被抽回队首')
 
-// 抽一道已经掌握过的错题回来答错，掌握必须照常被撤销——抽查不是走过场
-const drawRevoke = (() => {
+// 抽查那一道答对：当天收工；答错：打回未掌握、重新排队，当天还能再抽
+const reviewAnswer = (() => {
   let st = initSprint(['B1U1'])
-  for (let i = 0; i < 30; i += 1) st = answer(st, st.queue[0]!, i % 3 === 0).state
-  const id = Object.keys(st.items).find((x) => st.items[x]!.mastered && st.items[x]!.wrong > 0)
-  if (!id) return { skipped: true }
-  const on = { ...st, wrongOn: true }
-  const drawn = drawWrong(on, [id], 1)
-  const after = answer(drawn, id, false).state
-  return { skipped: false, front: drawn.queue[0] === id, mastered: after.items[id]!.mastered }
+  for (let i = 0; i < 20; i += 1) st = answer(st, st.queue[0]!, true).state
+  const items: Record<string, ItemState> = { ...st.items }
+  for (const [id, it] of Object.entries(items)) if (it.mastered) items[id] = { ...it, masteredDay: PAST }
+  const base = { ...st, items, reviewOn: true }
+  // 拿单词开刀：填空答错固定回炉到队首附近，好把「打回未掌握」和重排位置一起钉死
+  const pool = reviewPool(base).filter((x) => WORD_BY_ID.get(x)?.section === 'words')
+  const hit = drawReview(base, pool, 1)
+  const id = hit.queue[0]!
+  const wrong = answer(hit, id, false).state
+  const miss = { ...hit, reviewPick: null }
+  const normal = answer(miss, miss.queue[0]!, true).state
+  const okDraw = drawReview(base, pool, 1)
+  const id2 = okDraw.queue[0]!
+  const right = answer(okDraw, id2, true).state
+  return {
+    revoked: wrong.items[id]!.mastered === false && wrong.items[id]!.masteredDay === null,
+    requeued: wrong.queue.indexOf(id) <= FRONT && wrong.queue.indexOf(id) !== -1,
+    cleared: wrong.reviewPick === null,
+    stillOpen: wrong.reviewDay === null,
+    // 普通那一问答对不算回顾：当天的名额只能被抽查那道用掉
+    normalKeepsDay: normal.reviewDay === null,
+    rightDay: right.reviewDay === nowKey(),
+    rightMastered: right.items[id2]!.mastered === true && right.items[id2]!.masteredDay === nowKey(),
+    rightPick: right.reviewPick === null,
+    nextBlocked: drawReview(right, reviewPool(right), 1) === right
+  }
 })()
-ok(drawRevoke.skipped || (drawRevoke.front && drawRevoke.mastered === false), '抽回来的错题答错要照常撤销掌握')
+ok(reviewAnswer.revoked && reviewAnswer.requeued, '回顾答错要把词打回未掌握并重排')
+ok(reviewAnswer.cleared && reviewAnswer.stillOpen, '回顾答错要腾出这一道的记号，当天还能再抽')
+ok(reviewAnswer.normalKeepsDay, '没抽到回顾题时，普通那一问答对不许占用当天的回顾名额')
+ok(reviewAnswer.rightDay && reviewAnswer.rightMastered && reviewAnswer.rightPick, '回顾答对要把今天记进回顾台账并收工')
+ok(reviewAnswer.nextBlocked, '回顾收工之后当天不再抽第二道')
 
-// 沉淀里答错过的词也算错题：本轮冲刺重开之后照样抽得到
-const poolFromDeposit = (() => {
-  const st = initSprint(['B1U1'])
-  const id = st.queue[0]!
-  const items: Record<string, { wrong: number }> = { [id]: { right: 0, wrong: 2, streak: 0 } }
-  return wrongPool(st, items).includes(id)
+// 回顾全靠跨轮台账：重开一轮清零本轮掌握，池子必须有词，开关也不许被替他关掉
+const reviewRestart = (() => {
+  let st = initSprint(['B1U1'])
+  for (let i = 0; i < 20; i += 1) st = answer(st, st.queue[0]!, true).state
+  const items: Record<string, ItemState> = { ...st.items }
+  for (const [id, it] of Object.entries(items)) if (it.mastered) items[id] = { ...it, masteredDay: PAST }
+  const base = { ...st, items, reviewOn: true }
+  const next = restart(base, 0)
+  return {
+    flag: next.reviewOn,
+    pool: reviewPool(next).length,
+    same: reviewPool(next).sort().join() === reviewPool(base).sort().join(),
+    clean: Object.values(next.items).every((it) => !it.mastered && it.masteredDay === PAST),
+    rate: REVIEW_RATE <= 0.2
+  }
 })()
-ok(poolFromDeposit, '沉淀名单里答错过的词要进错题池')
+ok(reviewRestart.flag, '重开一轮不许替玩家关掉回顾复习')
+ok(reviewRestart.pool > 0 && reviewRestart.same, '重开一轮不许把回顾池清空，否则每天重开就永远抽不到词')
+ok(reviewRestart.clean, '重开只清本轮的对错，掌握台账要留着')
+ok(reviewRestart.rate, '回顾概率不许高过五分之一，别盖过新词')
 
-// 抽查开关与改判标记都是新字段：旧存档缺了只能当「没开、没改判」，绝不许报错
-const { wrongOn: _noFlag, ...noFlagState } = initSprint(['B1U1'])
-ok(normalize(noFlagState as unknown as SprintState).wrongOn === false, '旧存档没写 wrongOn 时要当关掉')
+// 回顾开关与改判标记都是新字段：旧存档缺了只能当「没开、没改判」，绝不许报错
+const { reviewOn: _noFlag, reviewDay: _noDay, reviewPick: _noPick, ...noFlagState } = initSprint(['B1U1'])
+const legacyReview = normalize(noFlagState as unknown as SprintState)
+ok(legacyReview.reviewOn === false && legacyReview.reviewDay === null && legacyReview.reviewPick === null, '旧存档没写回顾那三个字段时要当没开、没抽过')
 const legacyItem = normalize({
   ...initSprint(['B1U1']),
-  items: { [ALL[0]!.id]: { stage: 'spell', mastered: true, streak: 2, right: 2, wrong: 0, mark: 'out' } }
+  items: { [ALL[0]!.id]: { stage: 'spell', mastered: true, streak: 2, right: 2, wrong: 0, mark: 'out', masteredDay: 'not-a-day' } }
 } as unknown as SprintState)
 ok(legacyItem.items[ALL[0]!.id]?.waived === null, '旧存档没写 waived 时要当没改判过')
-ok(restart({ ...initSprint(['B1U1']), wrongOn: true }, 0).wrongOn === true, '重开一轮不许替玩家关掉抽查')
+ok(legacyItem.items[ALL[0]!.id]?.masteredDay === null, '掌握台账认不出的日期要当没有，别让它进回顾池')
+ok(reviewPool(legacyItem).length === 0, '日期被打假的旧存档不该有词可抽')
+const keptDay = normalize({
+  ...initSprint(['B1U1']),
+  items: { [ALL[0]!.id]: { stage: 'spell', mastered: true, streak: 2, right: 2, wrong: 0, mark: null, masteredDay: PAST } }
+} as unknown as SprintState)
+ok(keptDay.items[ALL[0]!.id]?.masteredDay === PAST, '存档里写得好好的掌握日期不许被 normalize 抹掉')
+ok(restart({ ...initSprint(['B1U1']), reviewOn: true }, 0).reviewOn === true, '重开一轮不许替玩家关掉回顾复习')
 
 // 单元素名单把「连对两次才出名单」的节奏钉死
 const soloId = ALL.find((w) => w.section === 'words')!.id

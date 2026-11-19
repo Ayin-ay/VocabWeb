@@ -14,6 +14,8 @@
  * 自检：每个分节的序号必须递增且不超过 4 位，每条必须有英文和释义，词头不许残留词性或间隔号，否则退出码 1。
  * 拆 Reading：在批次内插一行 `#Reading 1` / `#Reading 2`，从这行往后的条目归到那张词表；
  *               每个分节都要各自标一遍，一节都没标就整批当一个词库（界面上写「待归类」）。
+ *               字母序批次里两张词表穿插、一刀切不开时改用点名式：`#Reading 2: 词头, 词头, …`
+ *               一行点完本节的 Reading 2，其余条目自动归 Reading 1（每个分节各写一行）。
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -48,6 +50,12 @@ const SECTION_RE = /^[一二三四五六]、\s*(.+)$/
 const ENTRY_RE = /^(\d{1,4})[.、]\s*(.*)$/
 /** 批次内的分表标记：从这一行往后的条目属于 Reading 2 */
 const READING_RE = /^#Reading\s*([12])$/
+/**
+ * 点名式分表标记：把属于 Reading 2 的词头逐个列出来，没点到的归 Reading 1。
+ * 字母序录入的批次里两张词表是穿插的（accomplish→R2、artificial→R1、aspiration→R2…），
+ * 「往后切一刀」的位置标记切不开，只能逐个点名。词头照 lexicon.json 里的 en 原样写。
+ */
+const READING_NAMES_RE = /^#Reading\s*(\d)\s*[:：]\s*(.+)$/
 const CJK_RE = /[　-〿一-鿿＀-￯]/
 
 const SECTION_KEYS = [
@@ -137,7 +145,10 @@ const flush = () => {
   if (CJK_RE.test(en)) problems.push(`${unit.id} ${section.key} #${entry.num}：英文词头混进了中文 —— ${entry.text}`)
   if (HEAD_POS_RE.test(en) || /[·]/.test(en)) problems.push(`${unit.id} ${section.key} #${entry.num}：英文词头残留词性或间隔号 —— ${entry.text}`)
   if (TAIL_POS_RE.test(zh)) problems.push(`${unit.id} ${section.key} #${entry.num}：释义里残留词性 —— ${entry.text}`)
-  section.entries.push({ id: `${unit.id}-${section.key}-${entry.num}`, num: entry.num, reading, en, pos, zh })
+  // 点名式分节：列出来的归 Reading 2，其余归 Reading 1；位置标记照旧走 reading
+  const rd = section.named ? (section.named.has(en) ? 2 : 1) : reading
+  if (section.named && rd === 2) section.hits.add(en)
+  section.entries.push({ id: `${unit.id}-${section.key}-${entry.num}`, num: entry.num, reading: rd, en, pos, zh })
   entry = null
 }
 
@@ -160,7 +171,7 @@ for (const line of lines) {
     flush()
     if (!unit) { problems.push(`出现分节标题却在单元之前：${line}`); continue }
     const meta = sectionOf(s[1])
-    section = { ...meta, title: s[1], entries: [] }
+    section = { ...meta, title: s[1], entries: [], named: null, hits: new Set() }
     unit.sections.push(section)
     // 分表标记只在本分节内有效：两张词表各自带自己的单词 / 词语 / 专名三节，
     // 所以每个分节标题都要重新从 #Reading 1 开始标。
@@ -173,8 +184,23 @@ for (const line of lines) {
     if (!unit || !section) { problems.push(`出现分表标记却没有分节上下文：${line}`); continue }
     const next = Number(r[1])
     if (/^CET/.test(unit.id)) problems.push(`四级整表不许标分表：${unit.id} ${line}`)
+    else if (section.named) problems.push(`${unit.id} ${section.key}：同一节里不许混用点名标记和位置标记`)
     else if (next < reading) problems.push(`${unit.id} ${section.key}：Reading ${next} 标在 Reading ${reading} 之后，要按顺序标`)
     reading = next
+    continue
+  }
+  const rn = line.match(READING_NAMES_RE)
+  if (rn) {
+    flush()
+    if (!unit || !section) { problems.push(`出现点名标记却没有分节上下文：${line}`); continue }
+    const want = Number(rn[1])
+    const names = rn[2].split(',').map((x) => x.trim()).filter(Boolean)
+    if (/^CET/.test(unit.id)) problems.push(`四级整表不许标分表：${unit.id}`)
+    else if (want !== 2) problems.push(`${unit.id} ${section.key}：点名标记只用来点出 Reading 2 的词（其余自动归 Reading 1），你点了 Reading ${want}`)
+    else if (section.named) problems.push(`${unit.id} ${section.key}：点名标记重复，一节只许一行`)
+    else if (reading !== 0) problems.push(`${unit.id} ${section.key}：同一节里不许混用位置标记和点名标记`)
+    else if (!names.length) problems.push(`${unit.id} ${section.key}：点名标记后面是空的`)
+    else section.named = new Set(names)
     continue
   }
   if (!unit || !section) { problems.push(`游离行：${line}`); continue }
@@ -200,6 +226,19 @@ for (const u of units) {
   const wide = sets.length ? sets.reduce((a, b) => (a.length > b.length ? a : b)) : ''
   for (const [i, s] of sets.entries()) {
     if (s !== wide) problems.push(`${u.id} ${u.sections[i].key}：这一节的 Reading 划分（${s}）和同批其它节（${wide}）不一致，多半是漏标了 #Reading`)
+  }
+  // 点到的词头必须在这节里命中且只命中一条：打错一个字母、词头里有逗号，都会静默漏归 Reading 1
+  for (const s of u.sections) {
+    if (!s.named) continue
+    for (const name of s.named) {
+      const hit = s.entries.filter((e) => e.en === name).length
+      if (hit === 0) problems.push(`${u.id} ${s.key}：点名的词头在库里没有这一条 —— ${name}`)
+      else if (hit > 1) problems.push(`${u.id} ${s.key}：点名的词头命中 ${hit} 条，词头不唯一 —— ${name}`)
+    }
+    const missed = s.entries.filter((e) => e.reading === 2 && !s.hits.has(e.en))
+    for (const e of missed) problems.push(`${u.id} ${s.key} #${e.num}：归了 Reading 2 却没被点到（标记写重复了？）—— ${e.en}`)
+    delete s.named
+    delete s.hits
   }
 }
 

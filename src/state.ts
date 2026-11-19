@@ -8,16 +8,16 @@ import type { FxMemory, GameFx } from './lib/gamefx'
 import {
   addLib,
   answer as sprintAnswerOf,
-  drawWrong,
+  drawReview,
   initSprint,
   normalize as normalizeSprint,
   pass as passSprint,
   removeLib,
   restart as sprintRestartOf,
+  reviewPool,
   rewardOf,
   setMark,
-  unpass as unpassSprint,
-  wrongPool
+  unpass as unpassSprint
 } from './lib/sprint'
 import type { SprintState } from './lib/sprint'
 import {
@@ -98,15 +98,12 @@ export function useAppState() {
     [setDaysRaw]
   )
 
-  /** 错题抽查要读沉淀那份档的错数，而 deposit 声明在下面，先用这个指针接住最新那一份 */
-  const depositRef = useRef<DepositState | null>(null)
-
   const sprintAnswer = useCallback(
     (id: string, correct: boolean) => {
       if (!sprint) return
       const res = sprintAnswerOf(sprint, id, correct)
-      // 错题抽查：答完这题按概率把一道错题提到队首，抽题本身不另记一笔账
-      const next = drawWrong(res.state, wrongPool(res.state, depositRef.current?.items))
+      // 回顾复习：答完这题按概率把一个早先掌握的老词提到队首，抽题本身不另记一笔账
+      const next = drawReview(res.state, reviewPool(res.state))
       setSprintRaw(next)
       if (!correct) fxBump((mem) => fxPenalty(mem, res.spawned, res.warned), next.game.board)
       const before = sprint.items[id]?.mastered ?? false
@@ -147,13 +144,13 @@ export function useAppState() {
     [setSprintRaw]
   )
 
-  /** 错题抽查开关：词库面板里那条「错题」，只影响之后每答完一题要不要插一道错题，不动队列已有顺序 */
-  const sprintSetWrong = useCallback(
+  /** 回顾复习开关：词库面板里那条「回顾」，只影响之后每答完一题要不要插一道旧词，不动队列已有顺序 */
+  const sprintSetReview = useCallback(
     (on: boolean) => {
       setSprintRaw((s) => {
         if (!s) return s
         const next = normalizeSprint(s)
-        return next.wrongOn === on ? next : { ...next, wrongOn: on }
+        return next.reviewOn === on ? next : { ...next, reviewOn: on }
       })
     },
     [setSprintRaw]
@@ -192,7 +189,6 @@ export function useAppState() {
   const [depositRaw, setDepositRaw] = useJson<DepositState | null>(KEYS.deposit, null)
 
   const deposit = depositRaw ? normalizeDeposit(depositRaw) : null
-  depositRef.current = deposit
 
   const missed = useMemo(() => (sprint ? rosterOf(sprint).length : 0), [sprint])
 
@@ -310,7 +306,7 @@ export function useAppState() {
     llm, setLlm,
     ai, mergeAi, setAi,
     records, setRecords, addRecord,
-    sprint, sprintAnswer, sprintMove, sprintRestart, sprintNewBoard, sprintSetLib, sprintSetWrong, sprintMark, sprintPass, sprintUnpass, gameFx,
+    sprint, sprintAnswer, sprintMove, sprintRestart, sprintNewBoard, sprintSetLib, sprintSetReview, sprintMark, sprintPass, sprintUnpass, gameFx,
     deposit, missed, depositCollect, depositAnswer, depositAgain, depositClear,
     days, dayToday, dayWeek,
     exportAll, importAll,

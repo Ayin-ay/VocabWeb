@@ -1,5 +1,6 @@
 import { LIBS, LIB_MIGRATION, WORD_BY_ID, libOf } from './lexicon'
 import { shuffle } from './quiz'
+import { nowKey } from './days'
 import { hasMoves, isFull, newGame, spawnAt, WARN_LIMIT } from './game2048'
 import type { GameState } from './game2048'
 import type { Word } from './types'
@@ -38,6 +39,12 @@ export interface ItemState {
    * 'early' = 答对了但连对没到位，玩家提前放行（只改掌握与队列）。
    */
   waived: 'answer' | 'early' | null
+  /**
+   * 上一次真正掌握它落在哪一天（北京时间的日期键），跨轮保留：「重新开始」清掉本轮的
+   * 对错与掌握，但这份台账要留着，否则回顾复习永远抽不到词。
+   * 撤销掌握时一起清空。回顾复习只抽「不是今天掌握的」词。
+   */
+  masteredDay: string | null
 }
 
 export interface SprintState {
@@ -45,8 +52,15 @@ export interface SprintState {
   items: Record<string, ItemState>
   /** 这一轮选中的词库（单元号）。词库换了只影响可选范围，不重开正在跑的这轮 */
   scope: string[]
-  /** 错题抽查开关，对应词库面板里那条「错题」 */
-  wrongOn: boolean
+  /** 回顾复习开关，对应词库面板里那条「回顾复习」 */
+  reviewOn: boolean
+  /**
+   * 哪一天已经抽查成功过一次。回顾复习一天只考一道：抽到的题答对就把这一天记在这里，
+   * 当天不再抽；答错不记，第二天还能被抽到（那时它已经不在池子里，要等重新掌握）。
+   */
+  reviewDay: string | null
+  /** 当前被抽上来那一道题的词，答完就清空——「答对当天收工」只认这一道，别把正常轮到的题也算成抽查 */
+  reviewPick: string | null
   game: GameState
   /** 答对换来的一步：true 时玩家可以选方向移动 2048 */
   canMove: boolean
@@ -62,7 +76,8 @@ const blank = (): ItemState => ({
   wrong: 0,
   mark: null,
   passed: false,
-  waived: null
+  waived: null,
+  masteredDay: null
 })
 
 /** 这个词算不算过：答题挣来的掌握，或者借过——两者都让队列不再拦它 */
@@ -79,14 +94,16 @@ export function initSprint(
   scope: string[] = ALL_LIBS,
   best = 0,
   items: Record<string, ItemState> = {},
-  wrongOn = false
+  reviewOn = false
 ): SprintState {
   return {
     // 借过的词连着新的一轮也不许回来，所以开局队列就把它剔掉
     queue: shuffle(scopeIds({ scope }).filter((id) => !items[id]?.passed)),
     items,
     scope: [...scope],
-    wrongOn,
+    reviewOn,
+    reviewDay: null,
+    reviewPick: null,
     game: newGame(best),
     canMove: false,
     startedAt: new Date().toISOString(),
@@ -162,7 +179,11 @@ export function answer(state: SprintState, id: string, correct: boolean): Answer
   }
 
   queue.splice(insertAt, 0, id)
+  // 掌握台账：这一问答完仍然掌握就记成今天掌握，被答错撤销的清空（回顾复习只抽非当天掌握的）
+  item.masteredDay = item.mastered ? nowKey() : null
   items[id] = item
+  // 抽查那一道答完就收工：答对把今天记进 reviewDay（当天不再抽），答错不记——它已经掉出池子了
+  const reviewed = state.reviewPick === id
 
   // 沉淀模块共用这套奖惩：答对换一步可移动，答错立刻落新数字并锁住
   const reward = rewardOf(state.game, correct)
@@ -175,6 +196,8 @@ export function answer(state: SprintState, id: string, correct: boolean): Answer
       items,
       game: reward.game,
       canMove: reward.canMove,
+      reviewPick: reviewed ? null : state.reviewPick,
+      reviewDay: reviewed && correct ? nowKey() : state.reviewDay,
       finishedAt: state.finishedAt ?? (masteredAll ? new Date().toISOString() : null)
     },
     earnedMove: reward.canMove,
@@ -193,7 +216,7 @@ export function setMark(state: SprintState, id: string, mark: ItemState['mark'],
   if (!item || item.mark === mark) return state
   const items = { ...state.items, [id]: { ...item, mark } }
   if (mark === 'out' && !item.passed && !item.mastered && !item.waived) {
-    const next: ItemState = { ...item, mark, mastered: true, waived: correct ? 'early' : 'answer' }
+    const next: ItemState = { ...item, mark, mastered: true, waived: correct ? 'early' : 'answer', masteredDay: nowKey() }
     if (!correct) {
       next.right += 1
       next.wrong -= 1
@@ -203,7 +226,7 @@ export function setMark(state: SprintState, id: string, mark: ItemState['mark'],
     return { ...state, items, queue, finishedAt: done(state, items, queue) }
   }
   if (mark === 'in' && item.waived) {
-    const next: ItemState = { ...item, mark, mastered: false, waived: null }
+    const next: ItemState = { ...item, mark, mastered: false, waived: null, masteredDay: null }
     if (item.waived === 'answer') {
       next.right -= 1
       next.wrong += 1
@@ -254,50 +277,57 @@ export function unpass(state: SprintState, id: string): SprintState {
   }
 }
 
-/** 错题抽查：每答完一题，这么多概率从错题池里提一题到队首 */
-export const WRONG_RATE = 1 / 3
+/** 回顾复习：每答完一题，这么多概率从旧词里提一题到队首。刻意压得低，别盖过新词的节奏 */
+export const REVIEW_RATE = 1 / 5
 
 /**
- * 错题池：本轮冲刺与沉淀名单里答错过的词，加上被「不进沉淀」放行过的（那一次改判抹掉了错数，
- * 但错过是事实）。借过的不算——那是玩家明确说不用再练。
+ * 回顾池：以前某天掌握过、但不是今天掌握的词。跨轮算——「重新开始」只清本轮的对错，
+ * masteredDay 那份台账留着，否则每天重开一轮就永远抽不到词。借过的不算。
  */
-export function wrongPool(state: SprintState, depositItems?: Record<string, { wrong: number }>): string[] {
-  const ids = new Set<string>()
-  for (const [id, it] of Object.entries(state.items)) {
-    if (it && !it.passed && (it.wrong > 0 || it.waived)) ids.add(id)
-  }
-  for (const [id, d] of Object.entries(depositItems ?? {})) {
-    if (d && d.wrong > 0 && !state.items[id]?.passed) ids.add(id)
-  }
-  return [...ids].filter((id) => WORD_BY_ID.has(id) && state.scope.includes(libOf(id)))
+export function reviewPool(state: SprintState): string[] {
+  const today = nowKey()
+  return Object.entries(state.items)
+    .filter(([id, it]) =>
+      Boolean(it?.masteredDay) && it.masteredDay !== today && !it.passed &&
+      WORD_BY_ID.has(id) && state.scope.includes(libOf(id))
+    )
+    .map(([id]) => id)
 }
 
 /**
- * 抽一题错题提到队首：按 rate 的概率决定这次抽不抽，池子空、抽到的正是当前这题、
- * 或那个词已经借过，都原样返回同一个对象。
- * 题型沿用该词自己的规则（单词出填空，词组与专名出选择），所以抽出来两种都会掺进来。
+ * 抽一道旧题提到队首：开关关着、今天已经抽查成功过、按概率没抽中、池子空、
+ * 抽到的正是当前这题，都原样返回同一个对象。
+ * 抽到的题直接按这个词最难的那一关出：单词出拼写填空，词组与专名出选择题。
  */
-export function drawWrong(state: SprintState, pool: string[], rate = WRONG_RATE): SprintState {
-  if (!state.wrongOn) return state
+export function drawReview(state: SprintState, pool: string[], rate = REVIEW_RATE): SprintState {
+  if (!state.reviewOn || state.reviewDay === nowKey()) return state
   const cands = pool.filter((id) => id !== state.queue[0] && !state.items[id]?.passed && state.scope.includes(libOf(id)))
   if (!cands.length || Math.random() >= rate) return state
   const pick = cands[Math.floor(Math.random() * cands.length)]!
+  const word = WORD_BY_ID.get(pick)
+  if (!word) return state
+  const items = { ...state.items, [pick]: { ...(state.items[pick] ?? blank()), stage: stageFor(word) } }
   // 池子里的词可能还排在队列后段，提到队首要把它原来那一份摘掉，否则 id 会出现两次
-  return { ...state, queue: [pick, ...state.queue.filter((id) => id !== pick)], finishedAt: null }
+  return {
+    ...state,
+    items,
+    queue: [pick, ...state.queue.filter((id) => id !== pick)],
+    reviewPick: pick,
+    finishedAt: null
+  }
 }
 
 /**
  * 重开一轮：重新洗牌、把这一轮的答题与掌握记录全部清零，
- * 但借过是跨轮的台账，不许被一次「重新开始」冲掉。
+ * 但借过和「哪天掌握过」是跨轮的台账，不许被一次「重新开始」冲掉——回顾复习全靠后者才有词可抽。
  */
 export function restart(state: SprintState | null, best = 0): SprintState {
-  const items = Object.fromEntries(
-    Object.entries(state?.items ?? {})
-      .filter(([, it]) => it.passed)
-      .map(([id]) => [id, { ...blank(), passed: true }])
-  ) as Record<string, ItemState>
-  // 错题抽查是玩家自己拧的开关，重开一轮不该替他关掉
-  return initSprint(state ? state.scope : ALL_LIBS, best, items, state?.wrongOn ?? false)
+  const items: Record<string, ItemState> = {}
+  for (const [id, it] of Object.entries(state?.items ?? {})) {
+    if (it.passed || it.masteredDay) items[id] = { ...blank(), passed: it.passed, masteredDay: it.masteredDay }
+  }
+  // 抽查开关与「今天已经考过一道」都跨轮留着，重开一轮不该替他关掉，也不该让他一天被考两道
+  return { ...initSprint(state ? state.scope : ALL_LIBS, best, items, state?.reviewOn ?? false), reviewDay: state?.reviewDay ?? null }
 }
 
 /** 选中一个词库：没答过的词一律排到队尾，当前这道题和已答记录都不动 */
@@ -374,11 +404,19 @@ export function stats(state: SprintState): SprintStats {
 export function normalize(state: SprintState | null | undefined, best = 0): SprintState {
   if (!state || !Array.isArray(state.queue) || !state.items || !state.game?.board) return initSprint(ALL_LIBS, best)
   const isLib = (id: string) => LIBS.some((l) => l.id === id)
+  // 日期键只认 YYYY-MM-DD：存档里冒出别的东西就当没掌握过任何一天
+  const isDay = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
   const items: Record<string, ItemState> = {}
   for (const [id, s] of Object.entries(state.items)) {
-    // passed 与 waived 是老存档可能没有的字段：一律当没借过、没改判，缺了不许算成有
+    // passed / waived / masteredDay 是老存档可能没有的字段：一律当没借过、没改判、不是哪天掌握的，缺了不许算成有
     if (WORD_BY_ID.has(id) && s && typeof s === 'object') {
-      items[id] = { ...blank(), ...s, passed: Boolean(s.passed), waived: s.waived === 'answer' || s.waived === 'early' ? s.waived : null }
+      items[id] = {
+        ...blank(),
+        ...s,
+        passed: Boolean(s.passed),
+        waived: s.waived === 'answer' || s.waived === 'early' ? s.waived : null,
+        masteredDay: isDay(s.masteredDay) ? s.masteredDay : null
+      }
     }
   }
   const queue = state.queue.filter((id, i) => WORD_BY_ID.has(id) && state.queue.indexOf(id) === i && !items[id]?.passed)
@@ -396,7 +434,10 @@ export function normalize(state: SprintState | null | undefined, best = 0): Spri
     queue,
     items,
     scope,
-    wrongOn: Boolean(state.wrongOn),
+    // 回顾复习这三个字段是这轮新加的：老存档里根本没有（旧版叫 wrongOn），一律按没开、没抽过处理
+    reviewOn: Boolean(state.reviewOn),
+    reviewDay: isDay(state.reviewDay) ? state.reviewDay : null,
+    reviewPick: typeof state.reviewPick === 'string' && WORD_BY_ID.has(state.reviewPick) ? state.reviewPick : null,
     // 满格警示是这轮新加的字段，旧存档里没有，一律当 0 次
     game: { ...state.game, best: state.game.best ?? best, warn: state.game.warn ?? 0 },
     startedAt: typeof state.startedAt === 'string' ? state.startedAt : new Date().toISOString()

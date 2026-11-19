@@ -4,7 +4,8 @@ import { Keyboard } from '../components/Keyboard'
 import { ALL, LIBS, POS_LABELS } from '../lib/lexicon'
 import { generate, sameSpelling } from '../lib/quiz'
 import type { Question } from '../lib/quiz'
-import { ALL_LIBS, front, isDone, stats, wrongPool } from '../lib/sprint'
+import { ALL_LIBS, REVIEW_RATE, front, isDone, reviewPool, stats } from '../lib/sprint'
+import { nowKey } from '../lib/days'
 import { defaultMark } from '../lib/deposit'
 import { speechDone, speak } from '../lib/tts'
 import { registerBack } from '../lib/backstack'
@@ -126,16 +127,17 @@ export function SprintView({ app }: { app: App }) {
   const canRollback = Boolean(last && !verdict && sprint.items[last.word.id])
 
   const queued = new Set(sprint.queue)
-  const wrongIds = wrongPool(sprint, app.deposit?.items)
+  const reviewIds = reviewPool(sprint)
+  const reviewedToday = sprint.reviewDay === nowKey()
   const libRows = [
     {
-      id: 'WRONG',
-      label: '错题抽查',
-      total: wrongIds.length,
+      id: 'REVIEW',
+      label: '回顾复习',
+      total: reviewIds.length,
       mastered: 0,
       inQueue: 0,
-      on: sprint.wrongOn,
-      hint: `概率 ${Math.round(100 / 3)}%`
+      on: sprint.reviewOn,
+      hint: reviewedToday ? '今日已回顾' : `概率 ${Math.round(REVIEW_RATE * 100)}%`
     },
     ...LIBS.map((l) => {
       let mastered = 0
@@ -161,7 +163,7 @@ export function SprintView({ app }: { app: App }) {
               <span className="tag">待攻 {s.pending}</span>
               <span className="tag">正确率 {s.accuracy}%</span>
               <span className="tag">队列 {sprint.queue.length}</span>
-              {sprint.wrongOn ? <span className="tag" data-tone={wrongIds.length ? undefined : 'warn'}>错题抽查 {wrongIds.length}</span> : null}
+              {sprint.reviewOn ? <span className="tag" data-tone={reviewedToday ? 'ok' : reviewIds.length ? undefined : 'warn'}>回顾 {reviewedToday ? '今日完成' : reviewIds.length}</span> : null}
             </span>
           </div>
           {!app.storageOk && <span className="tag" data-tone="warn">存储不可写</span>}
@@ -208,21 +210,21 @@ export function SprintView({ app }: { app: App }) {
                 type="button"
                 className="lib-item"
                 data-on={l.on ? '1' : '0'}
-                onClick={() => (l.id === 'WRONG' ? app.sprintSetWrong(!l.on) : app.sprintSetLib(l.id, !l.on))}
+                onClick={() => (l.id === 'REVIEW' ? app.sprintSetReview(!l.on) : app.sprintSetLib(l.id, !l.on))}
               >
                 <span className="lib-name">
                   {l.label}
-                  {l.id !== 'WRONG' && <small className="mono">{l.id}</small>}
+                  {l.id !== 'REVIEW' && <small className="mono">{l.id}</small>}
                 </span>
                 <span className="muted mono">{l.total} 词</span>
-                {l.id === 'WRONG' ? (
+                {l.id === 'REVIEW' ? (
                   <span className="muted">{l.hint}</span>
                 ) : (
                   <span className="tag" data-tone={l.mastered === l.total ? 'ok' : undefined}>
                     掌握 {l.mastered}
                   </span>
                 )}
-                {l.on && l.id !== 'WRONG' ? <span className="muted">在队 {l.inQueue}</span> : null}
+                {l.on && l.id !== 'REVIEW' ? <span className="muted">在队 {l.inQueue}</span> : null}
               </button>
             ))}
           </div>
@@ -243,7 +245,7 @@ export function SprintView({ app }: { app: App }) {
           </div>
           <div className="row sprint-actions">
             <button type="button" className="btn-primary" onClick={() => setReportSeen(true)}>
-              继续抽查
+              继续练
             </button>
             <button type="button" onClick={() => setLibOpen(true)}>
               换词库

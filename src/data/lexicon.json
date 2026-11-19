@@ -1,7 +1,7 @@
 {
   "source": "《新视野大学英语》各单元 Reading One / Reading Two 课后词表（拍照提取）+ 大学英语四级大纲词表（CET4）",
   "builtAt": "2026-11-19",
-  "total": 5301,
+  "total": 5304,
   "units": [
     {
       "id": "B1U1",
@@ -520,7 +520,9 @@
               "pos": "n.",
               "zh": "体育锻炼；训练"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         },
         {
           "match": {},
@@ -680,7 +682,9 @@
               "pos": "",
               "zh": "老实说；实话对你讲"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         },
         {
           "match": {},
@@ -712,7 +716,9 @@
               "pos": "",
               "zh": "（美国政府的）国务卿（主要负责外交事务）"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         }
       ],
       "pending": true
@@ -1258,7 +1264,9 @@
               "pos": "n.",
               "zh": "懦夫；窝囊废"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         },
         {
           "match": {},
@@ -1362,7 +1370,9 @@
               "pos": "",
               "zh": "使忧心忡忡"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         },
         {
           "match": {},
@@ -1434,7 +1444,9 @@
               "pos": "",
               "zh": "索尔斯坦·凡勃伦（美国经济学家、社会学家）"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         }
       ],
       "pending": true
@@ -1900,7 +1912,9 @@
               "pos": "vi. / vt.",
               "zh": "（因外力或受压而）移动，弯曲，断裂；屈服；让步；产生，得出（结果、答案或消息）"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         },
         {
           "match": {},
@@ -1980,7 +1994,9 @@
               "pos": "",
               "zh": "有效地对抗；击败"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         }
       ],
       "pending": true
@@ -2478,7 +2494,9 @@
               "pos": "a.",
               "zh": "无能力（做某事）的"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         },
         {
           "match": {},
@@ -2558,7 +2576,9 @@
               "pos": "",
               "zh": "可以随心所欲；想要什么就能得到什么"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         },
         {
           "match": {},
@@ -2574,7 +2594,9 @@
               "pos": "",
               "zh": "印度洋"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         }
       ],
       "pending": true
@@ -2595,7 +2617,7 @@
             {
               "id": "B2U1-words-1",
               "num": 1,
-              "reading": 0,
+              "reading": 1,
               "en": "accomplish",
               "pos": "vt.",
               "zh": "（尤指通过努力）完成，实现"
@@ -2603,7 +2625,7 @@
             {
               "id": "B2U1-words-2",
               "num": 2,
-              "reading": 0,
+              "reading": 2,
               "en": "amazement",
               "pos": "n.",
               "zh": "吃惊；惊奇"
@@ -2611,7 +2633,7 @@
             {
               "id": "B2U1-words-3",
               "num": 3,
-              "reading": 0,
+              "reading": 1,
               "en": "artificial",
               "pos": "a.",
               "zh": "人造的；人工的"
@@ -2619,7 +2641,7 @@
             {
               "id": "B2U1-words-4",
               "num": 4,
-              "reading": 0,
+              "reading": 1,
               "en": "artificial intelligence",
               "pos": "n.",
               "zh": "(abbr. AI) 人工智能"
@@ -2627,7 +2649,7 @@
             {
               "id": "B2U1-words-5",
               "num": 5,
-              "reading": 0,
+              "reading": 2,
               "en": "aspiration",
               "pos": "n.",
               "zh": "强烈愿望；志向；抱负"
@@ -2635,7 +2657,7 @@
             {
               "id": "B2U1-words-6",
               "num": 6,
-              "reading": 0,
+              "reading": 1,
               "en": "assemble",
               "pos": "vt. / v.",
               "zh": "组装；装配；集合；聚集"
@@ -2643,7 +2665,7 @@
             {
               "id": "B2U1-words-7",
               "num": 7,
-              "reading": 0,
+              "reading": 2,
               "en": "attribute",
               "pos": "vt.",
               "zh": "认为…具有…的特征；把…归因于…"
@@ -2651,7 +2673,7 @@
             {
               "id": "B2U1-words-8",
               "num": 8,
-              "reading": 0,
+              "reading": 1,
               "en": "breakthrough",
               "pos": "n.",
               "zh": "突破；重大进展"
@@ -2659,7 +2681,7 @@
             {
               "id": "B2U1-words-9",
               "num": 9,
-              "reading": 0,
+              "reading": 1,
               "en": "burgeon",
               "pos": "vi.",
               "zh": "快速增长（发展）"
@@ -2667,7 +2689,7 @@
             {
               "id": "B2U1-words-10",
               "num": 10,
-              "reading": 0,
+              "reading": 2,
               "en": "capacity",
               "pos": "n.",
               "zh": "能力；才能；容量；容积；容纳人数"
@@ -2675,7 +2697,7 @@
             {
               "id": "B2U1-words-11",
               "num": 11,
-              "reading": 0,
+              "reading": 1,
               "en": "clone",
               "pos": "vt.",
               "zh": "复制；模仿；克隆"
@@ -2683,7 +2705,7 @@
             {
               "id": "B2U1-words-12",
               "num": 12,
-              "reading": 0,
+              "reading": 1,
               "en": "coexist",
               "pos": "vi.",
               "zh": "共存；共处"
@@ -2691,7 +2713,7 @@
             {
               "id": "B2U1-words-13",
               "num": 13,
-              "reading": 0,
+              "reading": 2,
               "en": "confident",
               "pos": "a.",
               "zh": "有信心的；自信的；确信的；有把握的"
@@ -2699,7 +2721,7 @@
             {
               "id": "B2U1-words-14",
               "num": 14,
-              "reading": 0,
+              "reading": 1,
               "en": "consecutive",
               "pos": "a.",
               "zh": "连续的；不间断的"
@@ -2707,7 +2729,7 @@
             {
               "id": "B2U1-words-15",
               "num": 15,
-              "reading": 0,
+              "reading": 1,
               "en": "consensus",
               "pos": "n.",
               "zh": "共同意见；一致看法；共识"
@@ -2715,7 +2737,7 @@
             {
               "id": "B2U1-words-16",
               "num": 16,
-              "reading": 0,
+              "reading": 2,
               "en": "considerable",
               "pos": "a.",
               "zh": "相当大的（尤指能产生影响或很重要）"
@@ -2723,7 +2745,7 @@
             {
               "id": "B2U1-words-17",
               "num": 17,
-              "reading": 0,
+              "reading": 2,
               "en": "consumption",
               "pos": "n.",
               "zh": "购买；消费；（能源、油、电等的）消耗量"
@@ -2731,7 +2753,7 @@
             {
               "id": "B2U1-words-18",
               "num": 18,
-              "reading": 0,
+              "reading": 1,
               "en": "cord",
               "pos": "n.",
               "zh": "电线；粗线；细绳；索；带"
@@ -2739,7 +2761,7 @@
             {
               "id": "B2U1-words-19",
               "num": 19,
-              "reading": 0,
+              "reading": 2,
               "en": "craze",
               "pos": "n.",
               "zh": "时尚；一时的狂热"
@@ -2747,7 +2769,7 @@
             {
               "id": "B2U1-words-20",
               "num": 20,
-              "reading": 0,
+              "reading": 2,
               "en": "daunting",
               "pos": "a.",
               "zh": "使人气馁的；吓人的"
@@ -2755,7 +2777,7 @@
             {
               "id": "B2U1-words-21",
               "num": 21,
-              "reading": 0,
+              "reading": 2,
               "en": "deem",
               "pos": "vt.",
               "zh": "认为；视为"
@@ -2763,7 +2785,7 @@
             {
               "id": "B2U1-words-22",
               "num": 22,
-              "reading": 0,
+              "reading": 2,
               "en": "downturn",
               "pos": "n.",
               "zh": "（经济、商业等活动的）下降，衰退"
@@ -2771,7 +2793,7 @@
             {
               "id": "B2U1-words-23",
               "num": 23,
-              "reading": 0,
+              "reading": 1,
               "en": "drone",
               "pos": "n. / vi.",
               "zh": "无人机；发出持续的嗡嗡声；嗡嗡作响"
@@ -2779,7 +2801,7 @@
             {
               "id": "B2U1-words-24",
               "num": 24,
-              "reading": 0,
+              "reading": 2,
               "en": "e-commerce",
               "pos": "n.",
               "zh": "电子商务"
@@ -2787,7 +2809,7 @@
             {
               "id": "B2U1-words-25",
               "num": 25,
-              "reading": 0,
+              "reading": 1,
               "en": "entrepreneur",
               "pos": "n.",
               "zh": "企业家"
@@ -2795,7 +2817,7 @@
             {
               "id": "B2U1-words-26",
               "num": 26,
-              "reading": 0,
+              "reading": 2,
               "en": "entrepreneurial",
               "pos": "a.",
               "zh": "具有创业素质的"
@@ -2803,7 +2825,7 @@
             {
               "id": "B2U1-words-27",
               "num": 27,
-              "reading": 0,
+              "reading": 2,
               "en": "entitled",
               "pos": "a.",
               "zh": "（由于自身身份）认为应得的，有权利的，有资格的"
@@ -2811,7 +2833,7 @@
             {
               "id": "B2U1-words-28",
               "num": 28,
-              "reading": 0,
+              "reading": 1,
               "en": "envision",
               "pos": "vt.",
               "zh": "想象，展望（尤指美好的事）"
@@ -2819,7 +2841,7 @@
             {
               "id": "B2U1-words-29",
               "num": 29,
-              "reading": 0,
+              "reading": 1,
               "en": "evolve",
               "pos": "v.",
               "zh": "逐步形成；逐渐演变；（植物、动物等）进化，进化形成"
@@ -2827,7 +2849,7 @@
             {
               "id": "B2U1-words-30",
               "num": 30,
-              "reading": 0,
+              "reading": 1,
               "en": "feat",
               "pos": "n.",
               "zh": "业绩；功绩；壮举"
@@ -2835,7 +2857,7 @@
             {
               "id": "B2U1-words-31",
               "num": 31,
-              "reading": 0,
+              "reading": 2,
               "en": "forecast",
               "pos": "vt. / n.",
               "zh": "预测；预报；预测；预报"
@@ -2843,7 +2865,7 @@
             {
               "id": "B2U1-words-32",
               "num": 32,
-              "reading": 0,
+              "reading": 2,
               "en": "furthermore",
               "pos": "ad.",
               "zh": "此外；而且；不仅如此；更有甚者"
@@ -2851,7 +2873,7 @@
             {
               "id": "B2U1-words-33",
               "num": 33,
-              "reading": 0,
+              "reading": 1,
               "en": "glimmer",
               "pos": "n.",
               "zh": "（希望等的）微弱迹象，一丝"
@@ -2859,7 +2881,7 @@
             {
               "id": "B2U1-words-34",
               "num": 34,
-              "reading": 0,
+              "reading": 1,
               "en": "glitter",
               "pos": "vi.",
               "zh": "闪烁；闪光"
@@ -2867,7 +2889,7 @@
             {
               "id": "B2U1-words-35",
               "num": 35,
-              "reading": 0,
+              "reading": 1,
               "en": "glittering",
               "pos": "a.",
               "zh": "闪光的；闪耀的"
@@ -2875,7 +2897,7 @@
             {
               "id": "B2U1-words-36",
               "num": 36,
-              "reading": 0,
+              "reading": 1,
               "en": "head-to-head",
               "pos": "ad. / a.",
               "zh": "正面交锋地；正面交锋的"
@@ -2883,7 +2905,7 @@
             {
               "id": "B2U1-words-37",
               "num": 37,
-              "reading": 0,
+              "reading": 1,
               "en": "holdout",
               "pos": "n.",
               "zh": "抵制者（或组织）；不合作者（或组织）"
@@ -2891,7 +2913,7 @@
             {
               "id": "B2U1-words-38",
               "num": 38,
-              "reading": 0,
+              "reading": 1,
               "en": "hub",
               "pos": "n.",
               "zh": "（地域、系统、活动等的）中心，枢纽"
@@ -2899,7 +2921,7 @@
             {
               "id": "B2U1-words-39",
               "num": 39,
-              "reading": 0,
+              "reading": 2,
               "en": "hardship",
               "pos": "n.",
               "zh": "艰苦；贫困"
@@ -2907,7 +2929,7 @@
             {
               "id": "B2U1-words-40",
               "num": 40,
-              "reading": 0,
+              "reading": 1,
               "en": "impressively",
               "pos": "ad.",
               "zh": "令人钦佩地"
@@ -2915,7 +2937,7 @@
             {
               "id": "B2U1-words-41",
               "num": 41,
-              "reading": 0,
+              "reading": 1,
               "en": "impetus",
               "pos": "n.",
               "zh": "刺激；推动（力）；促进"
@@ -2923,7 +2945,7 @@
             {
               "id": "B2U1-words-42",
               "num": 42,
-              "reading": 0,
+              "reading": 1,
               "en": "increasingly",
               "pos": "ad.",
               "zh": "不断增加地；越来越多地"
@@ -2931,7 +2953,7 @@
             {
               "id": "B2U1-words-43",
               "num": 43,
-              "reading": 0,
+              "reading": 2,
               "en": "individualistic",
               "pos": "a.",
               "zh": "独立独行的；独特的；个人主义的"
@@ -2939,7 +2961,7 @@
             {
               "id": "B2U1-words-44",
               "num": 44,
-              "reading": 0,
+              "reading": 1,
               "en": "innovation",
               "pos": "n.",
               "zh": "革新；创新；新观念；新方法；新发明"
@@ -2947,7 +2969,7 @@
             {
               "id": "B2U1-words-45",
               "num": 45,
-              "reading": 0,
+              "reading": 2,
               "en": "lifestyle",
               "pos": "n.",
               "zh": "生活方式"
@@ -2955,7 +2977,7 @@
             {
               "id": "B2U1-words-46",
               "num": 46,
-              "reading": 0,
+              "reading": 2,
               "en": "millennial",
               "pos": "n.",
               "zh": "千禧一代"
@@ -2963,7 +2985,7 @@
             {
               "id": "B2U1-words-47",
               "num": 47,
-              "reading": 0,
+              "reading": 1,
               "en": "miracle",
               "pos": "n.",
               "zh": "意外的幸运事；不可思议的事；奇迹"
@@ -2971,7 +2993,7 @@
             {
               "id": "B2U1-words-48",
               "num": 48,
-              "reading": 0,
+              "reading": 1,
               "en": "mistaken",
               "pos": "a.",
               "zh": "意见（或判断）错误的，弄错的"
@@ -2979,7 +3001,7 @@
             {
               "id": "B2U1-words-49",
               "num": 49,
-              "reading": 0,
+              "reading": 1,
               "en": "mistakenly",
               "pos": "ad.",
               "zh": "错误地；曲解地；被误解地"
@@ -2987,7 +3009,7 @@
             {
               "id": "B2U1-words-50",
               "num": 50,
-              "reading": 0,
+              "reading": 1,
               "en": "momentum",
               "pos": "n.",
               "zh": "动力；势头"
@@ -2995,7 +3017,7 @@
             {
               "id": "B2U1-words-51",
               "num": 51,
-              "reading": 0,
+              "reading": 2,
               "en": "navigate",
               "pos": "v.",
               "zh": "理解，应付（困难复杂的情况）；（为…）导航，指引方向"
@@ -3003,7 +3025,7 @@
             {
               "id": "B2U1-words-52",
               "num": 52,
-              "reading": 0,
+              "reading": 2,
               "en": "outpouring",
               "pos": "n.",
               "zh": "大量涌现；迸发；（强烈感情的）流露，倾吐"
@@ -3011,7 +3033,7 @@
             {
               "id": "B2U1-words-53",
               "num": 53,
-              "reading": 0,
+              "reading": 1,
               "en": "overnight",
               "pos": "ad.",
               "zh": "突然；一下子；夜里；在夜间"
@@ -3019,7 +3041,7 @@
             {
               "id": "B2U1-words-54",
               "num": 54,
-              "reading": 0,
+              "reading": 2,
               "en": "per annum",
               "pos": "ad.",
               "zh": "每年"
@@ -3027,7 +3049,7 @@
             {
               "id": "B2U1-words-55",
               "num": 55,
-              "reading": 0,
+              "reading": 2,
               "en": "phenomenon",
               "pos": "n.",
               "zh": "现象；非凡的人（事物）；奇才；奇事"
@@ -3035,7 +3057,7 @@
             {
               "id": "B2U1-words-56",
               "num": 56,
-              "reading": 0,
+              "reading": 1,
               "en": "poised",
               "pos": "a.",
               "zh": "准备好的；蓄势待发的；（摆好姿势）准备行动的"
@@ -3043,7 +3065,7 @@
             {
               "id": "B2U1-words-57",
               "num": 57,
-              "reading": 0,
+              "reading": 1,
               "en": "profound",
               "pos": "a.",
               "zh": "巨大的；重大的；深远的；深切的"
@@ -3051,7 +3073,7 @@
             {
               "id": "B2U1-words-58",
               "num": 58,
-              "reading": 0,
+              "reading": 2,
               "en": "progressive",
               "pos": "a.",
               "zh": "（尤指在政治和教育方面）进步的，先进的"
@@ -3059,7 +3081,7 @@
             {
               "id": "B2U1-words-59",
               "num": 59,
-              "reading": 0,
+              "reading": 1,
               "en": "ranking",
               "pos": "n.",
               "zh": "排行；排名；名次"
@@ -3067,7 +3089,7 @@
             {
               "id": "B2U1-words-60",
               "num": 60,
-              "reading": 0,
+              "reading": 2,
               "en": "regretfully",
               "pos": "ad.",
               "zh": "遗憾地；惋惜地"
@@ -3075,7 +3097,7 @@
             {
               "id": "B2U1-words-61",
               "num": 61,
-              "reading": 0,
+              "reading": 1,
               "en": "reign",
               "pos": "vi.",
               "zh": "支配；盛行；为王；为君"
@@ -3083,7 +3105,7 @@
             {
               "id": "B2U1-words-62",
               "num": 62,
-              "reading": 0,
+              "reading": 2,
               "en": "remark",
               "pos": "v.",
               "zh": "评论，谈到，说起（尤指刚察觉的事）n. 言论；意见；评论"
@@ -3091,7 +3113,7 @@
             {
               "id": "B2U1-words-63",
               "num": 63,
-              "reading": 0,
+              "reading": 2,
               "en": "reminisce",
               "pos": "vi.",
               "zh": "谈论，追忆（快乐的往事）"
@@ -3099,7 +3121,7 @@
             {
               "id": "B2U1-words-64",
               "num": 64,
-              "reading": 0,
+              "reading": 2,
               "en": "savvy",
               "pos": "a. / n.",
               "zh": "有见识的；在行的；实际知识和能力；见识"
@@ -3107,7 +3129,7 @@
             {
               "id": "B2U1-words-65",
               "num": 65,
-              "reading": 0,
+              "reading": 1,
               "en": "sector",
               "pos": "n.",
               "zh": "（尤指商业、贸易等领域的）部门，行业"
@@ -3115,7 +3137,7 @@
             {
               "id": "B2U1-words-66",
               "num": 66,
-              "reading": 0,
+              "reading": 2,
               "en": "self-centered",
               "pos": "a.",
               "zh": "自我中心的；自私的"
@@ -3123,7 +3145,7 @@
             {
               "id": "B2U1-words-68",
               "num": 68,
-              "reading": 0,
+              "reading": 2,
               "en": "sole",
               "pos": "a.",
               "zh": "唯一的"
@@ -3131,7 +3153,7 @@
             {
               "id": "B2U1-words-69",
               "num": 69,
-              "reading": 0,
+              "reading": 2,
               "en": "sophisticated",
               "pos": "a.",
               "zh": "见多识广的；老练的；练达的"
@@ -3139,7 +3161,7 @@
             {
               "id": "B2U1-words-70",
               "num": 70,
-              "reading": 0,
+              "reading": 2,
               "en": "spontaneous",
               "pos": "a.",
               "zh": "自发的；自然而生的；一时冲动的"
@@ -3147,7 +3169,7 @@
             {
               "id": "B2U1-words-71",
               "num": 71,
-              "reading": 0,
+              "reading": 1,
               "en": "spectrum",
               "pos": "n.",
               "zh": "（观点、人、情况等的）范围，幅度"
@@ -3155,7 +3177,7 @@
             {
               "id": "B2U1-words-72",
               "num": 72,
-              "reading": 0,
+              "reading": 1,
               "en": "sprawl",
               "pos": "vi.",
               "zh": "（建筑群）杂乱地延伸（扩展）；（懒洋洋地或漫不经心地）摊开手脚躺（坐）着"
@@ -3163,7 +3185,7 @@
             {
               "id": "B2U1-words-73",
               "num": 73,
-              "reading": 0,
+              "reading": 1,
               "en": "stall",
               "pos": "n.",
               "zh": "（尤指集市上的）货摊，摊位，售货亭"
@@ -3171,7 +3193,7 @@
             {
               "id": "B2U1-words-74",
               "num": 74,
-              "reading": 0,
+              "reading": 1,
               "en": "supreme",
               "pos": "a.",
               "zh": "（权力、重要性或影响力）最高的，至高无上的"
@@ -3179,7 +3201,7 @@
             {
               "id": "B2U1-words-75",
               "num": 75,
-              "reading": 0,
+              "reading": 1,
               "en": "transform",
               "pos": "vt. / vi.",
               "zh": "使改观；使变形；使转化；改观；变形；转化"
@@ -3187,7 +3209,7 @@
             {
               "id": "B2U1-words-76",
               "num": 76,
-              "reading": 0,
+              "reading": 2,
               "en": "trendy",
               "pos": "a.",
               "zh": "时髦的；受新潮思想影响的"
@@ -3195,7 +3217,7 @@
             {
               "id": "B2U1-words-77",
               "num": 77,
-              "reading": 0,
+              "reading": 1,
               "en": "unrecognizable",
               "pos": "a.",
               "zh": "（变得）不能识别的，认不出来的"
@@ -3203,7 +3225,7 @@
             {
               "id": "B2U1-words-78",
               "num": 78,
-              "reading": 0,
+              "reading": 1,
               "en": "wander",
               "pos": "v.",
               "zh": "徘徊；闲逛；漫步于"
@@ -3211,7 +3233,7 @@
             {
               "id": "B2U1-words-79",
               "num": 79,
-              "reading": 0,
+              "reading": 1,
               "en": "workforce",
               "pos": "n.",
               "zh": "（行业的）全体从业人员；（公司的）全体员工；（国家或地区的）劳动力"
@@ -3219,7 +3241,7 @@
             {
               "id": "B2U1-words-80",
               "num": 80,
-              "reading": 0,
+              "reading": 1,
               "en": "wormhole",
               "pos": "n.",
               "zh": "虫洞（宇宙中可能存在的连接遥远空间的通道）"
@@ -3227,10 +3249,34 @@
             {
               "id": "B2U1-words-81",
               "num": 81,
-              "reading": 0,
+              "reading": 2,
               "en": "youngster",
               "pos": "n.",
               "zh": "孩童；年轻人"
+            },
+            {
+              "id": "B2U1-words-82",
+              "num": 82,
+              "reading": 1,
+              "en": "amid",
+              "pos": "prep.",
+              "zh": "在…之中；被…所环绕；在（复杂、纷乱的事件）中（用于书面语或新闻报道中）"
+            },
+            {
+              "id": "B2U1-words-83",
+              "num": 83,
+              "reading": 1,
+              "en": "aerospace",
+              "pos": "n.",
+              "zh": "航空航天工业"
+            },
+            {
+              "id": "B2U1-words-84",
+              "num": 84,
+              "reading": 1,
+              "en": "dogged",
+              "pos": "a.",
+              "zh": "顽强的；不屈不挠的；坚持不懈的"
             }
           ]
         },
@@ -3243,7 +3289,7 @@
             {
               "id": "B2U1-phrases-1",
               "num": 1,
-              "reading": 0,
+              "reading": 2,
               "en": "as compared to / with",
               "pos": "",
               "zh": "相比于"
@@ -3251,7 +3297,7 @@
             {
               "id": "B2U1-phrases-2",
               "num": 2,
-              "reading": 0,
+              "reading": 1,
               "en": "for now",
               "pos": "",
               "zh": "目前；暂时"
@@ -3259,7 +3305,7 @@
             {
               "id": "B2U1-phrases-3",
               "num": 3,
-              "reading": 0,
+              "reading": 2,
               "en": "in / by contrast (to / with)",
               "pos": "",
               "zh": "和…形成对照；相比之下"
@@ -3267,7 +3313,7 @@
             {
               "id": "B2U1-phrases-4",
               "num": 4,
-              "reading": 0,
+              "reading": 1,
               "en": "in the long / short / medium term",
               "pos": "",
               "zh": "长期/短期/ 中期"
@@ -3275,7 +3321,7 @@
             {
               "id": "B2U1-phrases-5",
               "num": 5,
-              "reading": 0,
+              "reading": 2,
               "en": "other than",
               "pos": "",
               "zh": "除了…以外"
@@ -3283,7 +3329,7 @@
             {
               "id": "B2U1-phrases-6",
               "num": 6,
-              "reading": 0,
+              "reading": 1,
               "en": "packed with",
               "pos": "",
               "zh": "充满…的"
@@ -3291,7 +3337,7 @@
             {
               "id": "B2U1-phrases-7",
               "num": 7,
-              "reading": 0,
+              "reading": 1,
               "en": "reign supreme",
               "pos": "",
               "zh": "主宰；称雄；呈极盛之势"
@@ -3299,7 +3345,7 @@
             {
               "id": "B2U1-phrases-8",
               "num": 8,
-              "reading": 0,
+              "reading": 2,
               "en": "speak to",
               "pos": "",
               "zh": "与…产生共鸣；与…产生情感联结"
@@ -3307,7 +3353,7 @@
             {
               "id": "B2U1-phrases-9",
               "num": 9,
-              "reading": 0,
+              "reading": 1,
               "en": "(it's) no / small / little wonder (that)",
               "pos": "",
               "zh": "并不奇怪；不足为奇"
@@ -3323,7 +3369,7 @@
             {
               "id": "B2U1-names-1",
               "num": 1,
-              "reading": 0,
+              "reading": 1,
               "en": "GDP (gross domestic product)",
               "pos": "",
               "zh": "国内生产总值"
@@ -3331,7 +3377,7 @@
             {
               "id": "B2U1-names-2",
               "num": 2,
-              "reading": 0,
+              "reading": 2,
               "en": "Melbourne",
               "pos": "",
               "zh": "墨尔本（澳大利亚城市，位于维多利亚州）"
@@ -3339,7 +3385,7 @@
             {
               "id": "B2U1-names-3",
               "num": 3,
-              "reading": 0,
+              "reading": 1,
               "en": "Silicon Valley",
               "pos": "",
               "zh": "硅谷（位于美国加利福尼亚州，因计算机和电子工业闻名）"
@@ -3347,7 +3393,7 @@
             {
               "id": "B2U1-names-4",
               "num": 4,
-              "reading": 0,
+              "reading": 1,
               "en": "the Global Innovation Index (GII)",
               "pos": "",
               "zh": "全球创新指数"
@@ -3355,7 +3401,7 @@
             {
               "id": "B2U1-names-5",
               "num": 5,
-              "reading": 0,
+              "reading": 1,
               "en": "the World Intellectual Property Organization (WIPO)",
               "pos": "",
               "zh": "世界知识产权组织"
@@ -3363,7 +3409,7 @@
           ]
         }
       ],
-      "pending": true
+      "pending": false
     },
     {
       "id": "B2U2",
@@ -4042,7 +4088,9 @@
               "pos": "n.",
               "zh": "风车；风车磨坊"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         },
         {
           "match": {},
@@ -4194,7 +4242,9 @@
               "pos": "",
               "zh": "终于成功；胜出"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         },
         {
           "match": {},
@@ -4338,7 +4388,9 @@
               "pos": "",
               "zh": "越南（亚洲国家）"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         }
       ],
       "pending": true
@@ -4932,7 +4984,9 @@
               "pos": "v.",
               "zh": "编；织"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         },
         {
           "match": {},
@@ -5036,7 +5090,9 @@
               "pos": "",
               "zh": "向（某人）发泄（不满等）；拿（某人）出气"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         }
       ],
       "pending": true
@@ -5550,7 +5606,9 @@
               "pos": "n.",
               "zh": "符合逻辑；正当；正确"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         },
         {
           "match": {},
@@ -5622,7 +5680,9 @@
               "pos": "",
               "zh": "关于……；就……而言"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         },
         {
           "match": {},
@@ -5686,7 +5746,9 @@
               "pos": "",
               "zh": "中东（一般泛指欧、亚、非三洲连接的地区）"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         }
       ],
       "pending": true
@@ -6280,7 +6342,9 @@
               "pos": "vt.",
               "zh": "(remade, remade)（尤指以不同的方式）重新制作"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         },
         {
           "match": {},
@@ -6352,7 +6416,9 @@
               "pos": "",
               "zh": "跟上；保持同步"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         },
         {
           "match": {},
@@ -6400,7 +6466,9 @@
               "pos": "",
               "zh": "班戈大学（英国大学，位于威尔士）"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         }
       ],
       "pending": false
@@ -42242,7 +42310,9 @@
               "pos": "n.",
               "zh": "动物园"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         },
         {
           "match": {},
@@ -42722,7 +42792,9 @@
               "pos": "n.",
               "zh": "X 射线，X 光"
             }
-          ]
+          ],
+          "named": null,
+          "hits": {}
         }
       ],
       "pending": false

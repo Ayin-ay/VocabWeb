@@ -446,6 +446,7 @@ B1U4
 1. Indian Ocean 印度洋
 B2U1
 一、单词(New words)
+#Reading 2: millennial, reminisce, regretfully, remark, phenomenon, outpouring, spontaneous, amazement, hardship, downturn, per annum, sole, capacity, youngster, sophisticated, lifestyle, individualistic, entrepreneurial, confident, considerable, daunting, navigate, attribute, savvy, progressive, deem, self-centered, entitled, consumption, forecast, aspiration, furthermore, e-commerce, trendy, craze
 1. accomplish vt. （尤指通过努力）完成，
 实现
 2. amazement n. 吃惊；惊奇
@@ -574,7 +575,11 @@ vi. 改观；变形；转化
 80. wormhole n. 虫洞（宇宙中可能存在的
 连接遥远空间的通道）
 81. youngster n. 孩童；年轻人
+82. amid prep. 在…之中；被…所环绕；在（复杂、纷乱的事件）中（用于书面语或新闻报道中）
+83. aerospace n. 航空航天工业
+84. dogged a. 顽强的；不屈不挠的；坚持不懈的
 二、词语(Phrases and expressions)
+#Reading 2: other than, in / by contrast (to / with), as compared to / with, speak to
 1. as compared to / with 相比于
 2. for now 目前；暂时
 3. in / by contrast (to / with) 和…形成对照；
@@ -590,6 +595,7 @@ vi. 改观；变形；转化
 9. (it's) no / small / little wonder (that) 并不
 奇怪；不足为奇
 三、专有名词(Proper names)
+#Reading 2: Melbourne
 1. GDP (gross domestic product) 国内生产
 总值
 2. Melbourne 墨尔本（澳大利亚城市，位
