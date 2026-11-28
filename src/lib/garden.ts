@@ -12,9 +12,10 @@ export const HP_MAX = 3
 export const HEAL_EVERY = 2
 /** 花盆里那颗种子的点数 */
 export const POT_START = 1
-/** 每这么多回合从草地顶部落一只新僵尸 */
-export const SPAWN_EVERY = 3
-/** 种子点数与僵尸血量的档位从这里放开：前 12 回合只有 1 点种子和 2 血僵尸 */
+/** 第 13 回合起每这么多回合从草地顶部落一只新僵尸，前 12 回合还是 3 回合一只 */
+export const SPAWN_EVERY = 2
+export const SPAWN_EVERY_EARLY = 3
+/** 种子点数与僵尸血量的档位从这里放开：前 12 回合只有 1 点种子和 2 血僵尸，之后才出重型 */
 export const SEED_TWO_FROM = 13
 export const SEED_THREE_FROM = 25
 
@@ -33,6 +34,8 @@ export interface Zombie {
   hp: number
   /** 啃一口的伤害 */
   atk: number
+  /** 每几回合才动一次，1＝每回合都动；重型僵尸是 2 或 3 */
+  every: number
 }
 
 export interface Cell {
@@ -106,7 +109,7 @@ export function newGarden(): GardenState {
   const spot = pickOne(spots) ?? { r: 0, c: 0 }
   return {
     plants: [],
-    zombies: [{ id: 1, r: spot.r, c: spot.c, hp: 1, atk: 1 }],
+    zombies: [{ id: 1, r: spot.r, c: spot.c, hp: 1, atk: 1, every: 1 }],
     seeds: [],
     pot: POT_START,
     energy: 0,
@@ -228,6 +231,7 @@ function zombiePhase(g: GardenState): GardenState {
   const lines: string[] = []
   let hp = g.hp
   for (const z of [...zombies].sort((a, b) => b.r - a.r)) {
+    if (z.every > 1 && g.turn % z.every !== 0) continue
     if (z.r >= LINE) {
       hp = Math.max(0, hp - 1)
       lines.push(`第 ${z.c + 1} 列撞上屏障，掉 1 点生命（剩 ${hp}）`)
@@ -277,19 +281,30 @@ export function seedValue(turn: number): number {
   return 1 + rnd(tier(turn))
 }
 
+/** 普通僵尸：一回合动一次，血量随档位往上走 */
+function normalStats(t: number): Pick<Zombie, 'hp' | 'atk' | 'every'> {
+  return { hp: 2 + rnd(t) * 2, atk: t === 1 ? 1 : 1 + rnd(2), every: 1 }
+}
+
+/** 重型僵尸：血厚、啃得狠，但每 2／3 回合才动一次，从第 13 回合起每 5 只里出 1 只 */
+function heavyStats(t: number): Pick<Zombie, 'hp' | 'atk' | 'every'> {
+  return t === 2 ? { hp: 8, atk: 2, every: 2 } : { hp: 12, atk: 4, every: 3 }
+}
+
 /** 回合数、新僵尸、新种子：回合没有上限，僵尸越堆越多，两者都从顶上第一排落 */
 function finish(g: GardenState, spawn: boolean): GardenState {
   if (g.status !== 'ready') return { ...g, sel: null }
   let next: GardenState = { ...g, turn: g.turn + 1, sel: null }
-  if (spawn && next.turn % SPAWN_EVERY === 0) {
+  const gate = next.turn < SEED_TWO_FROM ? SPAWN_EVERY_EARLY : SPAWN_EVERY
+  if (spawn && next.turn % gate === 0) {
     const spot = pickOne(emptyCells(next, 0, 1))
     if (spot) {
       const t = tier(next.turn)
-      const hp = 2 + rnd(t) * 2
-      const atk = t === 1 ? 1 : 1 + rnd(2)
+      const heavy = t >= 2 && rnd(5) === 0
+      const z: Zombie = { id: next.nextId, r: spot.r, c: spot.c, ...(heavy ? heavyStats(t) : normalStats(t)) }
       next = withLog(
-        { ...next, zombies: [...next.zombies, { id: next.nextId, r: spot.r, c: spot.c, hp, atk }], nextId: next.nextId + 1 },
-        [`顶上落下一只 ${hp} 血的僵尸`]
+        { ...next, zombies: [...next.zombies, z], nextId: next.nextId + 1 },
+        [heavy ? `顶上落下一只 ${z.hp} 血的重型僵尸，每 ${z.every} 回合才动一次` : `顶上落下一只 ${z.hp} 血的僵尸`]
       )
     }
   }
@@ -335,7 +350,10 @@ export function normalize(g: GardenState | null | undefined): GardenState | null
     return out
   }
   const plants = dedupe(g.plants.filter(isPlant))
-  const zombies = dedupe(g.zombies.filter(isZombie))
+  const zombies = dedupe(g.zombies.filter(isZombie)).map((z) => ({
+    ...z,
+    every: Number.isInteger(z.every) && z.every >= 1 ? z.every : 1
+  }))
   const seeds = dedupe(g.seeds.filter(isSeed))
   const status: GardenState['status'] = g.status === 'lost' ? 'lost' : 'ready'
   return {

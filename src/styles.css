@@ -879,6 +879,7 @@ main { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
 .gd-grid { display: grid; gap: 5px; width: min(330px, 100%); margin: 0 auto; }
 .gc-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
 .gc {
+  position: relative;
   padding: 0;
   aspect-ratio: 1 / 1;
   min-height: 30px;
@@ -893,6 +894,16 @@ main { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
 .gc[data-on='1'] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .gc:hover:not(:disabled) { border-color: var(--accent); color: inherit; }
 .gz { font-family: var(--mono); font-size: 15px; font-weight: 700; color: #4b4e58; }
+/* 重型僵尸格右上角那个数字＝它每几回合才动一次 */
+.gz-every {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: #565a66;
+}
 .gp { font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--accent); }
 .gs {
   display: grid;

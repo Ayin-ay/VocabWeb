@@ -32,6 +32,9 @@ export function GardenBoard({ garden, onCell, onPot, onNew }: {
           onClick={() => onCell(r, c)}
         >
           {z ? <span className="gz">{z.hp}</span> : null}
+          {z && z.every > 1 ? (
+            <span className="gz-every" title={`每 ${z.every} 回合才动一次`}>{z.every}</span>
+          ) : null}
           {p ? <span className="gp">{p.v}</span> : null}
           {s && !z && !p ? <span className="gs">{s.v}</span> : null}
         </button>
