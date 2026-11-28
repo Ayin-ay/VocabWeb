@@ -1,0 +1,304 @@
+import { shuffle } from './quiz'
+
+/** 场地照他给的图：上方 5 行草地（僵尸压下来）+ 下方 2 行泥土（花圃） */
+export const COLS = 5
+export const GRASS = 5
+export const SOIL = 2
+export const ROWS = GRASS + SOIL
+/** 撑过这么多回合算通关 */
+export const GOAL_TURNS = 20
+export const POT_VALUE = 2
+/** 每这么多回合从草地顶部落一只新僵尸 */
+export const SPAWN_EVERY = 3
+
+export interface Plant {
+  r: number
+  c: number
+  /** 打僵尸的伤害，同名合并后翻倍 */
+  v: number
+}
+
+export interface Zombie {
+  id: number
+  r: number
+  c: number
+  /** 血量，各只不同 */
+  hp: number
+  /** 啃一口的伤害 */
+  atk: number
+}
+
+export interface Cell {
+  r: number
+  c: number
+}
+
+export type Sel = Cell | 'pot' | null
+
+export interface GardenState {
+  plants: Plant[]
+  zombies: Zombie[]
+  seeds: Cell[]
+  /** 花盆里那株的伤害，空盆是 null */
+  pot: number | null
+  /** 答对攒下来的行动次数 */
+  energy: number
+  turn: number
+  status: 'ready' | 'won' | 'lost'
+  sel: Sel
+  log: string[]
+  nextId: number
+}
+
+const cellKey = (r: number, c: number) => `${r},${c}`
+const rnd = (n: number) => Math.floor(Math.random() * n)
+const pickOne = <T,>(arr: T[]): T | undefined => (arr.length ? arr[rnd(arr.length)] : undefined)
+
+export function plantAt(g: GardenState, r: number, c: number): Plant | undefined {
+  return g.plants.find((p) => p.r === r && p.c === c)
+}
+
+export function zombieAt(g: GardenState, r: number, c: number): Zombie | undefined {
+  return g.zombies.find((z) => z.r === r && z.c === c)
+}
+
+export function seedAt(g: GardenState, r: number, c: number): Cell | undefined {
+  return g.seeds.find((s) => s.r === r && s.c === c)
+}
+
+export function occupied(g: GardenState, r: number, c: number): boolean {
+  return Boolean(plantAt(g, r, c) || zombieAt(g, r, c) || seedAt(g, r, c))
+}
+
+export function emptyCells(g: GardenState, from: number, to: number): Cell[] {
+  const out: Cell[] = []
+  for (let r = from; r < to; r += 1) for (let c = 0; c < COLS; c += 1) if (!occupied(g, r, c)) out.push({ r, c })
+  return out
+}
+
+function withLog(g: GardenState, lines: string[]): GardenState {
+  if (!lines.length) return g
+  return { ...g, log: [...lines, ...g.log].slice(0, 5) }
+}
+
+export function newGarden(): GardenState {
+  let g: GardenState = {
+    plants: [{ r: ROWS - 1, c: 2, v: POT_VALUE }],
+    zombies: [],
+    seeds: [],
+    pot: POT_VALUE,
+    energy: 0,
+    turn: 1,
+    status: 'ready',
+    sel: null,
+    log: [],
+    nextId: 1
+  }
+  const bed = pickOne(emptyCells(g, GRASS, ROWS))
+  if (bed) g = { ...g, plants: [...g.plants, { ...bed, v: POT_VALUE }] }
+  // 僵尸一律从草地顶上落下，给玩家留出布置的时间
+  g = {
+    ...g,
+    zombies: shuffle(emptyCells(g, 0, 2)).slice(0, 2).map((s, i) => ({ id: i + 1, r: s.r, c: s.c, hp: i === 0 ? 2 : 3, atk: 1 }))
+  }
+  g = { ...g, nextId: g.zombies.length + 1 }
+  const sd = pickOne(emptyCells(g, 0, GRASS))
+  if (sd) g = { ...g, seeds: [sd] }
+  return g
+}
+
+/** 答对一题＝攒一次行动 */
+export function grant(g: GardenState, n = 1): GardenState {
+  if (g.status !== 'ready') return g
+  return { ...g, energy: g.energy + n }
+}
+
+/**
+ * 点两格就是一个行动：空格＝移动、同点数＝合并（翻倍）、不同点数＝交换、
+ * 先点花盆再点格＝把盆里的种下去。消耗一次行动，随后花开火、僵尸动。
+ */
+export function tap(g: GardenState, r: number, c: number): GardenState {
+  if (g.status !== 'ready') return g
+  if (!g.sel) {
+    if (r < 0) return g.pot === null ? g : { ...g, sel: 'pot' }
+    return plantAt(g, r, c) ? { ...g, sel: { r, c } } : g
+  }
+  if (g.sel === 'pot') {
+    if (g.pot === null) return { ...g, sel: null }
+    if (occupied(g, r, c) && !plantAt(g, r, c)) return { ...g, sel: null }
+    if (g.energy <= 0) return withLog({ ...g, sel: null }, ['没有行动次数，先答对一题'])
+    const target = plantAt(g, r, c)
+    const value = g.pot
+    const plants = target
+      ? g.plants.map((p) => (p === target ? { ...p, v: value } : p))
+      : [...g.plants, { r, c, v: value }]
+    const next: GardenState = { ...g, plants, pot: target ? target.v : null, sel: null, energy: g.energy - 1 }
+    return runMyTurn(withLog(next, [target ? `盆里的 ${value} 和场上的 ${target.v} 换了位` : `花盆种到第 ${r + 1} 行，伤害 ${value}`]))
+  }
+  const from = plantAt(g, g.sel.r, g.sel.c)
+  if (!from) return { ...g, sel: null }
+  if (g.sel.r === r && g.sel.c === c) return { ...g, sel: null }
+  if (zombieAt(g, r, c) || seedAt(g, r, c)) return { ...g, sel: null }
+  if (g.energy <= 0) return withLog({ ...g, sel: null }, ['没有行动次数，先答对一题'])
+  const to = plantAt(g, r, c)
+  const fromCell = g.sel
+  if (to) {
+    if (to.v === from.v) {
+      const plants = g.plants.filter((p) => p !== from).map((p) => (p === to ? { ...p, v: p.v * 2 } : p))
+      return runMyTurn(withLog({ ...g, plants, sel: null, energy: g.energy - 1 }, [`合成：${from.v} + ${to.v} ＝ ${from.v * 2}`]))
+    }
+    const plants = g.plants.map((p) => {
+      if (p === from) return { ...p, r: to.r, c: to.c }
+      if (p === to) return { ...p, r: fromCell.r, c: fromCell.c }
+      return p
+    })
+    return runMyTurn(withLog({ ...g, plants, sel: null, energy: g.energy - 1 }, ['两株换了位']))
+  }
+  const plants = g.plants.map((p) => (p === from ? { ...p, r, c } : p))
+  return runMyTurn(withLog({ ...g, plants, sel: null, energy: g.energy - 1 }, [`${from.v} 挪到第 ${r + 1} 行第 ${c + 1} 列`]))
+}
+
+/** 花盆格 */
+export function tapPot(g: GardenState): GardenState {
+  return tap(g, -1, -1)
+}
+
+/** 我方行动完：花先开火，再轮到僵尸走或啃，最后刷新 */
+export function runMyTurn(g: GardenState): GardenState {
+  return finish(zombiePhase(fire({ ...g, sel: null })), true)
+}
+
+/** 答错只有僵尸动，花不还手 */
+export function runZombieTurn(g: GardenState): GardenState {
+  if (g.status !== 'ready') return g
+  return finish(zombiePhase({ ...g, sel: null }), true)
+}
+
+/** 每株花打同列上方最近的一只僵尸，伤害＝点数；先碰到种子就收进花盆 */
+function fire(g: GardenState): GardenState {
+  const zombies = g.zombies.map((z) => ({ ...z }))
+  const seeds = g.seeds.map((s) => ({ ...s }))
+  let pot = g.pot
+  const lines: string[] = []
+  for (const p of [...g.plants].sort((a, b) => b.r - a.r)) {
+    let target = zombies.filter((z) => z.c === p.c && z.r < p.r).sort((a, b) => b.r - a.r)[0]
+    const blocker = seeds.filter((s) => s.c === p.c && s.r < p.r).sort((a, b) => b.r - a.r)[0]
+    if (blocker && (!target || blocker.r > target.r)) {
+      if (pot === null) {
+        pot = POT_VALUE
+        seeds.splice(seeds.indexOf(blocker), 1)
+        lines.push(`第 ${p.c + 1} 列捡到种子，花盆冒出 ${POT_VALUE}`)
+        continue
+      }
+      target = zombies.filter((z) => z.c === p.c && z.r < blocker.r).sort((a, b) => b.r - a.r)[0]
+    }
+    if (!target) continue
+    target.hp -= p.v
+    lines.push(`${p.v} 打到第 ${target.c + 1} 列（剩 ${Math.max(0, target.hp)}）`)
+    if (target.hp <= 0) zombies.splice(zombies.indexOf(target), 1)
+  }
+  return withLog({ ...g, zombies, seeds, pot }, lines)
+}
+
+/** 正下方有花就停下啃（啃也算这一步行动），没花才往前压一格 */
+function zombiePhase(g: GardenState): GardenState {
+  const plants = g.plants.map((p) => ({ ...p }))
+  const zombies = g.zombies.map((z) => ({ ...z }))
+  const lines: string[] = []
+  let lost = false
+  for (const z of [...zombies].sort((a, b) => b.r - a.r)) {
+    const below = plants.find((p) => p.r === z.r + 1 && p.c === z.c)
+    if (below) {
+      below.v -= z.atk
+      if (below.v <= 0) {
+        plants.splice(plants.indexOf(below), 1)
+        lines.push(`第 ${z.c + 1} 列那株被啃没了`)
+      } else {
+        lines.push(`第 ${z.c + 1} 列停下啃一口（那株剩 ${below.v}）`)
+      }
+      continue
+    }
+    if (z.r + 1 >= ROWS) {
+      lost = true
+      lines.push('僵尸压到最底一行')
+      continue
+    }
+    if (zombies.some((o) => o !== z && o.r === z.r + 1 && o.c === z.c)) continue
+    z.r += 1
+  }
+  return withLog({ ...g, plants, zombies, status: lost ? 'lost' : g.status }, lines)
+}
+
+/** 回合数、新僵尸、新种子、通关判定 */
+function finish(g: GardenState, spawn: boolean): GardenState {
+  if (g.status !== 'ready') return { ...g, sel: null }
+  let next: GardenState = { ...g, turn: g.turn + 1, sel: null }
+  if (spawn && next.turn % SPAWN_EVERY === 0 && next.turn < GOAL_TURNS) {
+    const spot = pickOne(emptyCells(next, 0, 1))
+    if (spot) {
+      const hp = 2 + rnd(3) * 2
+      next = withLog(
+        { ...next, zombies: [...next.zombies, { id: next.nextId, r: spot.r, c: spot.c, hp, atk: 1 + rnd(2) }], nextId: next.nextId + 1 },
+        [`顶上落下一只 ${hp} 血的僵尸`]
+      )
+    }
+  }
+  if (spawn && rnd(2) === 0) {
+    const spot = pickOne(emptyCells(next, 0, GRASS))
+    if (spot) next = { ...next, seeds: [...next.seeds, spot] }
+  }
+  if (next.turn > GOAL_TURNS) next = withLog({ ...next, status: 'won' }, [`撑过 ${GOAL_TURNS} 回合，这局通了`])
+  return next
+}
+
+export function reset(): GardenState {
+  return newGarden()
+}
+
+const isCell = (x: unknown): x is Cell => {
+  const o = x as Cell
+  return Boolean(o) && Number.isInteger(o.r) && Number.isInteger(o.c) && o.r >= 0 && o.r < ROWS && o.c >= 0 && o.c < COLS
+}
+const isPlant = (x: unknown): x is Plant => {
+  const o = x as Plant
+  return isCell(o) && Number.isFinite(o.v) && o.v > 0
+}
+const isZombie = (x: unknown): x is Zombie => {
+  const o = x as Zombie
+  return isCell(o) && Number.isFinite(o.hp) && o.hp > 0 && Number.isFinite(o.atk) && o.atk > 0 && Number.isInteger(o.id)
+}
+
+/** 存档可能来自旧版本或被手改过，读进来先洗一遍 */
+export function normalize(g: GardenState | null | undefined): GardenState | null {
+  if (!g || !Array.isArray(g.plants) || !Array.isArray(g.zombies) || !Array.isArray(g.seeds)) return null
+  const seen = new Set<string>()
+  const dedupe = <T extends Cell>(arr: T[]): T[] => {
+    const out: T[] = []
+    for (const x of arr) {
+      if (seen.has(cellKey(x.r, x.c))) continue
+      seen.add(cellKey(x.r, x.c))
+      out.push(x)
+    }
+    return out
+  }
+  const plants = dedupe(g.plants.filter(isPlant))
+  const zombies = dedupe(g.zombies.filter(isZombie))
+  const seeds = dedupe(g.seeds.filter(isCell))
+  const status: GardenState['status'] = g.status === 'won' || g.status === 'lost' ? g.status : 'ready'
+  return {
+    plants,
+    zombies,
+    seeds,
+    pot: Number.isFinite(g.pot as number) ? (g.pot as number) : null,
+    energy: Number.isFinite(g.energy) && g.energy >= 0 ? Math.floor(g.energy) : 0,
+    turn: Number.isInteger(g.turn) && g.turn > 0 ? g.turn : 1,
+    status,
+    sel: g.sel === 'pot' || isCell(g.sel) ? g.sel : null,
+    log: Array.isArray(g.log) ? g.log.filter((l): l is string => typeof l === 'string').slice(0, 5) : [],
+    nextId: Number.isInteger(g.nextId) ? g.nextId : zombies.length + 1
+  }
+}
+
+export function ensure(g: GardenState | null | undefined): GardenState {
+  return normalize(g) ?? newGarden()
+}

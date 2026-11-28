@@ -1,0 +1,74 @@
+import { COLS, GOAL_TURNS, GRASS, ROWS, plantAt, seedAt, zombieAt } from '../lib/garden'
+import type { GardenState } from '../lib/garden'
+
+/**
+ * C 程速刷中间那块空档里的花圃战。
+ * 答对攒一次行动，点两格就是一个行动；行动完花开火、僵尸往前压。
+ */
+export function GardenBoard({ garden, onCell, onPot, onNew }: {
+  garden: GardenState
+  onCell: (r: number, c: number) => void
+  onPot: () => void
+  onNew: () => void
+}) {
+  const g = garden
+  const cells = []
+  for (let r = 0; r < ROWS; r += 1) {
+    const row = []
+    for (let c = 0; c < COLS; c += 1) {
+      const p = plantAt(g, r, c)
+      const z = zombieAt(g, r, c)
+      const s = seedAt(g, r, c)
+      const on = g.sel !== null && g.sel !== 'pot' && g.sel.r === r && g.sel.c === c
+      row.push(
+        <button
+          key={c}
+          type="button"
+          className="gc"
+          data-zone={r < GRASS ? 'grass' : 'soil'}
+          data-what={z ? 'zombie' : p ? 'plant' : s ? 'seed' : 'air'}
+          data-on={on ? '1' : '0'}
+          disabled={g.status !== 'ready'}
+          onClick={() => onCell(r, c)}
+        >
+          {z ? <span className="gz">{z.hp}</span> : null}
+          {p ? <span className="gp">{p.v}</span> : null}
+          {s && !z && !p ? <span className="gs" /> : null}
+        </button>
+      )
+    }
+    cells.push(
+      <div className="gc-row" key={r}>
+        {row}
+      </div>
+    )
+  }
+
+  return (
+    <div className="garden" data-status={g.status}>
+      <div className="row-between gd-head">
+        <span className="tag">行动 {g.energy}</span>
+        <span className="muted">第 {Math.min(g.turn, GOAL_TURNS)} / {GOAL_TURNS} 回合</span>
+      </div>
+      <div className="gd-grid">
+        {cells}
+        <div className="gd-soil">
+          <button type="button" className="gc gp-pot" data-on={g.sel === 'pot' ? '1' : '0'} disabled={g.status !== 'ready'} onClick={onPot}>
+            {g.pot === null ? <span className="muted">空盆</span> : <span className="gp">{g.pot}</span>}
+          </button>
+          <span className="muted">花盆</span>
+        </div>
+      </div>
+      {g.status === 'ready' ? (
+        <div className="muted gd-log">{g.log[0] ?? '答对一题＝一次行动，点两格动一次'}</div>
+      ) : (
+        <div className="row gd-end">
+          <span className="notice" data-tone={g.status === 'won' ? 'ok' : 'warn'}>
+            {g.status === 'won' ? `撑过 ${GOAL_TURNS} 回合，这局通了` : '僵尸压进花圃，这局输了'}
+          </span>
+          <button type="button" className="chip" onClick={onNew}>再来一局</button>
+        </div>
+      )}
+    </div>
+  )
+}

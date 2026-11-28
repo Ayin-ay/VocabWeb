@@ -13,7 +13,8 @@ export const KEYS = {
   days: `${PREFIX}days.v1`,
   custom: `${PREFIX}custom.v1`,
   formula: `${PREFIX}formula.v1`,
-  cdrill: `${PREFIX}cdrill.v1`
+  cdrill: `${PREFIX}cdrill.v1`,
+  garden: `${PREFIX}garden.v1`
 } as const
 
 export function load<T>(key: string, fallback: T): T {

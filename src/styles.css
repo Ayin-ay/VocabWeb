@@ -855,3 +855,37 @@ main { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
   .cd-pre { font-size: 12px; padding: 8px 10px; }
   .cd-why { font-size: 13px; }
 }
+
+/* ── 花圃战（嵌在速刷题干与判定按钮之间）── */
+.garden { display: grid; gap: 7px; margin-top: 14px; }
+.gd-grid { display: grid; gap: 5px; width: min(330px, 100%); margin: 0 auto; }
+.gc-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.gc {
+  padding: 0;
+  aspect-ratio: 1 / 1;
+  min-height: 30px;
+  border-radius: 7px;
+  background: #e9eee4;
+  border-color: #d5dbcf;
+  display: grid;
+  place-items: center;
+}
+.gc[data-zone='soil'] { background: #e6d9c2; border-color: #d3c3a5; }
+.gc[data-what='zombie'] { background: #dcdde4; border-color: #c2c4cf; }
+.gc[data-on='1'] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.gc:hover:not(:disabled) { border-color: var(--accent); color: inherit; }
+.gz { font-family: var(--mono); font-size: 15px; font-weight: 700; color: #4b4e58; }
+.gp { font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--accent); }
+.gs { width: 9px; height: 9px; border-radius: 50%; background: var(--warn); }
+.gd-soil { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.gp-pot { width: 68px; min-height: 32px; aspect-ratio: auto; }
+.gd-end { justify-content: center; align-items: center; gap: 10px; }
+.gd-log { font-size: 12px; min-height: 17px; text-align: center; }
+.garden[data-status='lost'] .gc { opacity: 0.7; }
+@media (max-width: 680px) {
+  .garden { margin-top: 10px; gap: 6px; }
+  .gd-grid { width: min(286px, 100%); gap: 4px; }
+  .gc-row { gap: 4px; }
+  .gc { min-height: 26px; border-radius: 6px; }
+  .gz, .gp { font-size: 13px; }
+}

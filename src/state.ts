@@ -54,6 +54,15 @@ import {
   skip as cdrillSkipOf
 } from './lib/cdrill'
 import type { CDrillState, Scope as CdrillScope } from './lib/cdrill'
+import {
+  grant as gardenGrant,
+  ensure as gardenEnsure,
+  newGarden as gardenNew,
+  normalize as normalizeGarden,
+  runZombieTurn as gardenZombies,
+  tap as gardenTapOf
+} from './lib/garden'
+import type { GardenState } from './lib/garden'
 import { add as addDay, dayKey, DEFAULT_TARGET, normalize as normalizeDays, todayRow, weekRow } from './lib/days'
 import type { Days } from './lib/days'
 import { DriftError, wrapBackup, unwrapBackup } from './lib/backup'
@@ -359,13 +368,32 @@ export function useAppState() {
 
   const cdrill = cdrillRaw ? normalizeCdrill(cdrillRaw) ?? cdrillEnsure(null) : cdrillEnsure(null)
 
+  /**
+   * 花圃战嵌在速刷中间：答对攒一次行动，答错让僵尸白走一步。
+   * 只用自己那份档，不碰单词进度、卷王榜和签到。
+   */
+  const [gardenRaw, setGardenRaw] = useJson<GardenState | null>(KEYS.garden, null)
+  const gardenBoot = useRef<GardenState | null>(null)
+  if (!gardenBoot.current) gardenBoot.current = gardenNew()
+
+  useEffect(() => {
+    if (!gardenRaw) setGardenRaw(gardenBoot.current ?? gardenNew())
+  }, [gardenRaw, setGardenRaw])
+
+  const garden = (gardenRaw ? normalizeGarden(gardenRaw) : null) ?? gardenBoot.current ?? gardenNew()
+
   const cdrillAnswer = useCallback(
-    (id: string, ok: boolean) =>
+    (id: string, ok: boolean) => {
       setCdrillRaw((s) => {
         const n = normalizeCdrill(s)
         return n ? cdrillAnswerOf(n, id, ok) : s
-      }),
-    [setCdrillRaw]
+      })
+      setGardenRaw((g) => {
+        const n = gardenEnsure(g ?? gardenBoot.current)
+        return ok ? gardenGrant(n) : gardenZombies(n)
+      })
+    },
+    [setCdrillRaw, setGardenRaw]
   )
 
   const cdrillSkip = useCallback(
@@ -421,6 +449,15 @@ export function useAppState() {
       }),
     [setCdrillRaw]
   )
+
+  const gardenCell = useCallback(
+    (r: number, c: number) => setGardenRaw((g) => gardenTapOf(gardenEnsure(g ?? gardenBoot.current), r, c)),
+    [setGardenRaw]
+  )
+
+  const gardenPot = useCallback(() => setGardenRaw((g) => gardenTapOf(gardenEnsure(g ?? gardenBoot.current), -1, -1)), [setGardenRaw])
+
+  const gardenAgain = useCallback(() => setGardenRaw(gardenNew()), [setGardenRaw])
 
   /**
    * 我的词库：词条只落本机这一个键，改完顺手把这一轮对齐——
@@ -515,6 +552,7 @@ export function useAppState() {
     deposit, missed, depositCollect, depositAnswer, depositAgain, depositClear,
     formula, formulaAnswer, formulaSkip, formulaAgain, formulaReviewSet, formulaReset,
     cdrill, cdrillAnswer, cdrillSkip, cdrillScope, cdrillAgain, cdrillWrong, cdrillReviewSet, cdrillReset,
+    garden, gardenCell, gardenPot, gardenAgain,
     custom, customAddWord, customEditWord, customRemoveWord,
     days, dayToday, dayWeek,
     exportAll, importAll,

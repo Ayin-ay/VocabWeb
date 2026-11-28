@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bar } from '../components/Bits'
+import { GardenBoard } from '../components/GardenBoard'
 import {
   SIZES,
   SOURCES,
@@ -149,7 +150,9 @@ export function CdrillView({ app }: { app: App }) {
             <span className="muted">{cur.cn}</span>
           </div>
           <Blocks blocks={cur.blocks} />
-          <div className="cd-slot" />
+          <div className="cd-slot">
+            <GardenBoard garden={app.garden} onCell={app.gardenCell} onPot={app.gardenPot} onNew={app.gardenAgain} />
+          </div>
 
           {shown ? (
             <div className="cd-reveal">
