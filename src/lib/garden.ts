@@ -260,7 +260,7 @@ export function seedValue(turn: number): number {
   return 1 + rnd(tier(turn))
 }
 
-/** 回合数、新僵尸、新种子：回合没有上限，僵尸越堆越多 */
+/** 回合数、新僵尸、新种子：回合没有上限，僵尸越堆越多，种子只落在僵尸压线那一排 */
 function finish(g: GardenState, spawn: boolean): GardenState {
   if (g.status !== 'ready') return { ...g, sel: null }
   let next: GardenState = { ...g, turn: g.turn + 1, sel: null }
@@ -277,7 +277,7 @@ function finish(g: GardenState, spawn: boolean): GardenState {
     }
   }
   if (spawn && rnd(2) === 0) {
-    const spot = pickOne(emptyCells(next, 0, GRASS))
+    const spot = pickOne(emptyCells(next, LINE, LINE + 1))
     if (spot) next = { ...next, seeds: [...next.seeds, { ...spot, v: seedValue(next.turn) }] }
   }
   return next
