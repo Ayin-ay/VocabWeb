@@ -1,4 +1,4 @@
-import { LIBS, LIB_MIGRATION, WORD_BY_ID, libOf } from './lexicon'
+import { LIBS, LIB_MIGRATION, WORD_BY_ID, allLibIds, libOf } from './lexicon'
 import { shuffle } from './quiz'
 import { nowKey } from './days'
 import { hasMoves, isFull, newGame, spawnAt, WARN_LIMIT } from './game2048'
@@ -11,9 +11,6 @@ export const SECOND_WINDOW = 8
 export const FRONT = 3
 /** 词组与专有名词连对几次选择题算掌握 */
 export const MASTERY_STREAK = 2
-
-/** 新开一轮时默认全库都在范围内，之后由玩家自己整库加减 */
-export const ALL_LIBS = LIBS.map((l) => l.id)
 
 export interface ItemState {
   stage: 'choice' | 'spell'
@@ -90,8 +87,9 @@ export const stageFor = (w: Word): ItemState['stage'] => (w.section === 'words' 
 export const scopeIds = (state: Pick<SprintState, 'scope'>): string[] =>
   state.scope.flatMap((id) => LIBS.find((l) => l.id === id)?.ids ?? [])
 
+/** 新开一轮默认全库都在范围内，之后由玩家自己整库加减。词库表现取，刚加的自建词下一轮就带着 */
 export function initSprint(
-  scope: string[] = ALL_LIBS,
+  scope: string[] = allLibIds(),
   best = 0,
   items: Record<string, ItemState> = {},
   reviewOn = false
@@ -327,7 +325,7 @@ export function restart(state: SprintState | null, best = 0): SprintState {
     if (it.passed || it.masteredDay) items[id] = { ...blank(), passed: it.passed, masteredDay: it.masteredDay }
   }
   // 抽查开关与「今天已经考过一道」都跨轮留着，重开一轮不该替他关掉，也不该让他一天被考两道
-  return { ...initSprint(state ? state.scope : ALL_LIBS, best, items, state?.reviewOn ?? false), reviewDay: state?.reviewDay ?? null }
+  return { ...initSprint(state ? state.scope : allLibIds(), best, items, state?.reviewOn ?? false), reviewDay: state?.reviewDay ?? null }
 }
 
 /** 选中一个词库：没答过的词一律排到队尾，当前这道题和已答记录都不动 */
@@ -355,6 +353,40 @@ export function removeLib(state: SprintState, libId: string): SprintState {
     queue,
     finishedAt: done ? state.finishedAt ?? new Date().toISOString() : null
   }
+}
+
+/**
+ * 自建词删掉之后把这一轮的痕迹一并摘走：队列位置、判定状态、正在抽的那道抽查题。
+ * 剩下的队列原样不动——删个词不许把玩家正在做的那题换掉。
+ */
+export function dropWord(state: SprintState, id: string): SprintState {
+  if (!state.queue.includes(id) && !state.items[id]) return state
+  const items = { ...state.items }
+  delete items[id]
+  const queue = state.queue.filter((x) => x !== id)
+  const done = queue.every((x) => isDone(items[x]))
+  return {
+    ...state,
+    items,
+    queue,
+    reviewPick: state.reviewPick === id ? null : state.reviewPick,
+    finishedAt: done ? state.finishedAt ?? new Date().toISOString() : null
+  }
+}
+
+/** 往已经选中的词库里新加一个词：排到队尾，当前这道题不动 */
+export function enqueueWord(state: SprintState, id: string): SprintState {
+  if (state.queue.includes(id) || isDone(state.items[id]) || !state.scope.includes(libOf(id))) return state
+  return { ...state, queue: [...state.queue, id], finishedAt: null }
+}
+
+/** 自建词从单词改成词组：拼写关退回选择题，其余进度不动 */
+export function restage(state: SprintState, id: string): SprintState {
+  const w = WORD_BY_ID.get(id)
+  const it = state.items[id]
+  if (!w || !it) return state
+  const want = w.section === 'words' ? it.stage : 'choice'
+  return it.stage === want ? state : { ...state, items: { ...state.items, [id]: { ...it, stage: want } } }
 }
 
 export interface SprintStats {
@@ -402,7 +434,7 @@ export function stats(state: SprintState): SprintStats {
  * 否则一次内容更新就把玩家攒的掌握记录清空了。
  */
 export function normalize(state: SprintState | null | undefined, best = 0): SprintState {
-  if (!state || !Array.isArray(state.queue) || !state.items || !state.game?.board) return initSprint(ALL_LIBS, best)
+  if (!state || !Array.isArray(state.queue) || !state.items || !state.game?.board) return initSprint(allLibIds(), best)
   const isLib = (id: string) => LIBS.some((l) => l.id === id)
   // 日期键只认 YYYY-MM-DD：存档里冒出别的东西就当没掌握过任何一天
   const isDay = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)

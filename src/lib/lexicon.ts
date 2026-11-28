@@ -20,6 +20,45 @@ export const POS_LABELS: Record<string, string> = {
   'prep.': '介'
 }
 
+/**
+ * 自建词整库一条，词条只存在本机。批次号形状的 id 前缀留一个不跟任何拍照批次撞车的，
+ * 免得旧存档里的进度串到自建词上。
+ */
+export const CUSTOM_UNIT = 'ME'
+export const CUSTOM_LABEL = '我的词库'
+export const CUSTOM_SHORT = '我的'
+
+/**
+ * 自建词条的最小形状：进度、沉淀、备份全按 id 认，所以分节由拼写现算，
+ * 玩家把一个词改成词组时 id 不动，旧进度还挂在同一个号上。
+ */
+export interface CustomSeed {
+  id: string
+  en: string
+  zh: string
+  num: number
+  section: SectionKey
+}
+
+function customWord(c: CustomSeed): Word {
+  return {
+    id: c.id,
+    num: c.num,
+    en: c.en,
+    pos: '',
+    zh: c.zh,
+    reading: 0,
+    unitId: CUSTOM_UNIT,
+    unitLabel: CUSTOM_LABEL,
+    unitShort: CUSTOM_SHORT,
+    book: 0,
+    libId: CUSTOM_UNIT,
+    libShort: CUSTOM_SHORT,
+    section: c.section,
+    sectionLabel: SECTION_LABELS[c.section]
+  }
+}
+
 function attach(u: LexUnit, lib: LibRef, section: SectionKey, e: LexEntry): Word {
   return {
     ...e,
@@ -65,23 +104,10 @@ function libsOfUnit(u: LexUnit): Map<number, LibRef> {
 
 const UNIT_LIBS = new Map<string, Map<number, LibRef>>(LEX.units.map((u) => [u.id, libsOfUnit(u)]))
 
-export const ALL: Word[] = LEX.units.flatMap((u) =>
+/** 拍照词表解析出来的那一份，永远不变，重建时是它的底座 */
+const STATIC_ALL: Word[] = LEX.units.flatMap((u) =>
   u.sections.flatMap((s) => s.entries.map((e) => attach(u, UNIT_LIBS.get(u.id)!.get(e.reading)!, s.key, e)))
 )
-
-export const WORD_BY_ID = new Map<string, Word>(ALL.map((w) => [w.id, w]))
-
-export function wordsOf(unitId: string, section?: SectionKey): Word[] {
-  return ALL.filter((w) => w.unitId === unitId && (!section || w.section === section))
-}
-
-export const COUNT = {
-  total: ALL.length,
-  words: ALL.filter((w) => w.section === 'words').length,
-  phrases: ALL.filter((w) => w.section === 'phrases').length,
-  names: ALL.filter((w) => w.section === 'names').length,
-  units: LEX.units.length
-}
 
 /**
  * 冲刺按词库整取整放，所以切分口径以导入源为准，不在站内再拆。
@@ -92,9 +118,11 @@ export interface Library extends LibRef {
   /** 0 = 整批一库，1 / 2 = Reading One / Two */
   reading: number
   ids: string[]
+  /** 玩家自己写的词条挂在这一库下：词表换版、指纹核对、待归类统计都要绕开它 */
+  custom?: boolean
 }
 
-export const LIBS: Library[] = LEX.units.flatMap((u) => {
+const STATIC_LIBS: Library[] = LEX.units.flatMap((u) => {
   const byReading = new Map<number, string[]>()
   for (const s of u.sections) for (const e of s.entries) {
     const bucket = byReading.get(e.reading)
@@ -107,9 +135,90 @@ export const LIBS: Library[] = LEX.units.flatMap((u) => {
     .map(([reading, ids]) => ({ ...refs.get(reading)!, unitId: u.id, reading, ids }))
 })
 
-export const LIB_BY_ID = new Map<string, Library>(LIBS.map((l) => [l.id, l]))
+/**
+ * 运行时索引。自建词是能在会话中途增减的，所以这些容器只建一次、原地重建内容：
+ * 视图里到处直接引着 ALL / LIBS，换成新对象就等于界面上还挂着旧词表。
+ */
+export const ALL: Word[] = []
+export const WORD_BY_ID = new Map<string, Word>()
+export const LIBS: Library[] = []
+export const LIB_BY_ID = new Map<string, Library>()
+const LIB_BY_ENTRY = new Map<string, string>()
+const FORM_LIBS = new Map<string, Set<string>>()
 
-const LIB_BY_ENTRY = new Map<string, string>(ALL.map((w) => [w.id, w.libId]))
+export const COUNT = { total: 0, words: 0, phrases: 0, names: 0, units: 0 }
+
+/** 教材单元与四级都收了的词形，单词本里单独可筛 */
+export let SHARED_COUNT = 0
+
+/** 词形相同的算同一个：同一个词既在教材单元又在四级里时，两边筛选都要查得到它 */
+const FORM_KEY = (en: string) => en.toLowerCase().replace(/[^a-z'-]/g, '')
+
+/** 把自建词条并进运行时索引，一次并完，视图拿到的永远是同一批容器 */
+export function setCustomWords(seeds: CustomSeed[]): void {
+  const words = seeds.map(customWord)
+
+  ALL.length = 0
+  ALL.push(...STATIC_ALL, ...words)
+
+  WORD_BY_ID.clear()
+  LIB_BY_ENTRY.clear()
+  for (const w of ALL) {
+    WORD_BY_ID.set(w.id, w)
+    LIB_BY_ENTRY.set(w.id, w.libId)
+  }
+
+  LIBS.length = 0
+  LIBS.push(...STATIC_LIBS)
+  // 一条都没有也挂着这个库：词库面板里那一行「我的词库」是加词的入口，
+  // 空库选进作用域不影响本轮总数，加完词立刻按选中的库排进队列
+  LIBS.push({
+    id: CUSTOM_UNIT,
+    unitId: CUSTOM_UNIT,
+    reading: 0,
+    label: CUSTOM_LABEL,
+    short: CUSTOM_SHORT,
+    ids: words.map((w) => w.id),
+    custom: true
+  })
+  LIB_BY_ID.clear()
+  for (const l of LIBS) LIB_BY_ID.set(l.id, l)
+
+  FORM_LIBS.clear()
+  for (const w of ALL) {
+    const key = FORM_KEY(w.en)
+    if (!key) continue
+    const set = FORM_LIBS.get(key)
+    if (set) set.add(w.libId)
+    else FORM_LIBS.set(key, new Set([w.libId]))
+  }
+
+  COUNT.total = ALL.length
+  COUNT.words = ALL.filter((w) => w.section === 'words').length
+  COUNT.phrases = ALL.filter((w) => w.section === 'phrases').length
+  COUNT.names = ALL.filter((w) => w.section === 'names').length
+  // 顶栏写的是「几个词库」，口径要和词库面板一致，所以数词库不数拍照批次
+  COUNT.units = LIBS.length
+
+  SHARED_COUNT = [...FORM_LIBS.values()].filter((s) => s.size > 1).length
+}
+
+/** 没有自建词的设备：开机就是拍照词表那一套，一个字节都不差 */
+setCustomWords([])
+
+export function wordsOf(unitId: string, section?: SectionKey): Word[] {
+  return ALL.filter((w) => w.unitId === unitId && (!section || w.section === section))
+}
+
+/** 当前所有词库 id：自建词加进来之后新开一轮要能带上它，所以现取不快照 */
+export const allLibIds = (): string[] => LIBS.map((l) => l.id)
+
+/** 这个词形库里有没有（自建词也算）：加词时挡住重复，exceptId 留给改词时放行自己 */
+export function formTaken(en: string, exceptId = ''): boolean {
+  const key = FORM_KEY(en)
+  if (!key) return false
+  return ALL.some((w) => w.id !== exceptId && FORM_KEY(w.en) === key)
+}
 
 /**
  * 词条属于哪个词库。拆表之后词库 id 不再等于 id 前缀（B2U5R1 的前缀是 B2U5），
@@ -127,22 +236,5 @@ export const LIB_MIGRATION = new Map<string, string[]>(
     .map((u) => [u.id, LIBS.filter((l) => l.unitId === u.id).map((l) => l.id)])
 )
 
-/**
- * 词形 → 出现过的词库。同一个词既在教材单元又在四级里时，
- * 两边筛选都要查得到它，所以归属按词形算而不是按那一条 id 算。
- */
-const FORM_KEY = (en: string) => en.toLowerCase().replace(/[^a-z'-]/g, '')
-const FORM_LIBS = new Map<string, Set<string>>()
-for (const w of ALL) {
-  const key = FORM_KEY(w.en)
-  if (!key) continue
-  const set = FORM_LIBS.get(key)
-  if (set) set.add(w.libId)
-  else FORM_LIBS.set(key, new Set([w.libId]))
-}
-
 /** 这个词形在哪些词库里出现（含同名异写的其它条目） */
 export const libsOf = (w: Word): string[] => [...(FORM_LIBS.get(FORM_KEY(w.en)) ?? [w.libId])]
-
-/** 教材单元与四级都收了的词形，单词本里单独可筛 */
-export const SHARED_COUNT = [...FORM_LIBS.values()].filter((s) => s.size > 1).length

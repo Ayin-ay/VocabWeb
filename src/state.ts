@@ -9,10 +9,13 @@ import {
   addLib,
   answer as sprintAnswerOf,
   drawReview,
+  dropWord,
+  enqueueWord,
   initSprint,
   normalize as normalizeSprint,
   pass as passSprint,
   removeLib,
+  restage,
   restart as sprintRestartOf,
   reviewPool,
   rewardOf,
@@ -30,9 +33,31 @@ import {
   rosterOf
 } from './lib/deposit'
 import type { DepositState } from './lib/deposit'
+import {
+  answer as formulaAnswerOf,
+  newDrill,
+  normalize as normalizeDrill,
+  requeue as formulaRequeue,
+  setReview as formulaSetReview,
+  skip as formulaSkipOf
+} from './lib/formuladrill'
+import type { DrillState } from './lib/formuladrill'
+import {
+  answer as cdrillAnswerOf,
+  ensure as cdrillEnsure,
+  newDrill as cdrillNewDrill,
+  normalize as normalizeCdrill,
+  redrawWrong as cdrillRedrawWrong,
+  requeue as cdrillRequeue,
+  setReview as cdrillSetReview,
+  setScope as cdrillSetScope,
+  skip as cdrillSkipOf
+} from './lib/cdrill'
+import type { CDrillState, Scope as CdrillScope } from './lib/cdrill'
 import { add as addDay, dayKey, DEFAULT_TARGET, normalize as normalizeDays, todayRow, weekRow } from './lib/days'
 import type { Days } from './lib/days'
 import { DriftError, wrapBackup, unwrapBackup } from './lib/backup'
+import { customAdd, customApply, customEdit, customRemove, useCustom } from './lib/custom'
 import { grade as srsGrade, newCard } from './lib/srs'
 import type { AiNote, CardState, Grade, LlmConfig, QuizRecord, Settings } from './lib/types'
 
@@ -272,6 +297,179 @@ export function useAppState() {
 
   const depositClear = useCallback(() => setDepositRaw(null), [setDepositRaw])
 
+  /**
+   * 公式默写只用自己的那一份档：单词的掌握数、当日战绩、签到一律不动，
+   * 免得同学看的卷王榜里混进默写公式的题数。
+   */
+  const [formulaRaw, setFormulaRaw] = useJson<DrillState | null>(KEYS.formula, null)
+
+  useEffect(() => {
+    if (!formulaRaw) setFormulaRaw(newDrill())
+  }, [formulaRaw, setFormulaRaw])
+
+  const formula = formulaRaw ? normalizeDrill(formulaRaw) : null
+
+  const formulaAnswer = useCallback(
+    (id: string, correct: boolean) =>
+      setFormulaRaw((s) => {
+        const n = normalizeDrill(s)
+        return n ? formulaAnswerOf(n, id, correct) : newDrill()
+      }),
+    [setFormulaRaw]
+  )
+
+  const formulaSkip = useCallback(
+    (id: string) =>
+      setFormulaRaw((s) => {
+        const n = normalizeDrill(s)
+        return n ? formulaSkipOf(n, id) : s
+      }),
+    [setFormulaRaw]
+  )
+
+  const formulaAgain = useCallback(
+    () =>
+      setFormulaRaw((s) => {
+        const n = normalizeDrill(s)
+        return n ? formulaRequeue(n) : newDrill()
+      }),
+    [setFormulaRaw]
+  )
+
+  const formulaReviewSet = useCallback(
+    (on: boolean) =>
+      setFormulaRaw((s) => {
+        const n = normalizeDrill(s)
+        return n ? formulaSetReview(n, on) : s
+      }),
+    [setFormulaRaw]
+  )
+
+  const formulaReset = useCallback(() => setFormulaRaw(newDrill()), [setFormulaRaw])
+
+  /**
+   * C 程速刷同公式一样只用自己那一份档：不写单词进度、不进卷王榜与签到。
+   * 题库只读 cdrill.json，判分与连对全部留在本机。
+   */
+  const [cdrillRaw, setCdrillRaw] = useJson<CDrillState | null>(KEYS.cdrill, null)
+
+  useEffect(() => {
+    if (!cdrillRaw) setCdrillRaw(cdrillEnsure(null))
+  }, [cdrillRaw, setCdrillRaw])
+
+  const cdrill = cdrillRaw ? normalizeCdrill(cdrillRaw) ?? cdrillEnsure(null) : cdrillEnsure(null)
+
+  const cdrillAnswer = useCallback(
+    (id: string, ok: boolean) =>
+      setCdrillRaw((s) => {
+        const n = normalizeCdrill(s)
+        return n ? cdrillAnswerOf(n, id, ok) : s
+      }),
+    [setCdrillRaw]
+  )
+
+  const cdrillSkip = useCallback(
+    (id: string) =>
+      setCdrillRaw((s) => {
+        const n = normalizeCdrill(s)
+        return n ? cdrillSkipOf(n, id) : s
+      }),
+    [setCdrillRaw]
+  )
+
+  const cdrillScope = useCallback(
+    (scope: CdrillScope) =>
+      setCdrillRaw((s) => {
+        const n = normalizeCdrill(s)
+        return n ? cdrillSetScope(n, scope) : cdrillNewDrill(scope)
+      }),
+    [setCdrillRaw]
+  )
+
+  const cdrillAgain = useCallback(
+    () =>
+      setCdrillRaw((s) => {
+        const n = normalizeCdrill(s)
+        return n ? cdrillRequeue(n) : cdrillEnsure(null)
+      }),
+    [setCdrillRaw]
+  )
+
+  const cdrillWrong = useCallback(
+    () =>
+      setCdrillRaw((s) => {
+        const n = normalizeCdrill(s)
+        return n ? cdrillRedrawWrong(n) : s
+      }),
+    [setCdrillRaw]
+  )
+
+  const cdrillReviewSet = useCallback(
+    (on: boolean) =>
+      setCdrillRaw((s) => {
+        const n = normalizeCdrill(s)
+        return n ? cdrillSetReview(n, on) : s
+      }),
+    [setCdrillRaw]
+  )
+
+  const cdrillReset = useCallback(
+    () =>
+      setCdrillRaw((s) => {
+        const n = normalizeCdrill(s)
+        return n ? cdrillNewDrill(n.scope) : cdrillEnsure(null)
+      }),
+    [setCdrillRaw]
+  )
+
+  /**
+   * 我的词库：词条只落本机这一个键，改完顺手把这一轮对齐——
+   * 已经选中「我的词库」时新词立刻排到队尾，不然它得等下一次重开才进得来。
+   */
+  const custom = useCustom()
+
+  const customAddWord = useCallback(
+    (en: string, zh: string) => {
+      const r = customAdd(en, zh)
+      if (r.ok) setSprintRaw((s) => (s ? enqueueWord(s, r.id) : s))
+      return r
+    },
+    [setSprintRaw]
+  )
+
+  /** 改拼写可能把单词变成词组，那一格的关卡类型跟着改，其余进度原样留着 */
+  const customEditWord = useCallback(
+    (id: string, en: string, zh: string) => {
+      const r = customEdit(id, en, zh)
+      if (r.ok) setSprintRaw((s) => (s ? restage(s, id) : s))
+      return r
+    },
+    [setSprintRaw]
+  )
+
+  /** 删一个自建词 = 这个词的全部痕迹一起走：队列、判定、沉淀名单、复习档案、AI 例句 */
+  const customRemoveWord = useCallback(
+    (id: string) => {
+      if (!customRemove(id)) return false
+      setSprintRaw((s) => (s ? dropWord(s, id) : s))
+      setDepositRaw((d) => (d ? depositDrop(d, id) : d))
+      setProgress((p) => {
+        if (!p[id]) return p
+        const next = { ...p }
+        delete next[id]
+        return next
+      })
+      setAi((a) => {
+        if (!a[id]) return a
+        const next = { ...a }
+        delete next[id]
+        return next
+      })
+      return true
+    },
+    [setSprintRaw, setDepositRaw, setProgress, setAi]
+  )
+
   /** 备份文件里不许带 apiKey，所以模型通道整段排除在导出之外 */
   const exportAll = useCallback(
     () =>
@@ -288,13 +486,20 @@ export function useAppState() {
   const importAll = useCallback((text: string) => {
     let parsed: Record<string, unknown>
     try {
+      const head = JSON.parse(text) as Record<string, unknown> | null
+      if (head && typeof head === 'object' && head.custom !== undefined) customApply(head.custom)
+    } catch {
+      /* 读不出来的文件由下面 unwrapBackup 报原因 */
+    }
+    try {
       parsed = unwrapBackup(text)
     } catch (e) {
       if (!(e instanceof DriftError)) throw e
       if (!confirm(`${e.message}？`)) throw new Error('已取消，进度没动')
       parsed = unwrapBackup(text, true)
     }
-    for (const [k, key] of Object.entries(KEYS)) if (parsed[k] !== undefined) save(key, parsed[k])
+    // custom 段在上面已经过一遍清洗写进本机，这里原样落盘会把没洗过的字段带进去
+    for (const [k, key] of Object.entries(KEYS)) if (k !== 'custom' && parsed[k] !== undefined) save(key, parsed[k])
     location.reload()
   }, [])
 
@@ -308,6 +513,9 @@ export function useAppState() {
     records, setRecords, addRecord,
     sprint, sprintAnswer, sprintMove, sprintRestart, sprintNewBoard, sprintSetLib, sprintSetReview, sprintMark, sprintPass, sprintUnpass, gameFx,
     deposit, missed, depositCollect, depositAnswer, depositAgain, depositClear,
+    formula, formulaAnswer, formulaSkip, formulaAgain, formulaReviewSet, formulaReset,
+    cdrill, cdrillAnswer, cdrillSkip, cdrillScope, cdrillAgain, cdrillWrong, cdrillReviewSet, cdrillReset,
+    custom, customAddWord, customEditWord, customRemoveWord,
     days, dayToday, dayWeek,
     exportAll, importAll,
     storageOk

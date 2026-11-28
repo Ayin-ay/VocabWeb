@@ -1,4 +1,4 @@
-import { ALL, LIBS, WORD_BY_ID } from './lexicon'
+import { ALL, CUSTOM_UNIT, LIBS, WORD_BY_ID } from './lexicon'
 import { KEYS } from './store'
 
 /**
@@ -24,12 +24,12 @@ function fnv(text: string): string {
 const libKey = (ids: string[]) => fnv(ids.join('\u0001'))
 
 export function lexiconFingerprint(): string {
-  return libKey(ALL.map((w) => w.id))
+  return libKey(ALL.filter((w) => w.unitId !== CUSTOM_UNIT).map((w) => w.id))
 }
 
 /** 逐库指纹：整库指纹变了时，用它分辨到底是哪个词库动过 */
 export function libFingerprints(): Record<string, string> {
-  return Object.fromEntries(LIBS.map((l) => [l.id, libKey(l.ids)]))
+  return Object.fromEntries(LIBS.filter((l) => l.unitId !== CUSTOM_UNIT).map((l) => [l.id, libKey(l.ids)]))
 }
 
 export function wrapBackup(data: Record<string, unknown>): string {
@@ -37,7 +37,7 @@ export function wrapBackup(data: Record<string, unknown>): string {
 }
 
 /** 词库 id 长什么样就照什么样扫：备份里凡是长成 id 形状的字符串都要能落到当前词库上 */
-const ENTRY_ID = /^[A-Za-z0-9]+-(words|phrases|names|extra)-\d+$/
+const ENTRY_ID = /^[A-Za-z0-9]+-(words|phrases|names|extra|own)-\d+$/
 
 function collectIds(node: unknown, out = new Set<string>()): Set<string> {
   if (typeof node === 'string') {

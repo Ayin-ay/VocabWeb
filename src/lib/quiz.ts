@@ -1,3 +1,4 @@
+import { CUSTOM_UNIT } from './lexicon'
 import type { CardState, Word } from './types'
 import { isDue, isWrong } from './srs'
 
@@ -46,10 +47,12 @@ export const sameSpelling = (a: string, b: string): boolean => {
 
 /** 干扰项优先同单元同分节（词性、主题接近），不够再全库补 */
 function distractors(target: Word, all: Word[], field: 'zh' | 'en', need: number): string[] {
+  // 自建词是玩家私人写的，别人那道题的干扰项里不许冒出它：查无此词的选项一出现这题就没法做
+  const pool = target.unitId === CUSTOM_UNIT ? all : all.filter((w) => w.unitId !== CUSTOM_UNIT)
   const layers = [
-    all.filter((w) => w.unitId === target.unitId && w.section === target.section),
-    all.filter((w) => w.book === target.book && w.section === target.section),
-    all.filter((w) => w.section === target.section)
+    pool.filter((w) => w.unitId === target.unitId && w.section === target.section),
+    pool.filter((w) => w.book === target.book && w.section === target.section),
+    pool.filter((w) => w.section === target.section)
   ]
   const picked: string[] = []
   for (const layer of layers) {

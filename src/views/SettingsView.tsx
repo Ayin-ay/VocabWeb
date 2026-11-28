@@ -23,13 +23,19 @@ export function SettingsView({ app }: { app: App }) {
   const [speakErr, setSpeakErr] = useState<string | null>(null)
   const [via, setVia] = useState<SpeakVia | null>(null)
   const [report, setReport] = useState<string[] | null>(null)
+  const [mine, setMine] = useState('')
+  const [mineForm, setMineForm] = useState({ en: '', zh: '' })
+  const [mineErr, setMineErr] = useState('')
   const abortRef = useRef<AbortController | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const backupRef = useRef<HTMLInputElement>(null)
 
   const wrapped = inApp()
   const speakable = canSpeak()
-  const hasProgress = Object.keys(app.progress).length > 0
+  /** progress 那张老表线上的冲刺/沉淀/公式早就不写了，只按它判「还没存过进度」会人人命中 */
+  const hasProgress =
+    Boolean(app.sprint) || Boolean(app.deposit) || Boolean(app.formula) ||
+    Object.keys(app.days).length > 0 || Object.keys(app.progress).length > 0
 
   useEffect(() => {
     if (!inApp()) return
@@ -334,13 +340,109 @@ export function SettingsView({ app }: { app: App }) {
           词库 {ALL.length} 条来自 {units.length ? units.map((u) => wordsOf(u).length).join(' + ') : '全部单元'}；数据只存在
           {wrapped ? '这台设备的 App 里，和浏览器那份各记各的' : '这台机器的浏览器里'}。
         </p>
-        <div className="log" style={{ marginTop: 4 }}>
-          {app.records.items.slice(0, 12).map((r, i) => (
-            <div key={i}>
-              {new Date(r.at).toLocaleString('zh-CN')} · {r.kind} · {r.correct}/{r.total}
-            </div>
-          ))}
-        </div>
+      </section>
+
+      <section className="panel">
+        <h3>我的词库 <small>{app.custom.length} 条 · 只存本机</small></h3>
+        {!app.custom.length && <div className="muted">还没有自建词。冲刺页「词库」面板里点「+ 加词」往里写。</div>}
+        {!!app.custom.length && (
+          <div className="entry-list">
+            {app.custom.map((c) => (
+              <div key={c.id} className="entry">
+                <span className="num mono">{c.num}</span>
+                {mine === c.id ? (
+                  <span className="lib-add">
+                    <input
+                      value={mineForm.en}
+                      placeholder="英文"
+                      autoComplete="off"
+                      autoCapitalize="off"
+                      spellCheck={false}
+                      onChange={(e) => {
+                        setMineForm((f) => ({ ...f, en: e.target.value }))
+                        setMineErr('')
+                      }}
+                    />
+                    <input
+                      value={mineForm.zh}
+                      placeholder="中文"
+                      autoComplete="off"
+                      onChange={(e) => {
+                        setMineForm((f) => ({ ...f, zh: e.target.value }))
+                        setMineErr('')
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          const r = app.customEditWord(c.id, mineForm.en, mineForm.zh)
+                          if (r.ok) {
+                            setMine('')
+                            setMineErr('')
+                          } else setMineErr(r.error)
+                        }
+                      }}
+                    />
+                  </span>
+                ) : (
+                  <span className="row">
+                    <span className="en">{c.en}</span>
+                    <span className="zh">{c.zh}</span>
+                  </span>
+                )}
+                {mine === c.id ? (
+                  <div className="row">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const r = app.customEditWord(c.id, mineForm.en, mineForm.zh)
+                        if (r.ok) {
+                          setMine('')
+                          setMineErr('')
+                        } else setMineErr(r.error)
+                      }}
+                    >
+                      保存
+                    </button>
+                    <button type="button" className="chip" data-on="0" onClick={() => { setMine(''); setMineErr('') }}>
+                      取消
+                    </button>
+                  </div>
+                ) : (
+                  <div className="row">
+                    <button
+                      type="button"
+                      className="chip"
+                      data-on="0"
+                      onClick={() => {
+                        setMine(c.id)
+                        setMineForm({ en: c.en, zh: c.zh })
+                        setMineErr('')
+                      }}
+                    >
+                      编辑
+                    </button>
+                    <button
+                      type="button"
+                      className="chip"
+                      data-on="0"
+                      onClick={() => {
+                        if (!confirm(`删除「${c.en}」？这个词的进度、沉淀、借过一起清掉，今天已经计的数不回退。`)) return
+                        app.customRemoveWord(c.id)
+                        if (mine === c.id) {
+                          setMine('')
+                          setMineErr('')
+                        }
+                      }}
+                    >
+                      删除
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        {mineErr && <span className="tag" data-tone="warn" style={{ marginTop: 8 }}>{mineErr}</span>}
       </section>
 
       <section className="panel">

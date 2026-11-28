@@ -16,7 +16,8 @@ export function WordbookView({ app }: { app: App }) {
   const [q, setQ] = useState('')
   const [shown, setShown] = useState(PAGE)
 
-  const rows = useMemo(() => ALL.map((w) => ({ w, libs: libsOf(w) })), [])
+  // 自建词是原地并进 ALL 的，数组引用不换，所以要跟着名单的变化重算一遍
+  const rows = useMemo(() => ALL.map((w) => ({ w, libs: libsOf(w) })), [app.custom])
   const sharedTotal = useMemo(() => rows.filter((r) => r.libs.length > 1).length, [rows])
 
   const list = useMemo(() => {

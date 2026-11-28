@@ -1,7 +1,7 @@
 {
   "source": "《新视野大学英语》各单元 Reading One / Reading Two 课后词表（拍照提取）+ 大学英语四级大纲词表（CET4）",
-  "builtAt": "2026-11-19",
-  "total": 5304,
+  "builtAt": "2026-11-28",
+  "total": 5424,
   "units": [
     {
       "id": "B1U1",
@@ -6465,6 +6465,1006 @@
               "en": "Bangor University",
               "pos": "",
               "zh": "班戈大学（英国大学，位于威尔士）"
+            }
+          ],
+          "named": null,
+          "hits": {}
+        }
+      ],
+      "pending": false
+    },
+    {
+      "id": "B3U6",
+      "book": 3,
+      "unit": 6,
+      "label": "Unit 6",
+      "short": "U6",
+      "sections": [
+        {
+          "match": {},
+          "key": "words",
+          "label": "单词",
+          "title": "单词(New words)",
+          "entries": [
+            {
+              "id": "B3U6-words-1",
+              "num": 1,
+              "reading": 1,
+              "en": "whole wheat",
+              "pos": "a.",
+              "zh": "用全麦面粉做的"
+            },
+            {
+              "id": "B3U6-words-2",
+              "num": 2,
+              "reading": 1,
+              "en": "ham",
+              "pos": "n.",
+              "zh": "火腿（肉）"
+            },
+            {
+              "id": "B3U6-words-3",
+              "num": 3,
+              "reading": 1,
+              "en": "grill",
+              "pos": "v.",
+              "zh": "烤；烧；焙"
+            },
+            {
+              "id": "B3U6-words-4",
+              "num": 4,
+              "reading": 1,
+              "en": "toast",
+              "pos": "vt./n.",
+              "zh": "烤，烘（面包、奶酪等）；烤面包（片）；吐司"
+            },
+            {
+              "id": "B3U6-words-5",
+              "num": 5,
+              "reading": 1,
+              "en": "historian",
+              "pos": "n.",
+              "zh": "历史学家；史学工作者"
+            },
+            {
+              "id": "B3U6-words-6",
+              "num": 6,
+              "reading": 1,
+              "en": "resourcefulness",
+              "pos": "n.",
+              "zh": "机智；有办法"
+            },
+            {
+              "id": "B3U6-words-7",
+              "num": 7,
+              "reading": 1,
+              "en": "immigration",
+              "pos": "n.",
+              "zh": "移居；移民入境"
+            },
+            {
+              "id": "B3U6-words-8",
+              "num": 8,
+              "reading": 1,
+              "en": "globalization",
+              "pos": "n.",
+              "zh": "全球化"
+            },
+            {
+              "id": "B3U6-words-9",
+              "num": 9,
+              "reading": 1,
+              "en": "tuna",
+              "pos": "n.",
+              "zh": "金枪鱼（肉）"
+            },
+            {
+              "id": "B3U6-words-10",
+              "num": 10,
+              "reading": 1,
+              "en": "originate",
+              "pos": "vi.",
+              "zh": "开始；发源"
+            },
+            {
+              "id": "B3U6-words-11",
+              "num": 11,
+              "reading": 1,
+              "en": "conserve",
+              "pos": "vt.",
+              "zh": "削减；节省；保护；保存"
+            },
+            {
+              "id": "B3U6-words-12",
+              "num": 12,
+              "reading": 1,
+              "en": "excess",
+              "pos": "n.",
+              "zh": "过分；过量"
+            },
+            {
+              "id": "B3U6-words-13",
+              "num": 13,
+              "reading": 1,
+              "en": "leftover",
+              "pos": "n./a.",
+              "zh": "剩饭菜；未用完的；剩余的；未吃完的"
+            },
+            {
+              "id": "B3U6-words-14",
+              "num": 14,
+              "reading": 1,
+              "en": "mayonnaise",
+              "pos": "n.",
+              "zh": "蛋黄酱"
+            },
+            {
+              "id": "B3U6-words-15",
+              "num": 15,
+              "reading": 1,
+              "en": "lettuce",
+              "pos": "n.",
+              "zh": "莴苣；生菜"
+            },
+            {
+              "id": "B3U6-words-16",
+              "num": 16,
+              "reading": 1,
+              "en": "convention",
+              "pos": "n.",
+              "zh": "惯例；常规；习俗；大会；会议；集会"
+            },
+            {
+              "id": "B3U6-words-17",
+              "num": 17,
+              "reading": 1,
+              "en": "turnover",
+              "pos": "n.",
+              "zh": "（货物、人员等的）流动，流通；吞吐；营业额"
+            },
+            {
+              "id": "B3U6-words-18",
+              "num": 18,
+              "reading": 1,
+              "en": "canned",
+              "pos": "a.",
+              "zh": "（食物）罐装的"
+            },
+            {
+              "id": "B3U6-words-19",
+              "num": 19,
+              "reading": 1,
+              "en": "downside",
+              "pos": "n.",
+              "zh": "不利方面"
+            },
+            {
+              "id": "B3U6-words-20",
+              "num": 20,
+              "reading": 1,
+              "en": "popularity",
+              "pos": "n.",
+              "zh": "流行；受欢迎"
+            },
+            {
+              "id": "B3U6-words-21",
+              "num": 21,
+              "reading": 1,
+              "en": "unintended",
+              "pos": "a.",
+              "zh": "无意的；无心的"
+            },
+            {
+              "id": "B3U6-words-22",
+              "num": 22,
+              "reading": 1,
+              "en": "scrap",
+              "pos": "n.",
+              "zh": "残羹剩饭；小片；小块；碎屑"
+            },
+            {
+              "id": "B3U6-words-23",
+              "num": 23,
+              "reading": 1,
+              "en": "conscience",
+              "pos": "n.",
+              "zh": "良心；良知"
+            },
+            {
+              "id": "B3U6-words-24",
+              "num": 24,
+              "reading": 1,
+              "en": "environmentalism",
+              "pos": "n.",
+              "zh": "环境保护主义"
+            },
+            {
+              "id": "B3U6-words-25",
+              "num": 25,
+              "reading": 1,
+              "en": "elite",
+              "pos": "n.",
+              "zh": "（社会）精英；上层人士"
+            },
+            {
+              "id": "B3U6-words-26",
+              "num": 26,
+              "reading": 1,
+              "en": "chafing dish",
+              "pos": "n.",
+              "zh": "（有加热装置的）火锅，暖锅"
+            },
+            {
+              "id": "B3U6-words-27",
+              "num": 27,
+              "reading": 1,
+              "en": "triangle",
+              "pos": "n.",
+              "zh": "三角形；三角形物体"
+            },
+            {
+              "id": "B3U6-words-28",
+              "num": 28,
+              "reading": 1,
+              "en": "toothpick",
+              "pos": "n.",
+              "zh": "牙签"
+            },
+            {
+              "id": "B3U6-words-29",
+              "num": 29,
+              "reading": 1,
+              "en": "combination",
+              "pos": "n.",
+              "zh": "联合；组合；结合体；联合体；混合体"
+            },
+            {
+              "id": "B3U6-words-30",
+              "num": 30,
+              "reading": 1,
+              "en": "elegance",
+              "pos": "n.",
+              "zh": "高雅"
+            },
+            {
+              "id": "B3U6-words-31",
+              "num": 31,
+              "reading": 1,
+              "en": "permanent",
+              "pos": "a.",
+              "zh": "长久的；永久的"
+            },
+            {
+              "id": "B3U6-words-32",
+              "num": 32,
+              "reading": 1,
+              "en": "cuisine",
+              "pos": "n.",
+              "zh": "菜肴；烹饪（法）"
+            },
+            {
+              "id": "B3U6-words-33",
+              "num": 33,
+              "reading": 1,
+              "en": "conservative",
+              "pos": "a.",
+              "zh": "保守的；守旧的"
+            },
+            {
+              "id": "B3U6-words-34",
+              "num": 34,
+              "reading": 1,
+              "en": "conservatism",
+              "pos": "n.",
+              "zh": "保守；守旧主义"
+            },
+            {
+              "id": "B3U6-words-35",
+              "num": 35,
+              "reading": 1,
+              "en": "loyalty",
+              "pos": "n.",
+              "zh": "忠诚；忠贞；忠实"
+            },
+            {
+              "id": "B3U6-words-36",
+              "num": 36,
+              "reading": 1,
+              "en": "dainty",
+              "pos": "a.",
+              "zh": "小巧的；精致的"
+            },
+            {
+              "id": "B3U6-words-37",
+              "num": 37,
+              "reading": 1,
+              "en": "chow mein",
+              "pos": "n.",
+              "zh": "炒面"
+            },
+            {
+              "id": "B3U6-words-38",
+              "num": 38,
+              "reading": 1,
+              "en": "doctorate",
+              "pos": "n.",
+              "zh": "博士学位"
+            },
+            {
+              "id": "B3U6-words-39",
+              "num": 39,
+              "reading": 1,
+              "en": "mystery",
+              "pos": "n.",
+              "zh": "神秘的事；不可思议的事"
+            },
+            {
+              "id": "B3U6-words-40",
+              "num": 40,
+              "reading": 1,
+              "en": "specifically",
+              "pos": "ad.",
+              "zh": "专门地；特定地；具体地"
+            },
+            {
+              "id": "B3U6-words-41",
+              "num": 41,
+              "reading": 1,
+              "en": "bun",
+              "pos": "n.",
+              "zh": "小圆面包；小圆糕点"
+            },
+            {
+              "id": "B3U6-words-42",
+              "num": 42,
+              "reading": 1,
+              "en": "gravy",
+              "pos": "n.",
+              "zh": "（调味用的）肉汁"
+            },
+            {
+              "id": "B3U6-words-43",
+              "num": 43,
+              "reading": 1,
+              "en": "classic",
+              "pos": "a.",
+              "zh": "典型的；一流的；经典的"
+            },
+            {
+              "id": "B3U6-words-44",
+              "num": 44,
+              "reading": 1,
+              "en": "filling",
+              "pos": "a.",
+              "zh": "耐饥的，果腹的"
+            },
+            {
+              "id": "B3U6-words-45",
+              "num": 45,
+              "reading": 1,
+              "en": "munch",
+              "pos": "v.",
+              "zh": "大声嚼，用力嚼（尤其硬或干的食物）"
+            },
+            {
+              "id": "B3U6-words-46",
+              "num": 46,
+              "reading": 1,
+              "en": "canteen",
+              "pos": "n.",
+              "zh": "食堂，餐厅"
+            },
+            {
+              "id": "B3U6-words-47",
+              "num": 47,
+              "reading": 1,
+              "en": "dime",
+              "pos": "n.",
+              "zh": "（美国和加拿大的）十分硬币"
+            },
+            {
+              "id": "B3U6-words-48",
+              "num": 48,
+              "reading": 1,
+              "en": "expat",
+              "pos": "n.",
+              "zh": "居住在国外的人；侨民"
+            },
+            {
+              "id": "B3U6-words-49",
+              "num": 49,
+              "reading": 2,
+              "en": "confession",
+              "pos": "n.",
+              "zh": "承认，坦白"
+            },
+            {
+              "id": "B3U6-words-50",
+              "num": 50,
+              "reading": 2,
+              "en": "devote",
+              "pos": "vt.",
+              "zh": "致力；献身；倾注"
+            },
+            {
+              "id": "B3U6-words-51",
+              "num": 51,
+              "reading": 2,
+              "en": "devoted",
+              "pos": "a.",
+              "zh": "忠实的；热爱…的"
+            },
+            {
+              "id": "B3U6-words-52",
+              "num": 52,
+              "reading": 2,
+              "en": "insatiable",
+              "pos": "a.",
+              "zh": "无法满足的"
+            },
+            {
+              "id": "B3U6-words-53",
+              "num": 53,
+              "reading": 2,
+              "en": "craving",
+              "pos": "n.",
+              "zh": "渴望；热望"
+            },
+            {
+              "id": "B3U6-words-54",
+              "num": 54,
+              "reading": 2,
+              "en": "tropical",
+              "pos": "a.",
+              "zh": "来自热带的；产于热带的；热带的"
+            },
+            {
+              "id": "B3U6-words-55",
+              "num": 55,
+              "reading": 2,
+              "en": "challenging",
+              "pos": "a.",
+              "zh": "富有挑战性的"
+            },
+            {
+              "id": "B3U6-words-56",
+              "num": 56,
+              "reading": 2,
+              "en": "calculus",
+              "pos": "n.",
+              "zh": "微积分"
+            },
+            {
+              "id": "B3U6-words-57",
+              "num": 57,
+              "reading": 2,
+              "en": "adjust",
+              "pos": "v.",
+              "zh": "（使）适应；（使）习惯"
+            },
+            {
+              "id": "B3U6-words-58",
+              "num": 58,
+              "reading": 2,
+              "en": "dorm",
+              "pos": "n.",
+              "zh": "（大学里的）学生宿舍楼；大寝室；宿舍"
+            },
+            {
+              "id": "B3U6-words-59",
+              "num": 59,
+              "reading": 2,
+              "en": "zucchini",
+              "pos": "n.",
+              "zh": "（绿皮）密生西葫芦"
+            },
+            {
+              "id": "B3U6-words-60",
+              "num": 60,
+              "reading": 2,
+              "en": "cucumber",
+              "pos": "n.",
+              "zh": "黄瓜"
+            },
+            {
+              "id": "B3U6-words-61",
+              "num": 61,
+              "reading": 2,
+              "en": "disposal",
+              "pos": "n.",
+              "zh": "处置权；清理；处理"
+            },
+            {
+              "id": "B3U6-words-62",
+              "num": 62,
+              "reading": 2,
+              "en": "peruse",
+              "pos": "vt.",
+              "zh": "仔细研究；仔细考虑；读；（尤指）细读，精读"
+            },
+            {
+              "id": "B3U6-words-63",
+              "num": 63,
+              "reading": 2,
+              "en": "grimly",
+              "pos": "ad.",
+              "zh": "担忧地；不快地；严肃地"
+            },
+            {
+              "id": "B3U6-words-64",
+              "num": 64,
+              "reading": 2,
+              "en": "mealy",
+              "pos": "a.",
+              "zh": "（水果或蔬菜）干巴难吃的"
+            },
+            {
+              "id": "B3U6-words-65",
+              "num": 65,
+              "reading": 2,
+              "en": "pinkish",
+              "pos": "a.",
+              "zh": "浅粉红色的"
+            },
+            {
+              "id": "B3U6-words-66",
+              "num": 66,
+              "reading": 2,
+              "en": "iceberg lettuce",
+              "pos": "n.",
+              "zh": "卷心生菜"
+            },
+            {
+              "id": "B3U6-words-67",
+              "num": 67,
+              "reading": 2,
+              "en": "wrap",
+              "pos": "vt.",
+              "zh": "（用纸或布）包，裹（某物）"
+            },
+            {
+              "id": "B3U6-words-68",
+              "num": 68,
+              "reading": 2,
+              "en": "wrapper",
+              "pos": "n.",
+              "zh": "（商品的）包装纸（塑料）"
+            },
+            {
+              "id": "B3U6-words-69",
+              "num": 69,
+              "reading": 2,
+              "en": "peel",
+              "pos": "n./vt.",
+              "zh": "（水果和蔬菜的）外皮（尤指橙子等不能食用的厚皮）；剥去（削去）（水果或蔬菜）的皮"
+            },
+            {
+              "id": "B3U6-words-70",
+              "num": 70,
+              "reading": 2,
+              "en": "unworldly",
+              "pos": "a.",
+              "zh": "不谙世故的，天真的；对钱财不感兴趣；脱俗的"
+            },
+            {
+              "id": "B3U6-words-71",
+              "num": 71,
+              "reading": 2,
+              "en": "cultured",
+              "pos": "a.",
+              "zh": "有文化的；有教养的；有修养的"
+            },
+            {
+              "id": "B3U6-words-72",
+              "num": 72,
+              "reading": 2,
+              "en": "realization",
+              "pos": "n.",
+              "zh": "认识；意识；领悟"
+            },
+            {
+              "id": "B3U6-words-73",
+              "num": 73,
+              "reading": 2,
+              "en": "grant",
+              "pos": "vt.",
+              "zh": "因习以为常；视…为理所当然（面对其不重视）；给予；准予"
+            },
+            {
+              "id": "B3U6-words-74",
+              "num": 74,
+              "reading": 2,
+              "en": "motivation",
+              "pos": "n.",
+              "zh": "动机；原因；动力；积极性"
+            },
+            {
+              "id": "B3U6-words-75",
+              "num": 75,
+              "reading": 2,
+              "en": "priority",
+              "pos": "n.",
+              "zh": "优先处理的事；当务之急"
+            },
+            {
+              "id": "B3U6-words-76",
+              "num": 76,
+              "reading": 2,
+              "en": "golden",
+              "pos": "a.",
+              "zh": "金色的"
+            },
+            {
+              "id": "B3U6-words-77",
+              "num": 77,
+              "reading": 2,
+              "en": "yolk",
+              "pos": "n.",
+              "zh": "蛋黄"
+            },
+            {
+              "id": "B3U6-words-78",
+              "num": 78,
+              "reading": 2,
+              "en": "crunch",
+              "pos": "n.",
+              "zh": "嘎吱的响声"
+            },
+            {
+              "id": "B3U6-words-79",
+              "num": 79,
+              "reading": 2,
+              "en": "organic",
+              "pos": "a.",
+              "zh": "不使用化肥的；有机的；绿色的"
+            },
+            {
+              "id": "B3U6-words-80",
+              "num": 80,
+              "reading": 2,
+              "en": "free-range",
+              "pos": "a.",
+              "zh": "放养的；散养的"
+            },
+            {
+              "id": "B3U6-words-81",
+              "num": 81,
+              "reading": 2,
+              "en": "participate",
+              "pos": "vi.",
+              "zh": "参加；参与"
+            },
+            {
+              "id": "B3U6-words-82",
+              "num": 82,
+              "reading": 2,
+              "en": "earbud",
+              "pos": "n.",
+              "zh": "耳塞（小型耳机）"
+            },
+            {
+              "id": "B3U6-words-83",
+              "num": 83,
+              "reading": 2,
+              "en": "melt",
+              "pos": "v.",
+              "zh": "（使）熔化，融化"
+            },
+            {
+              "id": "B3U6-words-84",
+              "num": 84,
+              "reading": 2,
+              "en": "sustenance",
+              "pos": "n.",
+              "zh": "营养；食物"
+            },
+            {
+              "id": "B3U6-words-85",
+              "num": 85,
+              "reading": 2,
+              "en": "profound",
+              "pos": "a.",
+              "zh": "巨大的；重大的"
+            },
+            {
+              "id": "B3U6-words-86",
+              "num": 86,
+              "reading": 2,
+              "en": "far-reaching",
+              "pos": "a.",
+              "zh": "影响深远的"
+            },
+            {
+              "id": "B3U6-words-87",
+              "num": 87,
+              "reading": 2,
+              "en": "grave",
+              "pos": "a./n.",
+              "zh": "严重的；重大的；严峻的；墓穴；坟墓"
+            },
+            {
+              "id": "B3U6-words-88",
+              "num": 88,
+              "reading": 2,
+              "en": "prediction",
+              "pos": "n.",
+              "zh": "预言；预测"
+            }
+          ],
+          "named": null,
+          "hits": {}
+        },
+        {
+          "match": {},
+          "key": "phrases",
+          "label": "词语",
+          "title": "词语(Phrases and expressions)",
+          "entries": [
+            {
+              "id": "B3U6-phrases-1",
+              "num": 1,
+              "reading": 1,
+              "en": "reach out to",
+              "pos": "",
+              "zh": "请求…的帮助"
+            },
+            {
+              "id": "B3U6-phrases-2",
+              "num": 2,
+              "reading": 1,
+              "en": "of one's choosing / choice",
+              "pos": "",
+              "zh": "自己选择（或选定）"
+            },
+            {
+              "id": "B3U6-phrases-3",
+              "num": 3,
+              "reading": 1,
+              "en": "fill (sb.) up",
+              "pos": "",
+              "zh": "使吃饱"
+            },
+            {
+              "id": "B3U6-phrases-4",
+              "num": 4,
+              "reading": 1,
+              "en": "from scratch",
+              "pos": "",
+              "zh": "从头做起；从零开始"
+            },
+            {
+              "id": "B3U6-phrases-5",
+              "num": 5,
+              "reading": 1,
+              "en": "come up with",
+              "pos": "",
+              "zh": "想出，提出（主意、答案等）"
+            },
+            {
+              "id": "B3U6-phrases-6",
+              "num": 6,
+              "reading": 1,
+              "en": "to go",
+              "pos": "",
+              "zh": "（食物）带出餐馆吃的，外卖的"
+            },
+            {
+              "id": "B3U6-phrases-7",
+              "num": 7,
+              "reading": 1,
+              "en": "call for sth.",
+              "pos": "",
+              "zh": "需要"
+            },
+            {
+              "id": "B3U6-phrases-8",
+              "num": 8,
+              "reading": 1,
+              "en": "to this day",
+              "pos": "",
+              "zh": "至今"
+            },
+            {
+              "id": "B3U6-phrases-9",
+              "num": 9,
+              "reading": 1,
+              "en": "thanks to",
+              "pos": "",
+              "zh": "由于；因为"
+            },
+            {
+              "id": "B3U6-phrases-10",
+              "num": 10,
+              "reading": 2,
+              "en": "get (sb.) through",
+              "pos": "",
+              "zh": "熬过；助人熬过（困境）"
+            },
+            {
+              "id": "B3U6-phrases-11",
+              "num": 11,
+              "reading": 2,
+              "en": "make fun of",
+              "pos": "",
+              "zh": "嘲笑；取笑"
+            },
+            {
+              "id": "B3U6-phrases-12",
+              "num": 12,
+              "reading": 2,
+              "en": "at one's disposal",
+              "pos": "",
+              "zh": "供某人支配"
+            },
+            {
+              "id": "B3U6-phrases-13",
+              "num": 13,
+              "reading": 2,
+              "en": "pick out",
+              "pos": "",
+              "zh": "分辨出；辨认出"
+            },
+            {
+              "id": "B3U6-phrases-14",
+              "num": 14,
+              "reading": 2,
+              "en": "keep sth. to oneself",
+              "pos": "",
+              "zh": "把…秘而不宣；不将…说出来"
+            },
+            {
+              "id": "B3U6-phrases-15",
+              "num": 15,
+              "reading": 2,
+              "en": "be far removed from sth.",
+              "pos": "",
+              "zh": "与…大相径庭；与…不相干"
+            },
+            {
+              "id": "B3U6-phrases-16",
+              "num": 16,
+              "reading": 2,
+              "en": "rely on",
+              "pos": "",
+              "zh": "依靠"
+            },
+            {
+              "id": "B3U6-phrases-17",
+              "num": 17,
+              "reading": 2,
+              "en": "in season",
+              "pos": "",
+              "zh": "（水果或蔬菜）当令的"
+            },
+            {
+              "id": "B3U6-phrases-18",
+              "num": 18,
+              "reading": 2,
+              "en": "next to",
+              "pos": "",
+              "zh": "仅次于；紧接"
+            },
+            {
+              "id": "B3U6-phrases-19",
+              "num": 19,
+              "reading": 2,
+              "en": "for the most part",
+              "pos": "",
+              "zh": "通常；多半"
+            },
+            {
+              "id": "B3U6-phrases-20",
+              "num": 20,
+              "reading": 2,
+              "en": "down / along the road",
+              "pos": "",
+              "zh": "在将来；今后"
+            }
+          ],
+          "named": null,
+          "hits": {}
+        },
+        {
+          "match": {},
+          "key": "names",
+          "label": "专有名词",
+          "title": "专有名词(Proper names)",
+          "entries": [
+            {
+              "id": "B3U6-names-1",
+              "num": 1,
+              "reading": 1,
+              "en": "Megan Elias",
+              "pos": "",
+              "zh": "梅甘·伊莱亚斯（人名）"
+            },
+            {
+              "id": "B3U6-names-2",
+              "num": 2,
+              "reading": 1,
+              "en": "Boston University",
+              "pos": "",
+              "zh": "波士顿大学（美国大学，位于马萨诸塞州）"
+            },
+            {
+              "id": "B3U6-names-3",
+              "num": 3,
+              "reading": 1,
+              "en": "Paul Freedman",
+              "pos": "",
+              "zh": "保罗·弗里德曼（人名）"
+            },
+            {
+              "id": "B3U6-names-4",
+              "num": 4,
+              "reading": 1,
+              "en": "Yale University",
+              "pos": "",
+              "zh": "耶鲁大学（美国大学，位于康涅狄格州）"
+            },
+            {
+              "id": "B3U6-names-5",
+              "num": 5,
+              "reading": 1,
+              "en": "Waldorf",
+              "pos": "",
+              "zh": "沃尔多夫（人名）"
+            },
+            {
+              "id": "B3U6-names-6",
+              "num": 6,
+              "reading": 1,
+              "en": "Fall River",
+              "pos": "",
+              "zh": "福尔里弗（美国城市，位于马萨诸塞州）"
+            },
+            {
+              "id": "B3U6-names-7",
+              "num": 7,
+              "reading": 1,
+              "en": "Massachusetts",
+              "pos": "",
+              "zh": "马萨诸塞州（位于美国东北部）"
+            },
+            {
+              "id": "B3U6-names-8",
+              "num": 8,
+              "reading": 1,
+              "en": "Imogene Lim",
+              "pos": "",
+              "zh": "伊莫金·林（人名）"
+            },
+            {
+              "id": "B3U6-names-9",
+              "num": 9,
+              "reading": 1,
+              "en": "Vancouver Island University",
+              "pos": "",
+              "zh": "温哥华岛大学（加拿大大学，位于不列颠哥伦比亚省）"
+            },
+            {
+              "id": "B3U6-names-10",
+              "num": 10,
+              "reading": 1,
+              "en": "Brown University",
+              "pos": "",
+              "zh": "布朗大学（美国大学，位于罗得岛州）"
+            },
+            {
+              "id": "B3U6-names-11",
+              "num": 11,
+              "reading": 1,
+              "en": "New England",
+              "pos": "",
+              "zh": "新英格兰（美国东北部地区）"
+            },
+            {
+              "id": "B3U6-names-12",
+              "num": 12,
+              "reading": 2,
+              "en": "Appalachia",
+              "pos": "",
+              "zh": "阿巴拉契亚（美国东部地区）"
             }
           ],
           "named": null,

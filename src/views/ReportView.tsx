@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { POSTER_H, POSTER_W, drawPoster, posterModel } from '../lib/report'
 import { inApp } from '../lib/appshell'
 import { registerBack } from '../lib/backstack'
-import type { App } from '../state'
+import type { ModuleProps } from '../lib/nav'
 
 /** 安卓和 iOS 的浏览器才有系统分享面板；App 的 WebView 不桥接它，别把按钮写成做不到的事 */
 const CAN_NAV_SHARE = typeof navigator !== 'undefined' && Boolean(navigator.share)
 
-export function ReportView({ app, onNick }: { app: App; onNick: () => void }) {
+export function ReportView({ app, go }: ModuleProps) {
   const cv = useRef<HTMLCanvasElement>(null)
   const [tip, setTip] = useState('')
   const [zoom, setZoom] = useState('')
@@ -107,7 +107,7 @@ export function ReportView({ app, onNick }: { app: App; onNick: () => void }) {
         {!app.settings.nick.trim() && (
           <div className="row">
             <span className="muted">图上现在写「一位同学」。</span>
-            <button type="button" className="chip" onClick={onNick}>
+            <button type="button" className="chip" onClick={() => go('settings')}>
               去设置里填昵称
             </button>
           </div>

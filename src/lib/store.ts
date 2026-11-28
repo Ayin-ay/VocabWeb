@@ -10,7 +10,10 @@ export const KEYS = {
   records: `${PREFIX}records.v1`,
   sprint: `${PREFIX}sprint.v1`,
   deposit: `${PREFIX}deposit.v1`,
-  days: `${PREFIX}days.v1`
+  days: `${PREFIX}days.v1`,
+  custom: `${PREFIX}custom.v1`,
+  formula: `${PREFIX}formula.v1`,
+  cdrill: `${PREFIX}cdrill.v1`
 } as const
 
 export function load<T>(key: string, fallback: T): T {

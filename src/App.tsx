@@ -1,75 +1,78 @@
 import { useEffect, useRef, useState } from 'react'
-import { CompositionView } from './views/CompositionView'
-import { DepositView } from './views/DepositView'
-import { ReportView } from './views/ReportView'
-import { SettingsView } from './views/SettingsView'
-import { SprintView } from './views/SprintView'
-import { WordbookView } from './views/WordbookView'
+import { HomeView } from './views/HomeView'
+import { isModuleId, moduleOf } from './lib/modules'
 import { useAppState } from './state'
 import { COUNT } from './lib/lexicon'
-import { CORPUS_TOTAL } from './lib/composition'
+import { accuracy } from './lib/days'
 import { backConsumed } from './lib/backstack'
 import { onBackPress } from './lib/appshell'
+import type { Screen } from './lib/nav'
+
+/** 上次停在哪一屏。纯界面偏好，故不进 KEYS、不进备份文件 */
+const SCREEN_KEY = 'vocab.screen.v1'
+
+function lastScreen(): Screen {
+  try {
+    const raw = localStorage.getItem(SCREEN_KEY)
+    if (raw === 'home') return 'home'
+    if (isModuleId(raw)) return raw
+  } catch {
+    /* 无痕模式、微信内置浏览器下 localStorage 直接抛错 */
+  }
+  return 'home'
+}
 
 export default function App() {
   const app = useAppState()
-  const [tab, setTab] = useState<'sprint' | 'wordbook' | 'deposit' | 'composition' | 'settings' | 'report'>('sprint')
-  const tabRef = useRef(tab)
-  tabRef.current = tab
+  const [screen, setScreen] = useState<Screen>(lastScreen)
+  const screenRef = useRef(screen)
+  screenRef.current = screen
+  const mod = moduleOf(screen)
 
-  /** APK 里按返回：判定卡先关掉，再退回冲刺页，冲刺页上才退出应用 */
+  useEffect(() => {
+    try {
+      localStorage.setItem(SCREEN_KEY, screen)
+    } catch {
+      /* 同上：存不下就算了，不影响任何进度 */
+    }
+  }, [screen])
+
+  /** APK 里按返回：判定卡先关掉，再退回主界面，主界面上才退出应用 */
   useEffect(
     () =>
       onBackPress(() => {
         if (backConsumed()) return true
-        if (tabRef.current === 'sprint') return false
-        setTab('sprint')
+        if (screenRef.current === 'home') return false
+        setScreen('home')
         return true
       }),
     []
   )
 
+  const go = (next: Screen) => setScreen(next)
+  const View = mod?.View
+
   return (
     <>
-      <header className="topbar" data-tab={tab}>
-        <div className="brand">
-          词力2048<small>{COUNT.total} 条 · {COUNT.units} 个词库</small>
-        </div>
-        <nav className="tabs">
-          <button type="button" data-on={tab === 'report' ? '1' : '0'} onClick={() => setTab('report')}>
-            战绩
-          </button>
-          <button type="button" data-on={tab === 'sprint' ? '1' : '0'} onClick={() => setTab('sprint')}>
-            冲刺
-          </button>
-          <button type="button" data-on={tab === 'wordbook' ? '1' : '0'} onClick={() => setTab('wordbook')}>
-            单词本
-          </button>
-          <button type="button" data-on={tab === 'deposit' ? '1' : '0'} onClick={() => setTab('deposit')}>
-            {app.deposit ? `沉淀 ${app.deposit.queue.length}` : '沉淀'}
-          </button>
-          <button type="button" data-on={tab === 'composition' ? '1' : '0'} onClick={() => setTab('composition')}>
-            作文 {CORPUS_TOTAL}
-          </button>
-          <button type="button" data-on={tab === 'settings' ? '1' : '0'} onClick={() => setTab('settings')}>
-            设置
-          </button>
-        </nav>
-      </header>
-      <main data-tab={tab}>
-        {tab === 'report' ? (
-          <ReportView app={app} onNick={() => setTab('settings')} />
-        ) : tab === 'settings' ? (
-          <SettingsView app={app} />
-        ) : tab === 'deposit' ? (
-          <DepositView app={app} />
-        ) : tab === 'composition' ? (
-          <CompositionView />
-        ) : tab === 'wordbook' ? (
-          <WordbookView app={app} />
+      <header className="topbar" data-tab={screen}>
+        {mod ? (
+          <>
+            <button type="button" className="back" onClick={() => setScreen('home')}>
+              ‹ 首页
+            </button>
+            <div className="crumb">{mod.name}</div>
+            <div className="today mono">
+              今日 {app.dayToday.answered} 题 · {accuracy(app.dayToday)}%
+            </div>
+          </>
         ) : (
-          <SprintView app={app} />
+          <div className="brand">
+            词力2048<small>{COUNT.total} 条 · {COUNT.units} 个词库</small>
+          </div>
         )}
+      </header>
+      <main data-tab={screen}>
+        {View ? <View app={app} go={go} /> : <HomeView app={app} go={go} />}
       </main>
     </>
   )

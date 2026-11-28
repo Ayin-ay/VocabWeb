@@ -1,10 +1,11 @@
-import { ALL, COUNT, LIB_BY_ID, LIB_MIGRATION, LIBS, SHARED_COUNT, WORD_BY_ID, libOf, libsOf, wordsOf } from '../src/lib/lexicon'
+import { ALL, COUNT, CUSTOM_UNIT, LIB_BY_ID, LIB_MIGRATION, LIBS, SHARED_COUNT, WORD_BY_ID, allLibIds, libOf, libsOf, wordsOf } from '../src/lib/lexicon'
+import { customAdd, customApply, customEdit, customItems, customRemove, customSnapshot, sectionOf } from '../src/lib/custom'
 import { generate } from '../src/lib/quiz'
 import type { QuizKind } from '../src/lib/quiz'
 import { emptyBoard, hasMoves, isFull, move, newGame, spawn, WARN_LIMIT } from '../src/lib/game2048'
 import type { MoveResult } from '../src/lib/game2048'
 import { COMBO_MERGES, emptyFx, fxMemory, fxMove, fxPenalty } from '../src/lib/gamefx'
-import { FRONT, REVIEW_RATE, addLib, answer, drawReview, front, initSprint, normalize, pass, removeLib, restart, reviewPool, rewardOf, scopeIds, setMark, stats, unpass } from '../src/lib/sprint'
+import { FRONT, REVIEW_RATE, addLib, answer, drawReview, dropWord, enqueueWord, front, initSprint, normalize, pass, removeLib, restage, restart, reviewPool, rewardOf, scopeIds, setMark, stats, unpass } from '../src/lib/sprint'
 import type { ItemState, SprintState } from '../src/lib/sprint'
 import { DriftError, lexiconFingerprint, libFingerprints, unwrapBackup, wrapBackup } from '../src/lib/backup'
 import { DEPOSIT_STREAK, answer as depositAnswer, defaultMark, drop as depositDrop, newDeposit, normalize as normalizeDeposit, requeue, rosterOf, stats as depositStats } from '../src/lib/deposit'
@@ -18,6 +19,9 @@ import { KEYS } from '../src/lib/store'
 import { inApp, isNewer, siteVersion } from '../src/lib/appshell'
 import { backConsumed, registerBack } from '../src/lib/backstack'
 import { INTERVALS, grade, isWrong, newCard, partition, reviewQueue, today, unitStats } from '../src/lib/srs'
+import { FORMULAS, SHOW, buildQuestion, fill, pickParams } from '../src/lib/formulas'
+import { FRONT as F_FRONT, REVIEW_RATE as F_RATE, STREAK, answer as fAnswer, drawReview as fDrawReview, newDrill, normalize as normalizeDrill, requeue as fRequeue, reviewPool as fReviewPool, setReview as fSetReview, skip as fSkip, stats as fStats } from '../src/lib/formuladrill'
+import { agrees, evaluate, parse, pretty } from '../src/lib/expr'
 import type { CardState } from '../src/lib/types'
 
 const fails: string[] = []
@@ -25,9 +29,9 @@ const ok = (cond: boolean, msg: string) => {
   if (!cond) fails.push(msg)
 }
 
-// 教材那九批拍照词表是基准，条数一动就说明解析出过问题；四级这类新词库只要求成库
-const TEXTBOOK = ALL.filter((w) => w.unitId !== 'CET4')
-ok(TEXTBOOK.length === 767, `拍照录入的教材词条 ${TEXTBOOK.length} 条，应为 767`)
+// 教材那十批拍照词表是基准，条数一动就说明解析出过问题；四级这类新词库只要求成库
+const TEXTBOOK = ALL.filter((w) => w.unitId !== 'CET4' && w.unitId !== CUSTOM_UNIT)
+ok(TEXTBOOK.length === 887, `拍照录入的教材词条 ${TEXTBOOK.length} 条，应为 887`)
 // 教材是一套书、没有分册：一个单元有 Reading One / Reading Two 两张词表，各自成一个可选词库
 ok(ALL.every((w) => !/册/.test(w.unitLabel)), '教材标签里不许再出现「册」')
 ok(ALL.every((w) => w.reading === 0 || w.reading === 1 || w.reading === 2), 'reading 只能是一、二或零（整批一库）')
@@ -56,9 +60,9 @@ ok(ALL.every((w) => w.en && w.zh), '有空字段')
   ok(legacy.scope.join() === 'B2U5R1,B2U5R2', `旧存档的 scope 展开成了 ${legacy.scope.join()}`)
   ok(legacy.queue.length === initSprint(['B2U5R1', 'B2U5R2']).queue.length, '展开 scope 不许改动正在跑的队列')
   // 还没归类的批次整批一库，标签要老实写着待归类，不许冒充某个 Reading
-  const pending = LIBS.filter((l) => l.reading === 0 && l.unitId !== 'CET4')
+  const pending = LIBS.filter((l) => l.reading === 0 && l.unitId !== 'CET4' && !l.custom)
   ok(pending.length === 7 && pending.every((l) => /待归类/.test(l.label)), `待归类的教材批次判成了 ${pending.length} 库`)
-  ok(SHARED_COUNT === 236, `共有词形判成 ${SHARED_COUNT} 个，应为 236`)
+  ok(SHARED_COUNT === 262, `共有词形判成 ${SHARED_COUNT} 个，应为 262`)
 }
 
 {
@@ -83,6 +87,24 @@ ok(ALL.every((w) => w.en && w.zh), '有空字段')
   const legacy = normalize({ ...initSprint(['B2U1R1', 'B2U1R2']), scope: ['B2U1'] })
   ok(legacy.scope.join() === 'B2U1R1,B2U1R2', `旧存档的 scope 展开成了 ${legacy.scope.join()}`)
   ok(legacy.queue.length === initSprint(['B2U1R1', 'B2U1R2']).queue.length, '展开 scope 不许改动正在跑的队列')
+}
+
+{
+  // Unit 6（p.166–172）是第三批按书页直接分好 Reading 的照片：两张词表各自成节，用位置标记拆
+  const r1 = LIB_BY_ID.get('B3U6R1')
+  const r2 = LIB_BY_ID.get('B3U6R2')
+  ok(r1 && r2 && r1.ids.length === 68 && r2.ids.length === 52, `Unit 6 没拆成 68 + 52 两张词表（${r1?.ids.length ?? 0} + ${r2?.ids.length ?? 0}）`)
+  ok(!LIB_BY_ID.has('B3U6'), '拆过表的批次不许再留一个整批词库')
+  ok([...r1!.ids, ...r2!.ids].every((id) => id.startsWith('B3U6-')), '新批次拆表只动归属，词条 id 前缀要照批次号写')
+  // 边界落在书页上：p.168 左栏末是 expat，右栏起 confession；p.169 左栏末是 New England
+  ok(libOf('B3U6-words-48') === 'B3U6R1' && libOf('B3U6-words-49') === 'B3U6R2', '单词节的边界要落在 expat / confession 之间')
+  ok(libOf('B3U6-phrases-9') === 'B3U6R1' && libOf('B3U6-phrases-10') === 'B3U6R2', '词语节的边界要落在 thanks to / get (sb.) through 之间')
+  ok(libOf('B3U6-names-11') === 'B3U6R1' && libOf('B3U6-names-12') === 'B3U6R2', '专名节的边界要落在 New England / Appalachia 之间')
+  ok(r1!.label === 'Unit 6 · Reading One' && r2!.label === 'Unit 6 · Reading Two', 'Unit 6 两张词表的全名要按 Reading 写')
+  ok(r1!.short === 'U6·R1' && r2!.short === 'U6·R2', '题卡上的短名要写成 U6·R1 / U6·R2')
+  ok(LIB_MIGRATION.get('B3U6')?.join() === 'B3U6R1,B3U6R2', '旧 scope 里的 B3U6 要能展开成这两张词表')
+  const legacy = normalize({ ...initSprint(['B3U6R1', 'B3U6R2']), scope: ['B3U6'] })
+  ok(legacy.scope.join() === 'B3U6R1,B3U6R2', `旧存档的 scope 展开成了 ${legacy.scope.join()}`)
 }
 
 const KINDS: QuizKind[] = ['en2cn', 'cn2en', 'spelling', 'dictation', 'matching']
@@ -118,7 +140,7 @@ for (const kind of KINDS) {
 const libIds = LIBS.flatMap((l) => l.ids)
 ok(new Set(libIds).size === libIds.length && libIds.length === ALL.length, '词库必须把全库不重不漏地切一遍')
 ok(ALL.every((w) => libOf(w.id) === w.libId && LIB_BY_ID.get(w.libId)?.unitId === w.unitId), `id 反查词库跟归属对不上：${ALL.find((w) => libOf(w.id) !== w.libId)?.id}`)
-ok(LIBS.every((l) => l.ids.length > 0 && l.label), '有词库是空的或缺名字')
+ok(LIBS.every((l) => (l.custom || l.ids.length > 0) && l.label), '有词库是空的或缺名字')
 ok(wordsOf('CET4', 'words').length >= 4000, `四级单词只有 ${wordsOf('CET4', 'words').length} 条`)
 ok(wordsOf('CET4', 'names').length >= 1, '四级专名要单独成节，跟教材一样走选择题')
 // 四级单词和教材单词一样要能用页面内键盘敲出来（字母 / 撇号 / 连字符 / 空格，上限 40 字符）
@@ -984,7 +1006,7 @@ for (const [label, fn] of rejects) {
 }
 
 // 词库换版分两档：有认不出的词条就硬拒，只是版本不同则让玩家确认一次再收
-ok(Object.keys(libFingerprints()).length === LIBS.length, '逐库指纹要一个词库一条')
+ok(Object.keys(libFingerprints()).length === LIBS.filter((l) => !l.custom).length, '逐库指纹要一个词库一条')
 const ghostId = 'B9U9-words-1'
 const ghostBackup = JSON.stringify({ settings, ai: { [ghostId]: { eg: 'x' } }, k: 'stale', libs: libFingerprints() })
 let ghostErr: unknown = null
@@ -1041,7 +1063,10 @@ ok(
       records: 'vocab.records.v1',
       sprint: 'vocab.sprint.v1',
       deposit: 'vocab.deposit.v1',
-      days: 'vocab.days.v1'
+      days: 'vocab.days.v1',
+      custom: 'vocab.custom.v1',
+      formula: 'vocab.formula.v1',
+      cdrill: 'vocab.cdrill.v1'
     }),
   `存储 key 漂了，旧存档会被当成空档：${JSON.stringify(KEYS)}`
 )
@@ -1073,5 +1098,253 @@ const noSent = cardsOf('B2U2', CAT_ORDER.filter((c) => c !== 'sentence'))
 ok(noSent.length === 56 && noSent.every((c) => c.cat !== 'sentence'), '筛掉例句类没生效')
 ok(cardsOf('不存在', CAT_ORDER).length === 0, '库外单元应返回空列表')
 
-console.log(fails.length ? `FAIL ${fails.length}\n${fails.slice(0, 12).join('\n')}` : `PASS 词条 ${ALL.length} · 词库 ${LIBS.length}（共有词形 ${SHARED_COUNT}）· 题型 ${KINDS.length} · 单元 ${new Set(ALL.map((w) => w.unitId)).size} · 冲刺全对 ${guard} 步完成 · 沉淀 ${missedIds.length} 词 ${firstPass.steps} 题 · 语料 ${CORPUS_UNITS.length} 单元 ${CORPUS_TOTAL} 卡 · 备份文件 ${(backup.length / 1024).toFixed(1)} KB`)
+// ---- 我的词库：玩家自己写的词只落本机，但要从头到尾当正常词条跑一遍 ----
+{
+  const before = ALL.length
+  const fpBefore = lexiconFingerprint()
+  const single = customAdd('  quokka ', '短尾矮袋鼠')
+  const sid = single.ok ? single.id : ''
+  ok(single.ok && WORD_BY_ID.get(sid)?.en === 'quokka', `自建词没能并进索引：${single.ok ? sid : single.error}`)
+  ok(libOf(sid) === CUSTOM_UNIT && LIB_BY_ID.get(CUSTOM_UNIT)?.ids.includes(sid), '自建词没挂到「我的词库」上')
+  ok(allLibIds().includes(CUSTOM_UNIT), '新开一轮的词库名单里没有「我的词库」')
+  ok(WORD_BY_ID.get(sid)?.section === 'words', '单个短词该判成单词，走选择题 + 拼写两关')
+  const spaced = customAdd('in a nutshell', '简而言之')
+  const pid = spaced.ok ? spaced.id : ''
+  ok(WORD_BY_ID.get(pid)?.section === 'phrases', '带空格的自建词该只出选择题')
+  ok(sectionOf('well-known') === 'words' && sectionOf('a long English phrase') === 'phrases', '拼写关卡的判据不像会说谎的口径')
+  const parens = customAdd('look (sth.) up', '查找')
+  ok(parens.ok && WORD_BY_ID.get(parens.ok ? parens.id : '')?.section === 'phrases', '带括号的自建词该收进来，并且只出选择题')
+  const dup = ALL.find((w) => w.unitId !== CUSTOM_UNIT && /^[A-Za-z]+$/.test(w.en))!
+  ok(!customAdd(dup.en, '撞车').ok, '词库里已有的词形不该再收一遍')
+  ok(!customAdd('3 blind mice', 'x').ok, '数字开头的英文不该收')
+  ok(!customAdd('', '中文').ok && !customAdd('hello', '').ok, '空着的一边不该收')
+  ok(COUNT.total === ALL.length && COUNT.units === LIBS.length, '顶栏计数没跟着自建词走')
+
+  // 新开一轮：选中「我的词库」就该带上这两个词
+  const pick = initSprint([CUSTOM_UNIT])
+  ok(pick.queue.includes(sid) && pick.queue.includes(pid) && scopeIds(pick).length === customItems().length, '自建词没进新开一轮的队列')
+
+  // 正在跑的这一轮中途加词：排到队尾，当前那题一个字都不动
+  const running = initSprint([CUSTOM_UNIT, 'CET4'])
+  const head = running.queue[0]
+  const later = customAdd('smokewhistle', '自造的词')
+  const lid = later.ok ? later.id : ''
+  const queued = enqueueWord(running, lid)
+  ok(later.ok && queued.queue[queued.queue.length - 1] === lid && queued.queue[0] === head, '新词没排到队尾，还动了正在做的那题')
+  ok(enqueueWord(queued, lid) === queued, '同一个自建词在队列里出现了两次')
+  const passed = pass(queued, sid)
+  ok(!passed.queue.includes(sid) && passed.items[sid]?.passed, '自建词借过没生效')
+
+  // 出题：自建词自己出得来题，别人那道题的干扰项里不许有它
+  const mine = generate([WORD_BY_ID.get(sid)!], { kinds: ['en2cn'], count: 1, all: ALL })
+  ok(mine.length === 1 && (mine[0]?.options ?? []).includes('短尾矮袋鼠'), '自建词出不来选择题')
+  const glosses = new Set([sid, pid, lid].map((id) => WORD_BY_ID.get(id)?.zh))
+  const leak = ALL.filter((w) => w.unitId !== CUSTOM_UNIT && w.zh).slice(0, 200).some(
+    (w) => (generate([w], { kinds: ['en2cn'], count: 1, all: ALL })[0]?.options ?? []).some((o) => glosses.has(o))
+  )
+  ok(!leak, '自建词的释义漏进了别人那道题的干扰项')
+
+  // 改词：id 不动、答过的数不动，单词改词组时那一格从拼写关退回选择题
+  const renamed = customEdit(sid, 'quokka republic', '袋鼠国')
+  ok(renamed.ok && WORD_BY_ID.get(sid)?.section === 'phrases', '改成词组之后分节没跟着变')
+  const spelled: ItemState = { stage: 'spell', mastered: false, streak: 1, right: 4, wrong: 1, mark: null, passed: false, waived: null, masteredDay: null }
+  const kept: SprintState = { ...queued, items: { ...queued.items, [sid]: spelled } }
+  const retuned = restage(kept, sid)
+  ok(retuned.items[sid]?.stage === 'choice', '自建词改成词组之后那一格还卡在拼写关')
+  ok(retuned.items[sid]?.right === 4 && retuned.items[sid]?.wrong === 1, '改词动到了已经答过的数')
+  ok(!customEdit(pid, 'quokka republic', '撞名').ok, '改词时撞了库里已有的词形没挡住')
+
+  // 沉淀：自建词正常进名单、正常摘除
+  const dep = newDeposit([sid, pid])
+  ok(normalizeDeposit(dep)?.roster.length === 2, '自建词进不了沉淀名单')
+  const thinned = depositDrop(dep, sid)
+  ok(thinned !== null && !thinned.roster.includes(sid) && thinned.roster.length === 1, '删词时沉淀名单没摘干净')
+
+  // 删词：冲刺里那一份痕迹一并走，号头不许退回去复用
+  const purged = dropWord(retuned, lid)
+  ok(!purged.items[lid] && !purged.queue.includes(lid), '删词之后冲刺里还留着它的队列位置和记录')
+  ok(customRemove(lid) && !WORD_BY_ID.has(lid) && ALL.length === before + 3, '删掉的自建词没从索引里摘干净')
+  const again = customAdd('quokka', '又写一遍')
+  ok(again.ok && again.id !== sid, '删过的号被复用，新词会顶掉旧词的进度')
+
+  // 备份：没登记过的自建词形状要硬拒，本机登记过之后只是问一句
+  const ghost = JSON.stringify({ settings, ai: { 'ME-own-900': { eg: 'x' } }, k: 'stale', libs: libFingerprints() })
+  let gErr: unknown = null
+  try {
+    unwrapBackup(ghost)
+  } catch (e) {
+    gErr = e
+  }
+  ok(gErr instanceof Error && !(gErr instanceof DriftError), `备份里的库外自建词必须硬拒：${String(gErr)}`)
+  const own = JSON.stringify({ ...customSnapshot(), settings, ai: { [sid]: { eg: 'x' } }, k: 'stale', libs: libFingerprints() })
+  let oErr: unknown = null
+  try {
+    unwrapBackup(own)
+  } catch (e) {
+    oErr = e
+  }
+  ok(oErr instanceof DriftError, `本机自建词的备份不该硬拒：${String(oErr)}`)
+
+  // 换设备：先登记这一段，再校验指纹，否则整份文件会被当成错位拒收
+  const foreign = JSON.stringify({ settings, custom: { seq: 77, items: [{ id: 'ME-own-77', en: 'huzza', zh: '欢呼', num: 77, addedAt: '' }] }, ai: { 'ME-own-77': { eg: 'x' } }, k: 'stale', libs: libFingerprints() })
+  customApply((JSON.parse(foreign) as Record<string, unknown>).custom)
+  let fErr: unknown = null
+  try {
+    unwrapBackup(foreign)
+  } catch (e) {
+    fErr = e
+  }
+  ok(fErr instanceof DriftError, `别的设备写的自建词没被认下，整份备份被硬拒：${String(fErr)}`)
+  ok(WORD_BY_ID.has('ME-own-77') && customItems().length === 1, 'customApply 没把外来自建词并进索引')
+  const afterImport = customAdd('hygge', '惬意')
+  ok(afterImport.ok && Number(afterImport.id.slice('ME-own-'.length)) > 77, '导入之后号头退回去了，会复用别人的词条')
+
+  // 收尾：自建词全清掉之后，静态词库的指纹和条数要回到原样
+  customApply({ items: [] })
+  ok(customItems().length === 0 && ALL.length === before, '收尾没把自建词清干净')
+  ok(lexiconFingerprint() === fpBefore, '自建词进出过一遍，静态词库的指纹变了：旧备份会被误判错位')
+  ok(LIB_BY_ID.get(CUSTOM_UNIT)?.ids.length === 0, '清空之后「我的词库」还挂着旧词条')
+}
+
+// ---------- 公式默写：不定积分背诵表 23 条 ----------
+let fChecks = 0
+ok(FORMULAS.length === 23, `公式默写应有 23 条，实际 ${FORMULAS.length}`)
+ok(new Set(FORMULAS.map((it) => it.id)).size === FORMULAS.length, '公式条目 id 撞号')
+ok(
+  (['A', 'B', 'C'] as const).every((g, i) => FORMULAS.filter((it) => it.group === g).length === [8, 9, 6][i]),
+  '公式分组的条数变了：表 A 8 条、表 B 9 条、表 C 6 条'
+)
+ok(FORMULAS.every((it) => Boolean(SHOW[it.id]?.f && SHOW[it.id]?.F)), '每条公式都得有背诵表对照版')
+
+const fv = (src: string, env: Record<string, number>): number => evaluate(parse(src), env)
+for (const it of FORMULAS) {
+  for (const p of it.opts) {
+    const r = fill(p)
+    const env = (xx: number): Record<string, number> => ({ a: r.a, b: r.b, k: r.k, x: xx })
+    for (const x of it.xs(r)) {
+      const h = 1e-5 * Math.max(1, Math.abs(x))
+      const d = (fv(it.F(r), env(x + h)) - fv(it.F(r), env(x - h))) / (2 * h)
+      const f = fv(it.f(r), env(x))
+      ok(
+        Number.isFinite(d) && Number.isFinite(f) && Math.abs(d - f) <= 5e-5 * Math.max(1, Math.abs(f)),
+        `${it.id} 参数 ${JSON.stringify(p)} x=${x}：答案求得 ${d?.toFixed?.(6)}，题面是 ${f?.toFixed?.(6)}`
+      )
+      const Fv = fv(it.F(r), env(x))
+      for (const alt of it.alt?.(r) ?? []) {
+        const av = fv(alt, env(x))
+        ok(Math.abs(av - Fv) <= 1e-6 * Math.max(1, Math.abs(Fv)), `${it.id} 等价写法 ${alt} 在 x=${x} 和标准答案不吻合`)
+      }
+      fChecks += 1
+    }
+  }
+}
+
+// 解析器：乘号可以省，但优先级不能骗人；读不出来必须报错，不许静默当 0
+ok(fv('2x', { x: 3 }) === 6, '2x 该当成 2*x')
+ok(Math.abs(fv('x ln(x)', { x: 2 }) - 2 * Math.log(2)) < 1e-12, 'x ln(x) 该当成 x*ln(x)')
+ok(fv('1/2*a', { a: 4 }) === 2 && fv('1/(2*a)', { a: 4 }) === 0.125, '1/2*a 与 1/(2*a) 必须按优先级分开')
+ok(fv('-x^2', { x: 3 }) === -9, '−x² 是 −(x²)，不该等于 9')
+ok(Math.abs(fv('|cos(x)|', { x: 2 }) - fv('abs(cos(x))', { x: 2 })) < 1e-12, '两种绝对值写法该同值')
+ok(Math.abs(fv('log(2,8)', {}) - 3) < 1e-12, 'log(底, 真数) 该是 3')
+ok(Math.abs(fv('arctan(1)', {}) - Math.PI / 4) < 1e-12, 'arctan 别名没接上')
+const readable = (src: string): boolean => {
+  try {
+    parse(src)
+    return true
+  } catch {
+    return false
+  }
+}
+ok(!readable('sin x'), 'sin x 少了括号必须报错，不许当成别的')
+ok(!readable('y+1'), '白名单外的字母必须挡住')
+ok(agrees('-ln(abs(cos(x)))', 'ln(abs(sec(x)))', {}, [0.4, 1.1, -0.7]) === 'same', '同值不同写法该核对成一致')
+// 显示层不许骗人：分母是加减就必须带着括号显示
+ok(pretty(parse('1/(2*a)*ln(abs((x-2)/(x+2)))')) === '1 / (2 · a) · ln(|(x − 2) / (x + 2)|)', `除法显示漏括号：${pretty(parse('1/(2*a)*ln(abs((x-2)/(x+2)))'))}`)
+ok(pretty(parse('1/2*a')) === '1 / 2 · a', '1/2*a 该显示成 (1/2)·a，不能显示成 1/(2a)')
+ok(pretty(parse('-x^2')) === '−x²' && pretty(parse('(x+1)^2')) === '(x + 1)²', '负号与平方的上标显示不对')
+ok(pretty(parse('sqrt(a^2-x^2)')) === '√(a² − x²)', '根号里的减法不该再套一层括号')
+ok(pretty(parse('e^(2*x)')) === 'e^(2 · x)', `e 被打成了常数：${pretty(parse('e^(2*x)'))}`)
+// π 是显示写法，打 pi 或 π 都得认，且显示出来的东西要能再读回去
+ok(evaluate(parse('2*pi'), {}) === 2 * Math.PI && evaluate(parse('2π'), {}) === 2 * Math.PI, 'pi 与 π 的值不对')
+ok(pretty(parse('pi*x')) === 'π · x' && evaluate(parse(pretty(parse('pi*x'))), { x: 2 }) === 2 * Math.PI, `π 的显示或回读坏了：${pretty(parse('pi*x'))}`)
+// 题面与答案绝不能出现 e 的小数形式，否则 40 组代入里有一组显示成乱码就算坏了
+const uglyFace = FORMULAS.flatMap((it) => it.opts.flatMap((p) => { const q = buildQuestion(it.id, p); return [pretty(parse(q.f)), pretty(parse(q.F))].filter((s) => /2\.718/.test(s)) }))
+ok(uglyFace.length === 0, `显示层漏出常数小数：${uglyFace.slice(0, 2).join(' | ')}`)
+ok(agrees('tan(x)+x', 'tan(x)-x', {}, [0.3, 0.9, -0.5]) === 'diff', '差个符号还核不出来一致性')
+ok(agrees('sqrt(x-5)', 'sqrt(x-9)', {}, [0, 1, 2]) === 'unknown', '取值点全在定义域外应判为没法核对')
+ok(agrees('???', 'x', {}, [1, 2, 3]) === 'unknown', '读不懂的输入不该崩，只说没法核对')
+ok(buildQuestion('tan', {}).alt.length === 1 && buildQuestion('sqrt-x2ma2', { a: 3 }).F.includes('-9/2'), '摊平题目时的等价写法与代入系数不对')
+
+/** 三条题号手搓一份档，队列规则才测得准 */
+const fDrill = (ids: string[]) =>
+  normalizeDrill({
+    roster: ids,
+    queue: ids.map((id) => ({ id, p: {} })),
+    items: Object.fromEntries(ids.map((id) => [id, { right: 0, wrong: 0, streak: 0, skips: 0, masteredDay: null }])),
+    round: 1,
+    reviewOn: true,
+    startedAt: new Date().toISOString(),
+    finishedAt: null
+  })!
+
+const fd0 = newDrill()
+ok(fd0.roster.length === 23 && fd0.queue.length === 23, `开新一轮该把 23 条全铺进队列，实际 ${fd0.queue.length}`)
+ok(
+  fd0.queue.every((slot) => {
+    const it = FORMULAS.find((x) => x.id === slot.id)!
+    const keys = Object.keys(slot.p)
+    return (it.opts.length === 1 ? keys.length === 0 : keys.length > 0) && keys.every((k) => ['a', 'b', 'k'].includes(k))
+  }),
+  '出题的参数代错了：无参数的条不许带字母，带参数的必须代上'
+)
+ok(fd0.queue.every((slot) => FORMULAS.find((x) => x.id === slot.id)!.opts.some((o) => JSON.stringify(o) === JSON.stringify(slot.p))), '抽到了 opts 里没有的参数组合')
+
+let fSolo = fDrill(['tan'])
+fSolo = fAnswer(fSolo, 'tan', true, 0)
+ok(fSolo.items.tan!.streak === 1 && fSolo.queue.length === 1, '第一次记住：连对到 1，题还该在队里')
+fSolo = fAnswer(fSolo, 'tan', true, 0)
+ok(fSolo.items.tan!.streak >= STREAK && !fSolo.queue.length && fSolo.finishedAt !== null, `连对 ${STREAK} 次不出队，或本轮没收尾`)
+ok(fSolo.items.tan!.masteredDay === dayKey(), '出队那天没记上掌握日')
+
+let fMiss = fDrill(['tan', 'cot', 'sec', 'csc', 'ln'])
+fMiss = fAnswer(fMiss, 'tan', false, 0)
+ok(fMiss.queue[3]?.id === 'tan' && fMiss.items.tan!.streak === 0 && fMiss.items.tan!.masteredDay === null, `答错没插回前 ${F_FRONT} 个之内，或没打回原形`)
+
+let fSkipState = fDrill(['cot'])
+fSkipState = fSkip(fSkipState, 'cot')
+ok(
+  fSkipState.queue.some((s) => s.id === 'cot') && fSkipState.items.cot!.skips === 1 && fSkipState.items.cot!.streak === 0,
+  '跳过该留在队里、只加跳过计数，别动连对'
+)
+fSkipState = fAnswer(fSkipState, 'cot', true, 0)
+ok(fSkipState.items.cot!.streak === 1, '跳过的题回来照样能挣连对，跳过不算惩罚')
+
+/** 回炉池只认「已经出队、又不是今天背到的」，tan 得真的不在队列里 */
+const fOld = {
+  ...fDrill(['tan', 'cot']),
+  queue: [{ id: 'cot', p: {} }],
+  items: {
+    tan: { right: 3, wrong: 0, streak: STREAK, skips: 0, masteredDay: '2000-01-01' },
+    cot: { right: 0, wrong: 0, streak: 0, skips: 0, masteredDay: null }
+  }
+}
+ok(fReviewPool(fOld).includes('tan'), '早已背到的题进不了回炉池')
+const fDrew = fDrawReview(fOld, 1, () => 0)
+ok(fDrew.queue[0]?.id === 'tan', '按 100% 概率抽旧题，却没抽到')
+ok(fDrawReview(fOld, 0, () => 0).queue.length === fOld.queue.length, '不抽旧题时队列长度不该变')
+const fToday = { ...fOld, items: { ...fOld.items, tan: { ...fOld.items.tan!, masteredDay: dayKey() } } }
+ok(!fReviewPool(fToday).includes('tan'), '今天刚背到的不该当天回炉')
+const fNoReview = fSetReview(fOld, false)
+ok(fAnswer(fNoReview, fNoReview.queue[0]!.id, true, 1, () => 0).queue[0]?.id !== 'tan', '关了回炉抽查还抽旧题')
+
+const fAgain = fRequeue(fDrill(['tan', 'cot']))
+ok(fAgain.round === 2 && fAgain.queue.length === 2 && fAgain.items.tan!.streak === 0, '再来一轮没重洗或没清零连对')
+ok(normalizeDrill({ ...fDrill(['tan']), roster: ['tan', '不存在的条'] })!.roster.length === 1, '存档里的未知公式条号没被丢掉')
+const fHalf = normalizeDrill(fDrill(['tan', 'cot', 'sec']))!
+ok(JSON.stringify(normalizeDrill(fHalf)?.queue) === JSON.stringify(fHalf.queue), 'normalize 重排了队列，正在默写的那题会跳走')
+ok(fStats(fSolo).mastered === 1 && fStats(fSolo).total === 1, '台账里的背到位数不对')
+ok(pickParams('ln', () => 0.5).a === undefined, '没有参数的条不该被塞进参数')
+
+// ---------- 汇总 ----------
+console.log(fails.length ? `FAIL ${fails.length}\n${fails.slice(0, 12).join('\n')}` : `PASS 词条 ${ALL.length} · 词库 ${LIBS.length}（共有词形 ${SHARED_COUNT}）· 题型 ${KINDS.length} · 单元 ${new Set(ALL.map((w) => w.unitId)).size} · 冲刺全对 ${guard} 步完成 · 沉淀 ${missedIds.length} 词 ${firstPass.steps} 题 · 语料 ${CORPUS_UNITS.length} 单元 ${CORPUS_TOTAL} 卡 · 公式默写 ${FORMULAS.length} 条 ${fChecks} 点求导核对 · 备份文件 ${(backup.length / 1024).toFixed(1)} KB`)
 process.exitCode = fails.length ? 1 : 0

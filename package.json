@@ -5,12 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/build-lexicon.mjs && node scripts/build-corpus.mjs && tsc --noEmit && vite build",
+    "build": "node scripts/build-cdrill.mjs && node scripts/build-lexicon.mjs && node scripts/build-corpus.mjs && tsc --noEmit && vite build",
+    "cdrill": "node scripts/build-cdrill.mjs",
     "lexicon": "node scripts/build-lexicon.mjs",
     "corpus": "node scripts/build-corpus.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "smoke": "esbuild scripts/smoke.ts --bundle --platform=node --format=esm --outfile=.tmp/smoke.mjs --log-level=warning && node .tmp/smoke.mjs",
+    "smoke": "node scripts/build-cdrill.mjs && esbuild scripts/smoke.ts --bundle --platform=node --format=esm --outfile=.tmp/smoke.mjs --log-level=warning && node .tmp/smoke.mjs",
     "stage": "node scripts/stage-site.mjs"
   },
   "dependencies": {

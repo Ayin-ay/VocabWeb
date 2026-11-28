@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Game2048 } from '../components/Game2048'
 import { Keyboard } from '../components/Keyboard'
-import { ALL, LIBS, POS_LABELS } from '../lib/lexicon'
+import { ALL, LIBS, POS_LABELS, allLibIds } from '../lib/lexicon'
 import { generate, sameSpelling } from '../lib/quiz'
 import type { Question } from '../lib/quiz'
-import { ALL_LIBS, REVIEW_RATE, front, isDone, reviewPool, stats } from '../lib/sprint'
+import { REVIEW_RATE, front, isDone, reviewPool, stats } from '../lib/sprint'
 import { nowKey } from '../lib/days'
 import { defaultMark } from '../lib/deposit'
 import { speechDone, speak } from '../lib/tts'
@@ -36,6 +36,9 @@ export function SprintView({ app }: { app: App }) {
   // 上一词的判定结果只活在内存里：回看用，不进存档
   const [last, setLast] = useState<Verdict | null>(null)
   const [rollback, setRollback] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [draft, setDraft] = useState({ en: '', zh: '' })
+  const [addErr, setAddErr] = useState('')
   const [spoken, setSpoken] = useState<Promise<void>>(Promise.resolve())
   const verdictRef = useRef<Verdict | null>(null)
   verdictRef.current = verdict
@@ -137,6 +140,7 @@ export function SprintView({ app }: { app: App }) {
       mastered: 0,
       inQueue: 0,
       on: sprint.reviewOn,
+      custom: false,
       hint: reviewedToday ? '今日已回顾' : `概率 ${Math.round(REVIEW_RATE * 100)}%`
     },
     ...LIBS.map((l) => {
@@ -146,7 +150,7 @@ export function SprintView({ app }: { app: App }) {
         if (isDone(sprint.items[id])) mastered += 1
         if (queued.has(id)) inQueue += 1
       }
-      return { id: l.id, label: l.label, total: l.ids.length, mastered, inQueue, on: sprint.scope.includes(l.id), hint: '' }
+      return { id: l.id, label: l.label, total: l.ids.length, mastered, inQueue, on: sprint.scope.includes(l.id), custom: Boolean(l.custom), hint: '' }
     })
   ]
 
@@ -195,7 +199,7 @@ export function SprintView({ app }: { app: App }) {
           <div className="row-between">
             <span className="muted">选中即加入本轮：新加的词排到队尾，取消只是撤掉还没轮到它的</span>
             <div className="row">
-              <button type="button" className="chip" onClick={() => ALL_LIBS.forEach((id) => app.sprintSetLib(id, true))}>
+              <button type="button" className="chip" onClick={() => allLibIds().forEach((id) => app.sprintSetLib(id, true))}>
                 全选
               </button>
               <button type="button" className="chip" onClick={() => [...sprint.scope].forEach((id) => app.sprintSetLib(id, false))}>
@@ -214,11 +218,13 @@ export function SprintView({ app }: { app: App }) {
               >
                 <span className="lib-name">
                   {l.label}
-                  {l.id !== 'REVIEW' && <small className="mono">{l.id}</small>}
+                  {!l.custom && l.id !== 'REVIEW' && <small className="mono">{l.id}</small>}
                 </span>
                 <span className="muted mono">{l.total} 词</span>
                 {l.id === 'REVIEW' ? (
                   <span className="muted">{l.hint}</span>
+                ) : l.custom && !l.total ? (
+                  <span className="muted">还没写词</span>
                 ) : (
                   <span className="tag" data-tone={l.mastered === l.total ? 'ok' : undefined}>
                     掌握 {l.mastered}
@@ -227,6 +233,68 @@ export function SprintView({ app }: { app: App }) {
                 {l.on && l.id !== 'REVIEW' ? <span className="muted">在队 {l.inQueue}</span> : null}
               </button>
             ))}
+          </div>
+          <div className="lib-add">
+            {adding ? (
+              <>
+                <input
+                  className="wb-q"
+                  value={draft.en}
+                  placeholder="英文"
+                  autoComplete="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  onChange={(e) => {
+                    setDraft((d) => ({ ...d, en: e.target.value }))
+                    setAddErr('')
+                  }}
+                />
+                <input
+                  className="wb-q"
+                  value={draft.zh}
+                  placeholder="中文"
+                  autoComplete="off"
+                  onChange={(e) => {
+                    setDraft((d) => ({ ...d, zh: e.target.value }))
+                    setAddErr('')
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter') return
+                    e.preventDefault()
+                    const r = app.customAddWord(draft.en, draft.zh)
+                    if (r.ok) setDraft({ en: '', zh: '' })
+                    else setAddErr(r.error)
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const r = app.customAddWord(draft.en, draft.zh)
+                    if (r.ok) setDraft({ en: '', zh: '' })
+                    else setAddErr(r.error)
+                  }}
+                >
+                  保存
+                </button>
+                <button
+                  type="button"
+                  className="chip"
+                  data-on="0"
+                  onClick={() => {
+                    setAdding(false)
+                    setDraft({ en: '', zh: '' })
+                    setAddErr('')
+                  }}
+                >
+                  收起
+                </button>
+                {addErr ? <span className="tag" data-tone="warn">{addErr}</span> : null}
+              </>
+            ) : (
+              <button type="button" className="chip" onClick={() => setAdding(true)}>
+                + 加词
+              </button>
+            )}
           </div>
         </section>
       )}
