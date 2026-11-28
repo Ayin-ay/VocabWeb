@@ -12,7 +12,7 @@ import {
   stats,
   wrongList,
 } from '../lib/cdrill'
-import type { Block, CDrillState } from '../lib/cdrill'
+import type { Block, CDrillState, Scope } from '../lib/cdrill'
 import type { App } from '../state'
 
 /** 题干与判据里的 `代码` 反引号渲染成等宽，其余原样 */
@@ -40,6 +40,8 @@ export function CdrillView({ app }: { app: App }) {
   const s: CDrillState = app.cdrill
   const [shown, setShown] = useState<{ id: string; ok: boolean } | null>(null)
   const [table, setTable] = useState(false)
+  /** 题库范围默认收起：这屏要留大片空给题目本身，也留给之后的玩法 */
+  const [open, setOpen] = useState(false)
   const scopeKey = `${s.scope.src}:${s.scope.cl}:${s.scope.size}`
   const lastScope = useRef(scopeKey)
   if (lastScope.current !== scopeKey) {
@@ -49,6 +51,11 @@ export function CdrillView({ app }: { app: App }) {
 
   const st = useMemo(() => stats(s), [s])
   const groups = useMemo(() => clustersOf(s.scope.src), [s.scope.src])
+  const scopeCl = groups.find((c) => c.cl === s.scope.cl)?.cn ?? ''
+  const pick = (next: Scope) => {
+    app.cdrillScope(next)
+    setOpen(false)
+  }
 
   useEffect(() => {
     if (shown && !itemOf(shown.id)) setShown(null)
@@ -93,32 +100,46 @@ export function CdrillView({ app }: { app: App }) {
       </section>
 
       <section className="panel cd-scope">
-        <div className="row cd-chips">
-          {SOURCES.map((v) => (
-            <button key={v.id} type="button" className="chip" data-on={s.scope.src === v.id ? '1' : '0'}
-              onClick={() => app.cdrillScope({ ...s.scope, src: v.id, cl: '' })}>
-              {v.name} {v.count}
-            </button>
-          ))}
-          {SIZES.map((n) => (
-            <button key={n} type="button" className="chip" data-on={s.scope.size === n ? '1' : '0'}
-              onClick={() => app.cdrillScope({ ...s.scope, size: n })}>
-              {n ? `每轮 ${n} 题` : '整卷'}
-            </button>
-          ))}
-          <button type="button" className="chip" data-on={s.scope.cl === '' ? '1' : '0'}
-            onClick={() => app.cdrillScope({ ...s.scope, cl: '' })}>
-            全部考点
+        <div className="row-between">
+          <div className="cd-now">
+            {SOURCES.find((v) => v.id === s.scope.src)?.name}
+            {scopeCl ? <span> · {scopeCl}</span> : null}
+            <span className="muted"> · {s.scope.size ? `每轮 ${s.scope.size} 题` : '整卷'}</span>
+          </div>
+          <button type="button" className="link-btn" onClick={() => setOpen((v) => !v)}>
+            {open ? '收起' : '换范围'}
           </button>
         </div>
-        <div className="row cd-chips">
-          {groups.map((c) => (
-            <button key={c.cl} type="button" className="chip" data-on={s.scope.cl === c.cl ? '1' : '0'}
-              onClick={() => app.cdrillScope({ ...s.scope, cl: c.cl })}>
-              {c.cl} {c.cn}
-            </button>
-          ))}
-        </div>
+        {open ? (
+          <>
+            <div className="row cd-chips">
+              {SOURCES.map((v) => (
+                <button key={v.id} type="button" className="chip" data-on={s.scope.src === v.id ? '1' : '0'}
+                  onClick={() => pick({ ...s.scope, src: v.id, cl: '' })}>
+                  {v.name} {v.count}
+                </button>
+              ))}
+              {SIZES.map((n) => (
+                <button key={n} type="button" className="chip" data-on={s.scope.size === n ? '1' : '0'}
+                  onClick={() => pick({ ...s.scope, size: n })}>
+                  {n ? `每轮 ${n} 题` : '整卷'}
+                </button>
+              ))}
+              <button type="button" className="chip" data-on={s.scope.cl === '' ? '1' : '0'}
+                onClick={() => pick({ ...s.scope, cl: '' })}>
+                全部考点
+              </button>
+            </div>
+            <div className="row cd-chips">
+              {groups.map((c) => (
+                <button key={c.cl} type="button" className="chip" data-on={s.scope.cl === c.cl ? '1' : '0'}
+                  onClick={() => pick({ ...s.scope, cl: c.cl })}>
+                  {c.cl} {c.cn}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : null}
       </section>
 
       {cur ? (
@@ -128,9 +149,10 @@ export function CdrillView({ app }: { app: App }) {
             <span className="muted">{cur.cn}</span>
           </div>
           <Blocks blocks={cur.blocks} />
+          <div className="cd-slot" />
 
           {shown ? (
-            <>
+            <div className="cd-reveal">
               <div className="cd-answer">
                 答案 <span className="cd-tf" data-a={cur.a}>{cur.a === 'T' ? '对 T' : '错 F'}</span>
                 {cur.g ? <span className="tag">错因 {cur.g}</span> : null}
@@ -144,7 +166,7 @@ export function CdrillView({ app }: { app: App }) {
                   {shown.ok ? '判对' : '判错'} · 这条连对 {s.items[cur.id]?.streak ?? 0}/{STREAK}
                 </span>
               </div>
-            </>
+            </div>
           ) : (
             <div className="row cd-judge">
               <button type="button" className="tf" data-t="T" onClick={() => judge(true)}>对 · T</button>

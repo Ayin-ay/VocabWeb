@@ -791,11 +791,21 @@ main { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
 
 
 /* ── C 程速刷 ─────────────────────────────────────────── */
-.cdrill { display: grid; gap: 12px; }
+.cdrill { display: grid; gap: 16px; }
 .cd-head .kpi { font-size: 20px; }
-.cd-chips { flex-wrap: wrap; gap: 6px; }
+.cd-chips { flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+.cd-now { font-size: 14px; font-weight: 600; }
+.cd-q {
+  display: flex;
+  flex-direction: column;
+  min-height: max(340px, calc(100dvh - 250px));
+}
+/* 题干与判定按钮之间这块空档是给之后小游戏留的位置 */
+.cd-slot { flex: 1 1 auto; min-height: 110px; }
+.cd-reveal { margin-top: auto; }
+.cd-judge { margin-top: auto; }
 .cd-meta { align-items: baseline; margin-bottom: 6px; }
-.cd-stem { display: grid; gap: 8px; }
+.cd-stem { display: grid; gap: 10px; }
 .cd-p { margin: 0; }
 .cd-pre {
   margin: 0;
@@ -816,9 +826,9 @@ main { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
   border-radius: 4px;
   padding: 0 4px;
 }
-.cd-judge { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.cd-judge { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .cd-judge .chip { grid-column: 1 / -1; justify-self: center; }
-.cd-judge button.tf { padding: 14px 0; font-size: 17px; font-weight: 600; letter-spacing: 1px; }
+.cd-judge button.tf { padding: 16px 0; font-size: 17px; font-weight: 600; letter-spacing: 1px; }
 .cd-judge button.tf[data-t='T']:hover:not(:disabled) { border-color: var(--ok); color: var(--ok); }
 .cd-judge button.tf[data-t='F']:hover:not(:disabled) { border-color: var(--warn); color: var(--warn); }
 .cd-answer { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-weight: 600; }
@@ -833,7 +843,9 @@ main { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
 }
 .cd-split { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 2px 12px; margin: 8px 0; }
 @media (max-width: 680px) {
-  .cdrill { gap: 10px; }
+  .cdrill { gap: 12px; }
+  .cd-q { min-height: max(320px, calc(100dvh - 230px)); }
+  .cd-slot { min-height: 84px; }
   .cd-head .kpi { font-size: 16px; }
   .cd-head .kpi small { font-size: 12px; margin-left: 3px; }
   .cd-head .row-between, .cd-head .row { gap: 6px 8px; }
