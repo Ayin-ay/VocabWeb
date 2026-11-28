@@ -89,13 +89,13 @@ function withLog(g: GardenState, lines: string[]): GardenState {
   return { ...g, log: [...lines, ...g.log].slice(0, 5) }
 }
 
-/** 开局最简：场上一只 1 血僵尸，花盆里一颗 1 点种子，土中一株 1 点花 */
+/** 开局最简：场上一只 1 血僵尸、一株花都没有，花要玩家自己从花盆种下去 */
 export function newGarden(): GardenState {
   const spots: Cell[] = []
   for (let r = 0; r < 2; r += 1) for (let c = 0; c < COLS; c += 1) if (!(r === 0 && c === 2)) spots.push({ r, c })
   const spot = pickOne(spots) ?? { r: 0, c: 0 }
   return {
-    plants: [{ r: ROWS - 1, c: 2, v: 1 }],
+    plants: [],
     zombies: [{ id: 1, r: spot.r, c: spot.c, hp: 1, atk: 1 }],
     seeds: [],
     pot: POT_START,
@@ -103,7 +103,7 @@ export function newGarden(): GardenState {
     turn: 1,
     status: 'ready',
     sel: null,
-    log: [],
+    log: ['先答对一题，点花盆再点一格把种子种下去'],
     nextId: 2
   }
 }

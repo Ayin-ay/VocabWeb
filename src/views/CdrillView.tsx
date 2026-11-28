@@ -78,7 +78,7 @@ export function CdrillView({ app, panels = false }: { app: App; panels?: boolean
   const masteredPercent = TOTAL ? Math.round((st.masteredAll / TOTAL) * 100) : 0
 
   return (
-    <div className="cdrill">
+    <div className="cdrill" data-panels={panels ? '1' : '0'}>
       {panels ? (
         <section className="panel cd-head">
           <div className="row-between">

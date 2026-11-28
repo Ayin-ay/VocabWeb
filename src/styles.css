@@ -901,3 +901,14 @@ main { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
   .gc { min-height: 26px; border-radius: 6px; }
   .gz, .gp { font-size: 13px; }
 }
+
+/* 手机上收起其余面板＝题目卡独占一屏：棋盘钉在最下面，判定展开答案时只有题干那段自己伸缩，
+   整页不滚动、棋盘也不跟着上下跳 */
+@media (max-width: 680px) {
+  main[data-tab='cdrill'] { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+  .cdrill[data-panels='0'] { flex: 1; min-height: 0; gap: 10px; grid-template-rows: minmax(0, 1fr); }
+  .cdrill[data-panels='0'] .cd-q { min-height: 0; }
+  .cdrill[data-panels='0'] .cd-stem { flex: 1 1 auto; min-height: 56px; overflow-y: auto; }
+  .cdrill[data-panels='0'] .cd-foot { min-height: 0; flex: 0 0 auto; }
+  .cdrill[data-panels='0'] .gc { aspect-ratio: 4 / 3; }
+}
