@@ -138,7 +138,7 @@ export function answer(g: GardenState, ok: boolean): GardenState {
 
 /**
  * 点两格就是一个行动：空格＝移动、同点数＝合并（翻倍）、不同点数＝交换、
- * 先点花盆再点格＝把盆里的种下去。只花行动次数，不推进回合。
+ * 先点花盆再点格＝把盆里的种下去；反过来先点花再点花盆＝只换点数，花不离开棋盘。只花行动次数，不推进回合。
  */
 export function tap(g: GardenState, r: number, c: number): GardenState {
   if (g.status !== 'ready') return g
@@ -161,6 +161,14 @@ export function tap(g: GardenState, r: number, c: number): GardenState {
   const from = plantAt(g, g.sel.r, g.sel.c)
   if (!from) return { ...g, sel: null }
   if (g.sel.r === r && g.sel.c === c) return { ...g, sel: null }
+  /** 选中场上的花又点花盆＝只跟盆里那颗换点数，花不许离开棋盘 */
+  if (r < 0) {
+    if (g.pot === null) return withLog({ ...g, sel: null }, ['盆是空的，场上的花不收进盆'])
+    if (g.energy <= 0) return withLog({ ...g, sel: null }, ['没有行动次数，先答对一题'])
+    const potValue = g.pot
+    const plants = g.plants.map((p) => (p === from ? { ...p, v: potValue } : p))
+    return withLog({ ...g, plants, pot: from.v, sel: null, energy: g.energy - 1 }, [`那株的 ${from.v} 和盆里的 ${potValue} 换了位，花还在原地`])
+  }
   if (zombieAt(g, r, c) || seedAt(g, r, c)) return { ...g, sel: null }
   if (g.energy <= 0) return withLog({ ...g, sel: null }, ['没有行动次数，先答对一题'])
   const to = plantAt(g, r, c)
@@ -255,20 +263,23 @@ function zombiePhase(g: GardenState): GardenState {
   return withLog({ ...g, plants, zombies, hp, status: hp <= 0 ? 'lost' : g.status }, lines)
 }
 
-/** 种子跟僵尸一样从顶上落，每回合往下飘一格，压到屏障线就停住等花开火打掉 */
+/** 种子跟僵尸一样从顶上落，每回合往下飘一格；压到屏障线就停住等花开火，撞进僵尸那格就被踩掉 */
 function seedPhase(g: GardenState): GardenState {
   const seeds = g.seeds.map((s) => ({ ...s }))
+  const lines: string[] = []
   for (const s of [...seeds].sort((a, b) => b.r - a.r)) {
     if (s.r >= LINE) continue
     const step = s.r + 1
-    if (plantsOrZombiesAt(g, step, s.c) || seeds.some((o) => o !== s && o.r === step && o.c === s.c)) continue
+    /** 僵尸这回合没挪窝才会挡在这儿：种子落下去被踩掉，不许停在它头顶 */
+    if (zombieAt(g, step, s.c)) {
+      seeds.splice(seeds.indexOf(s), 1)
+      lines.push(`第 ${s.c + 1} 列那颗种子落到僵尸身上，被踩掉了`)
+      continue
+    }
+    if (plantAt(g, step, s.c) || seeds.some((o) => o !== s && o.r === step && o.c === s.c)) continue
     s.r = step
   }
-  return { ...g, seeds }
-}
-
-function plantsOrZombiesAt(g: GardenState, r: number, c: number): boolean {
-  return Boolean(plantAt(g, r, c) || zombieAt(g, r, c))
+  return withLog({ ...g, seeds }, lines)
 }
 
 /** 越往后才越放开出得了大点数的种子、大血量的僵尸 */
