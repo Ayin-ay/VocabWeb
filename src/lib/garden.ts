@@ -138,7 +138,8 @@ export function answer(g: GardenState, ok: boolean): GardenState {
 
 /**
  * 点两格就是一个行动：空格＝移动、同点数＝合并（翻倍）、不同点数＝交换、
- * 先点花盆再点格＝把盆里的种下去；反过来先点花再点花盆＝只换点数，花不离开棋盘。只花行动次数，不推进回合。
+ * 先点花盆再点泥土里的空格＝把盆里的种下去。花盆不许跟场上的花换数值，也不收场上的花，那样点＝无效操作。
+ * 只花行动次数，不推进回合。
  */
 export function tap(g: GardenState, r: number, c: number): GardenState {
   if (g.status !== 'ready') return g
@@ -148,27 +149,17 @@ export function tap(g: GardenState, r: number, c: number): GardenState {
   }
   if (g.sel === 'pot') {
     if (g.pot === null) return { ...g, sel: null }
-    if (occupied(g, r, c) && !plantAt(g, r, c)) return { ...g, sel: null }
+    /** 只认空格：那一格里已经有花、僵尸或种子都算点错，不换也不重叠 */
+    if (occupied(g, r, c)) return { ...g, sel: null }
     if (g.energy <= 0) return withLog({ ...g, sel: null }, ['没有行动次数，先答对一题'])
-    const target = plantAt(g, r, c)
-    const value = g.pot
-    const plants = target
-      ? g.plants.map((p) => (p === target ? { ...p, v: value } : p))
-      : [...g.plants, { r, c, v: value }]
-    const next: GardenState = { ...g, plants, pot: target ? target.v : null, sel: null, energy: g.energy - 1 }
-    return withLog(next, [target ? `盆里的 ${value} 和场上的 ${target.v} 换了位` : `花盆种到第 ${r + 1} 行，伤害 ${value}`])
+    const next: GardenState = { ...g, plants: [...g.plants, { r, c, v: g.pot }], pot: null, sel: null, energy: g.energy - 1 }
+    return withLog(next, [`花盆种到第 ${r + 1} 行，伤害 ${g.pot}`])
   }
   const from = plantAt(g, g.sel.r, g.sel.c)
   if (!from) return { ...g, sel: null }
   if (g.sel.r === r && g.sel.c === c) return { ...g, sel: null }
-  /** 选中场上的花又点花盆＝只跟盆里那颗换点数，花不许离开棋盘 */
-  if (r < 0) {
-    if (g.pot === null) return withLog({ ...g, sel: null }, ['盆是空的，场上的花不收进盆'])
-    if (g.energy <= 0) return withLog({ ...g, sel: null }, ['没有行动次数，先答对一题'])
-    const potValue = g.pot
-    const plants = g.plants.map((p) => (p === from ? { ...p, v: potValue } : p))
-    return withLog({ ...g, plants, pot: from.v, sel: null, energy: g.energy - 1 }, [`那株的 ${from.v} 和盆里的 ${potValue} 换了位，花还在原地`])
-  }
+  /** 选中花再点花盆＝无效操作：花不收进盆，点数也不换 */
+  if (r < 0) return { ...g, sel: null }
   if (zombieAt(g, r, c) || seedAt(g, r, c)) return { ...g, sel: null }
   if (g.energy <= 0) return withLog({ ...g, sel: null }, ['没有行动次数，先答对一题'])
   const to = plantAt(g, r, c)
