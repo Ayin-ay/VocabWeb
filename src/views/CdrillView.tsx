@@ -41,6 +41,7 @@ export function CdrillView({ app, panels = false }: { app: App; panels?: boolean
   const s: CDrillState = app.cdrill
   const [shown, setShown] = useState<{ id: string; ok: boolean } | null>(null)
   const [table, setTable] = useState(false)
+  const [asksOpen, setAsksOpen] = useState(false)
   const scopeKey = `${s.scope.src}:${s.scope.cl}:${s.scope.size}`
   const lastScope = useRef(scopeKey)
   if (lastScope.current !== scopeKey) {
@@ -68,6 +69,8 @@ export function CdrillView({ app, panels = false }: { app: App; panels?: boolean
 
   const cur = shown ? itemOf(shown.id) : frontId(s) ? itemOf(frontId(s)!) : null
   const doneRound = !shown && !s.queue.length
+  const asksIds = app.cdrillAsks.ids
+  const asked = Boolean(cur && asksIds.includes(cur.id))
 
   const judge = (pickT: boolean) => {
     if (!cur || shown) return
@@ -160,6 +163,9 @@ export function CdrillView({ app, panels = false }: { app: App; panels?: boolean
                   <button type="button" className="btn-primary" onClick={() => setShown(null)}>
                     {s.queue.length ? '下一题' : '本轮练完了'}
                   </button>
+                  <button type="button" className="chip" onClick={() => app.cdrillAsk(cur.id)}>
+                    {asked ? '移出疑问集' : '加入疑问集'}
+                  </button>
                   <span className="muted">这条连对 {s.items[cur.id]?.streak ?? 0}/{STREAK}</span>
                 </div>
               </div>
@@ -208,6 +214,34 @@ export function CdrillView({ app, panels = false }: { app: App; panels?: boolean
             <button type="button" className="chip" onClick={() => app.cdrillReset()}>清空记录，从头来</button>
           </div>
           <div className="muted">整轮 {st.right + st.wrong} 次判定 · 自己的对率 {st.accuracy}%</div>
+        </section>
+      ) : null}
+
+      {asksIds.length ? (
+        <section className="panel">
+          <div className="row-between">
+            <h3>疑问集 <small>{asksIds.length} 条 · 题号抄给 AI 就能对上</small></h3>
+            <button type="button" className="link-btn" onClick={() => setAsksOpen((v) => !v)}>
+              {asksOpen ? '收起' : `展开这 ${asksIds.length} 条`}
+            </button>
+          </div>
+          {asksOpen ? (
+            <div className="entry-list">
+              {asksIds.map((id) => {
+                const it = itemOf(id)
+                return (
+                  <div className="entry" key={id}>
+                    <span className="num">{id}</span>
+                    <span className="en">{it ? inline(it.blocks.map((b) => b.s).join(' ')) : '这条不在当前题库里，题号照旧留着'}</span>
+                    <span className="zh">
+                      {it ? `答案 ${it.a}${it.g ? ` · 错因 ${it.g}` : ''}` : ''}
+                      <button type="button" className="chip" onClick={() => app.cdrillAsk(id)}>移出</button>
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          ) : null}
         </section>
       ) : null}
 

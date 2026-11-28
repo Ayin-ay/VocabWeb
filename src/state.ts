@@ -44,16 +44,19 @@ import {
 import type { DrillState } from './lib/formuladrill'
 import {
   answer as cdrillAnswerOf,
+  emptyAsks,
   ensure as cdrillEnsure,
   newDrill as cdrillNewDrill,
   normalize as normalizeCdrill,
+  normalizeAsks,
   redrawWrong as cdrillRedrawWrong,
   requeue as cdrillRequeue,
   setReview as cdrillSetReview,
   setScope as cdrillSetScope,
-  skip as cdrillSkipOf
+  skip as cdrillSkipOf,
+  toggleAsk
 } from './lib/cdrill'
-import type { CDrillState, Scope as CdrillScope } from './lib/cdrill'
+import type { Asks, CDrillState, Scope as CdrillScope } from './lib/cdrill'
 import {
   answer as gardenAnswer,
   ensure as gardenEnsure,
@@ -446,6 +449,15 @@ export function useAppState() {
     [setCdrillRaw]
   )
 
+  /** 疑问集：判完那一屏自己点的钩子，只存题号，纯回看，不进队列、不改任何台账 */
+  const [asksRaw, setAsksRaw] = useJson<Asks>(KEYS.cdrillAsks, emptyAsks())
+  const cdrillAsks = normalizeAsks(asksRaw)
+
+  const cdrillAsk = useCallback(
+    (id: string) => setAsksRaw((a) => toggleAsk(normalizeAsks(a), id)),
+    [setAsksRaw]
+  )
+
   const gardenCell = useCallback(
     (r: number, c: number) => setGardenRaw((g) => gardenTapOf(gardenEnsure(g ?? gardenBoot.current), r, c)),
     [setGardenRaw]
@@ -548,6 +560,7 @@ export function useAppState() {
     deposit, missed, depositCollect, depositAnswer, depositAgain, depositClear,
     formula, formulaAnswer, formulaSkip, formulaAgain, formulaReviewSet, formulaReset,
     cdrill, cdrillAnswer, cdrillSkip, cdrillScope, cdrillAgain, cdrillWrong, cdrillReviewSet, cdrillReset,
+    cdrillAsks, cdrillAsk,
     garden, gardenCell, gardenPot, gardenAgain,
     custom, customAddWord, customEditWord, customRemoveWord,
     days, dayToday, dayWeek,

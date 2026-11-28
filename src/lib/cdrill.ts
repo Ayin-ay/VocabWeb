@@ -356,3 +356,25 @@ export function normalize(state: CDrillState | null | undefined): CDrillState | 
     finishedAt: queue.length || rest.length ? null : new Date().toISOString()
   }
 }
+
+/**
+ * 疑问集：他自己点的钩子，只存题号，原文/答案/判据现从 ITEMS 取。
+ * 单独一份档（vocab.cdrill.asks.v1），不进冲刺队列、不影响出题，也不进卷王榜与签到。
+ */
+export interface Asks {
+  ids: string[]
+}
+
+export const emptyAsks = (): Asks => ({ ids: [] })
+
+/** 新加的排最前，再点一次就移出 */
+export function toggleAsk(asks: Asks, id: string): Asks {
+  return asks.ids.includes(id) ? { ids: asks.ids.filter((x) => x !== id) } : { ids: [id, ...asks.ids] }
+}
+
+/** 去重去空，但对不上的题号照样留着——他要看的是题号本身 */
+export function normalizeAsks(x: unknown): Asks {
+  const ids = (x as Asks | null)?.ids
+  if (!Array.isArray(ids)) return emptyAsks()
+  return { ids: ids.filter((id, i) => typeof id === 'string' && id && ids.indexOf(id) === i) }
+}

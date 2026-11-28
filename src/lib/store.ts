@@ -14,6 +14,7 @@ export const KEYS = {
   custom: `${PREFIX}custom.v1`,
   formula: `${PREFIX}formula.v1`,
   cdrill: `${PREFIX}cdrill.v1`,
+  cdrillAsks: `${PREFIX}cdrill.asks.v1`,
   garden: `${PREFIX}garden.v1`
 } as const
 

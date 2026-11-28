@@ -1067,6 +1067,7 @@ ok(
       custom: 'vocab.custom.v1',
       formula: 'vocab.formula.v1',
       cdrill: 'vocab.cdrill.v1',
+      cdrillAsks: 'vocab.cdrill.asks.v1',
       garden: 'vocab.garden.v1'
     }),
   `存储 key 漂了，旧存档会被当成空档：${JSON.stringify(KEYS)}`
