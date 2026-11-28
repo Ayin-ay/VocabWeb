@@ -183,15 +183,15 @@ export function tapPot(g: GardenState): GardenState {
   return tap(g, -1, -1)
 }
 
-/** 答对那一回合：花先开火，再轮到僵尸行动，最后刷新 */
+/** 我方那一回合：花先开火，再轮到僵尸行动、种子往下飘，最后刷新 */
 export function runMyTurn(g: GardenState): GardenState {
-  return finish(zombiePhase(fire({ ...g, sel: null })), true)
+  return finish(seedPhase(zombiePhase(fire({ ...g, sel: null }))), true)
 }
 
-/** 答错那一回合：花不开火，只有僵尸行动 + 刷新 */
+/** 答错那一回合：花不开火，只有僵尸行动 + 种子往下飘 + 刷新 */
 export function runZombieTurn(g: GardenState): GardenState {
   if (g.status !== 'ready') return g
-  return finish(zombiePhase({ ...g, sel: null }), true)
+  return finish(seedPhase(zombiePhase({ ...g, sel: null })), true)
 }
 
 /** 每株花打同列上方最近的一只僵尸，伤害＝点数；先碰到种子就一发换一颗 */
@@ -245,9 +245,26 @@ function zombiePhase(g: GardenState): GardenState {
       continue
     }
     if (zombies.some((o) => o !== z && o.r === z.r + 1 && o.c === z.c)) continue
+    if (g.seeds.some((s) => s.r === z.r + 1 && s.c === z.c)) continue
     z.r += 1
   }
   return withLog({ ...g, plants, zombies, hp, status: hp <= 0 ? 'lost' : g.status }, lines)
+}
+
+/** 种子跟僵尸一样从顶上落，每回合往下飘一格，压到屏障线就停住等花开火打掉 */
+function seedPhase(g: GardenState): GardenState {
+  const seeds = g.seeds.map((s) => ({ ...s }))
+  for (const s of [...seeds].sort((a, b) => b.r - a.r)) {
+    if (s.r >= LINE) continue
+    const step = s.r + 1
+    if (plantsOrZombiesAt(g, step, s.c) || seeds.some((o) => o !== s && o.r === step && o.c === s.c)) continue
+    s.r = step
+  }
+  return { ...g, seeds }
+}
+
+function plantsOrZombiesAt(g: GardenState, r: number, c: number): boolean {
+  return Boolean(plantAt(g, r, c) || zombieAt(g, r, c))
 }
 
 /** 越往后才越放开出得了大点数的种子、大血量的僵尸 */
@@ -260,7 +277,7 @@ export function seedValue(turn: number): number {
   return 1 + rnd(tier(turn))
 }
 
-/** 回合数、新僵尸、新种子：回合没有上限，僵尸越堆越多，种子只落在僵尸压线那一排 */
+/** 回合数、新僵尸、新种子：回合没有上限，僵尸越堆越多，两者都从顶上第一排落 */
 function finish(g: GardenState, spawn: boolean): GardenState {
   if (g.status !== 'ready') return { ...g, sel: null }
   let next: GardenState = { ...g, turn: g.turn + 1, sel: null }
@@ -277,7 +294,7 @@ function finish(g: GardenState, spawn: boolean): GardenState {
     }
   }
   if (spawn && rnd(2) === 0) {
-    const spot = pickOne(emptyCells(next, LINE, LINE + 1))
+    const spot = pickOne(emptyCells(next, 0, 1))
     if (spot) next = { ...next, seeds: [...next.seeds, { ...spot, v: seedValue(next.turn) }] }
   }
   return next
