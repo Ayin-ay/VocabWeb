@@ -1,9 +1,9 @@
-import { COLS, GRASS, ROWS, plantAt, seedAt, zombieAt } from '../lib/garden'
+import { COLS, GRASS, HP_MAX, ROWS, plantAt, seedAt, zombieAt } from '../lib/garden'
 import type { GardenState } from '../lib/garden'
 
 /**
  * C 程速刷中间那块空档里的花圃战。
- * 答对攒一次行动，点两格就是一个行动；行动完花开火、僵尸往前压。
+ * 答一题走一个回合（答对才开火、答对另攒一次行动），点两格只花行动次数、不推回合。
  */
 export function GardenBoard({ garden, onCell, onPot, onNew }: {
   garden: GardenState
@@ -47,7 +47,12 @@ export function GardenBoard({ garden, onCell, onPot, onNew }: {
   return (
     <div className="garden" data-status={g.status}>
       <div className="row-between gd-head">
-        <span className="tag">行动 {g.energy}</span>
+        <div className="row">
+          <span className="tag">行动 {g.energy}</span>
+          <span className="tag" data-tone={g.hp <= 1 ? 'warn' : undefined}>
+            生命 {g.hp}/{HP_MAX}
+          </span>
+        </div>
         <div className="row">
           <span className="muted">第 {g.turn} 回合</span>
           {g.status === 'ready' ? (
@@ -67,10 +72,10 @@ export function GardenBoard({ garden, onCell, onPot, onNew }: {
         </div>
       </div>
       {g.status === 'ready' ? (
-        <div className="muted gd-log">{g.log[0] ?? '答对一题＝一次行动，点两格动一次'}</div>
+        <div className="muted gd-log">{g.log[0] ?? '答一题走一回合，答对攒一次行动，点两格花一次'}</div>
       ) : (
         <div className="row gd-end">
-          <span className="notice" data-tone="warn">僵尸压进花圃 · 撑到第 {g.turn} 回合</span>
+          <span className="notice" data-tone="warn">生命耗尽 · 撑到第 {g.turn} 回合</span>
           <button type="button" className="chip" onClick={onNew}>再来一局</button>
         </div>
       )}

@@ -55,11 +55,10 @@ import {
 } from './lib/cdrill'
 import type { CDrillState, Scope as CdrillScope } from './lib/cdrill'
 import {
-  grant as gardenGrant,
+  answer as gardenAnswer,
   ensure as gardenEnsure,
   newGarden as gardenNew,
   normalize as normalizeGarden,
-  runZombieTurn as gardenZombies,
   tap as gardenTapOf
 } from './lib/garden'
 import type { GardenState } from './lib/garden'
@@ -369,7 +368,7 @@ export function useAppState() {
   const cdrill = cdrillRaw ? normalizeCdrill(cdrillRaw) ?? cdrillEnsure(null) : cdrillEnsure(null)
 
   /**
-   * 花圃战嵌在速刷中间：答对攒一次行动，答错让僵尸白走一步。
+   * 花圃战嵌在速刷中间：答一题就走一个回合，答对另外攒一次行动。
    * 只用自己那份档，不碰单词进度、卷王榜和签到。
    */
   const [gardenRaw, setGardenRaw] = useJson<GardenState | null>(KEYS.garden, null)
@@ -388,10 +387,7 @@ export function useAppState() {
         const n = normalizeCdrill(s)
         return n ? cdrillAnswerOf(n, id, ok) : s
       })
-      setGardenRaw((g) => {
-        const n = gardenEnsure(g ?? gardenBoot.current)
-        return ok ? gardenGrant(n) : gardenZombies(n)
-      })
+      setGardenRaw((g) => gardenAnswer(gardenEnsure(g ?? gardenBoot.current), ok))
     },
     [setCdrillRaw, setGardenRaw]
   )

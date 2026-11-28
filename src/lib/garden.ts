@@ -1,8 +1,15 @@
-/** 场地照他给的图：上方 5 行草地（僵尸压下来）+ 下方 2 行泥土（花圃） */
+/** 场地照他给的图：上方 5 行草地（僵尸压下来）+ 下方 2 行泥土（花圃，当屏障用） */
 export const COLS = 5
 export const GRASS = 5
 export const SOIL = 2
 export const ROWS = GRASS + SOIL
+/** 泥土那两行是屏障：僵尸走到草地最后一行就撞屏障，不再啃屏障里的花 */
+export const BARRIER = ROWS - SOIL
+/** 草地最后一行＝屏障线，站在这行的僵尸每回合扣玩家 1 点生命 */
+export const LINE = BARRIER - 1
+/** 生命值上限，与「连续答对几题回 1 点」 */
+export const HP_MAX = 3
+export const HEAL_EVERY = 2
 /** 花盆里那颗种子的点数 */
 export const POT_START = 1
 /** 每这么多回合从草地顶部落一只新僵尸 */
@@ -50,6 +57,10 @@ export interface GardenState {
   pot: number | null
   /** 答对攒下来的行动次数 */
   energy: number
+  /** 玩家生命值，归零就输 */
+  hp: number
+  /** 连续答对题数，攒满 HEAL_EVERY 回 1 点生命 */
+  heal: number
   turn: number
   status: 'ready' | 'lost'
   sel: Sel
@@ -99,6 +110,8 @@ export function newGarden(): GardenState {
     seeds: [],
     pot: POT_START,
     energy: 0,
+    hp: HP_MAX,
+    heal: 0,
     turn: 1,
     status: 'ready',
     sel: null,
@@ -107,15 +120,22 @@ export function newGarden(): GardenState {
   }
 }
 
-/** 答对一题＝攒一次行动 */
-export function grant(g: GardenState, n = 1): GardenState {
+/**
+ * 答一题就是一个回合：不管对错，花先开火（答对才开火）、僵尸跟着行动、顶上刷新。
+ * 答对另外攒一次行动、并推进回血进度，行动次数留着点棋盘用。
+ */
+export function answer(g: GardenState, ok: boolean): GardenState {
   if (g.status !== 'ready') return g
-  return { ...g, energy: g.energy + n }
+  if (!ok) return runZombieTurn({ ...g, heal: 0 })
+  const heal = g.heal + 1
+  const back = heal % HEAL_EVERY === 0 && g.hp < HP_MAX
+  const next: GardenState = { ...g, energy: g.energy + 1, heal, hp: back ? g.hp + 1 : g.hp }
+  return runMyTurn(back ? withLog(next, [`连续答对 ${heal} 题，回复 1 点生命`]) : next)
 }
 
 /**
  * 点两格就是一个行动：空格＝移动、同点数＝合并（翻倍）、不同点数＝交换、
- * 先点花盆再点格＝把盆里的种下去。消耗一次行动，随后花开火、僵尸动。
+ * 先点花盆再点格＝把盆里的种下去。只花行动次数，不推进回合。
  */
 export function tap(g: GardenState, r: number, c: number): GardenState {
   if (g.status !== 'ready') return g
@@ -133,7 +153,7 @@ export function tap(g: GardenState, r: number, c: number): GardenState {
       ? g.plants.map((p) => (p === target ? { ...p, v: value } : p))
       : [...g.plants, { r, c, v: value }]
     const next: GardenState = { ...g, plants, pot: target ? target.v : null, sel: null, energy: g.energy - 1 }
-    return runMyTurn(withLog(next, [target ? `盆里的 ${value} 和场上的 ${target.v} 换了位` : `花盆种到第 ${r + 1} 行，伤害 ${value}`]))
+    return withLog(next, [target ? `盆里的 ${value} 和场上的 ${target.v} 换了位` : `花盆种到第 ${r + 1} 行，伤害 ${value}`])
   }
   const from = plantAt(g, g.sel.r, g.sel.c)
   if (!from) return { ...g, sel: null }
@@ -145,17 +165,17 @@ export function tap(g: GardenState, r: number, c: number): GardenState {
   if (to) {
     if (to.v === from.v) {
       const plants = g.plants.filter((p) => p !== from).map((p) => (p === to ? { ...p, v: p.v * 2 } : p))
-      return runMyTurn(withLog({ ...g, plants, sel: null, energy: g.energy - 1 }, [`合成：${from.v} + ${to.v} ＝ ${from.v * 2}`]))
+      return withLog({ ...g, plants, sel: null, energy: g.energy - 1 }, [`合成：${from.v} + ${to.v} ＝ ${from.v * 2}`])
     }
     const plants = g.plants.map((p) => {
       if (p === from) return { ...p, r: to.r, c: to.c }
       if (p === to) return { ...p, r: fromCell.r, c: fromCell.c }
       return p
     })
-    return runMyTurn(withLog({ ...g, plants, sel: null, energy: g.energy - 1 }, ['两株换了位']))
+    return withLog({ ...g, plants, sel: null, energy: g.energy - 1 }, ['两株换了位'])
   }
   const plants = g.plants.map((p) => (p === from ? { ...p, r, c } : p))
-  return runMyTurn(withLog({ ...g, plants, sel: null, energy: g.energy - 1 }, [`${from.v} 挪到第 ${r + 1} 行第 ${c + 1} 列`]))
+  return withLog({ ...g, plants, sel: null, energy: g.energy - 1 }, [`${from.v} 挪到第 ${r + 1} 行第 ${c + 1} 列`])
 }
 
 /** 花盆格 */
@@ -163,12 +183,12 @@ export function tapPot(g: GardenState): GardenState {
   return tap(g, -1, -1)
 }
 
-/** 我方行动完：花先开火，再轮到僵尸走或啃，最后刷新 */
+/** 答对那一回合：花先开火，再轮到僵尸行动，最后刷新 */
 export function runMyTurn(g: GardenState): GardenState {
   return finish(zombiePhase(fire({ ...g, sel: null })), true)
 }
 
-/** 答错只有僵尸动，花不还手 */
+/** 答错那一回合：花不开火，只有僵尸行动 + 刷新 */
 export function runZombieTurn(g: GardenState): GardenState {
   if (g.status !== 'ready') return g
   return finish(zombiePhase({ ...g, sel: null }), true)
@@ -198,13 +218,21 @@ function fire(g: GardenState): GardenState {
   return withLog({ ...g, zombies, seeds, pot }, lines)
 }
 
-/** 正下方有花就停下啃（啃也算这一步行动），没花才往前压一格 */
+/**
+ * 站在屏障线（草地最后一行）的僵尸撞屏障：不啃泥土那两行里的花，改成扣玩家 1 点生命。
+ * 线上方正下方有花就停下啃（啃也算这一步行动），没花才往前压一格。
+ */
 function zombiePhase(g: GardenState): GardenState {
   const plants = g.plants.map((p) => ({ ...p }))
   const zombies = g.zombies.map((z) => ({ ...z }))
   const lines: string[] = []
-  let lost = false
+  let hp = g.hp
   for (const z of [...zombies].sort((a, b) => b.r - a.r)) {
+    if (z.r >= LINE) {
+      hp = Math.max(0, hp - 1)
+      lines.push(`第 ${z.c + 1} 列撞上屏障，掉 1 点生命（剩 ${hp}）`)
+      continue
+    }
     const below = plants.find((p) => p.r === z.r + 1 && p.c === z.c)
     if (below) {
       below.v -= z.atk
@@ -216,15 +244,10 @@ function zombiePhase(g: GardenState): GardenState {
       }
       continue
     }
-    if (z.r + 1 >= ROWS) {
-      lost = true
-      lines.push('僵尸压到最底一行')
-      continue
-    }
     if (zombies.some((o) => o !== z && o.r === z.r + 1 && o.c === z.c)) continue
     z.r += 1
   }
-  return withLog({ ...g, plants, zombies, status: lost ? 'lost' : g.status }, lines)
+  return withLog({ ...g, plants, zombies, hp, status: hp <= 0 ? 'lost' : g.status }, lines)
 }
 
 /** 越往后才越放开出得了大点数的种子、大血量的僵尸 */
@@ -274,7 +297,7 @@ const isPlant = (x: unknown): x is Plant => {
 }
 const isZombie = (x: unknown): x is Zombie => {
   const o = x as Zombie
-  return isCell(o) && Number.isFinite(o.hp) && o.hp > 0 && Number.isFinite(o.atk) && o.atk > 0 && Number.isInteger(o.id)
+  return isCell(o) && o.r < BARRIER && Number.isFinite(o.hp) && o.hp > 0 && Number.isFinite(o.atk) && o.atk > 0 && Number.isInteger(o.id)
 }
 const isSeed = (x: unknown): x is Seed => {
   const o = x as Seed
@@ -304,6 +327,8 @@ export function normalize(g: GardenState | null | undefined): GardenState | null
     seeds,
     pot: Number.isFinite(g.pot as number) ? (g.pot as number) : null,
     energy: Number.isFinite(g.energy) && g.energy >= 0 ? Math.floor(g.energy) : 0,
+    hp: status === 'lost' ? 0 : Number.isFinite(g.hp) && g.hp > 0 ? Math.min(HP_MAX, Math.floor(g.hp)) : HP_MAX,
+    heal: Number.isInteger(g.heal) && g.heal >= 0 ? Math.floor(g.heal) : 0,
     turn: Number.isInteger(g.turn) && g.turn > 0 ? g.turn : 1,
     status,
     sel: g.sel === 'pot' || isCell(g.sel) ? g.sel : null,
