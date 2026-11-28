@@ -22,6 +22,8 @@ export interface ModuleDef {
   /** 首页卡副标题：只写这一屏此刻该看的数 */
   hint: (app: App) => string
   View: ComponentType<ModuleProps>
+  /** 顶栏右侧要不要挂一个「换范围」开关，把这屏其余面板收起来 */
+  bar?: (panels: boolean) => string
 }
 
 /**
@@ -71,7 +73,8 @@ export const MODULES: ModuleDef[] = [
     id: 'cdrill',
     name: 'C 程速刷',
     hint: (a) => (a.cdrill?.queue.length ? `待判 ${a.cdrill.queue.length} · 共 ${CDRILL_TOTAL} 条` : `没开 · 共 ${CDRILL_TOTAL} 条`),
-    View: CdrillView
+    View: CdrillView,
+    bar: (panels) => (panels ? '收起' : '换范围')
   },
   {
     id: 'settings',

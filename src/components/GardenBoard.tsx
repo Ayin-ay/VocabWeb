@@ -48,7 +48,14 @@ export function GardenBoard({ garden, onCell, onPot, onNew }: {
     <div className="garden" data-status={g.status}>
       <div className="row-between gd-head">
         <span className="tag">行动 {g.energy}</span>
-        <span className="muted">第 {Math.min(g.turn, GOAL_TURNS)} / {GOAL_TURNS} 回合</span>
+        <div className="row">
+          <span className="muted">第 {Math.min(g.turn, GOAL_TURNS)} / {GOAL_TURNS} 回合</span>
+          {g.status === 'ready' ? (
+            <button type="button" className="chip" onClick={onNew}>
+              重开
+            </button>
+          ) : null}
+        </div>
       </div>
       <div className="gd-grid">
         {cells}

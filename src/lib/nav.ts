@@ -15,10 +15,12 @@ export type ModuleId =
 export type Screen = 'home' | ModuleId
 
 /**
- * 每个模块视图拿到的一样多：存档 + 切屏。
+ * 每个模块视图拿到的一样多：存档 + 切屏 + 顶栏那个开关开没开。
  * 跨屏跳转一律走 go，视图自己不许留第二份路由状态。
  */
 export interface ModuleProps {
   app: App
   go: (screen: Screen) => void
+  /** 顶栏右侧挂了开关的模块才有值：展开＝把其余面板铺出来 */
+  panels?: boolean
 }

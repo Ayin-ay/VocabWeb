@@ -83,6 +83,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .back { border: none; background: transparent; padding: 7px 10px; color: var(--ink-2); }
 .crumb { font-weight: 700; letter-spacing: 0.3px; }
 .today { margin-left: auto; color: var(--ink-2); font-size: 13px; }
+/* 顶栏右侧的模块开关（C 程速刷的「换范围」就挂这里，省掉一整块面板） */
+.bar-btn { flex: 0 0 auto; white-space: nowrap; border-radius: 999px; padding: 3px 11px; font-size: 12px; color: var(--ink-2); }
 
 /* 主界面：卡数会随模块增加而变，所以列数按断点写死，不用 auto-fill */
 .mods { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -795,14 +797,10 @@ main { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
 .cd-head .kpi { font-size: 20px; }
 .cd-chips { flex-wrap: wrap; gap: 7px; margin-top: 10px; }
 .cd-now { font-size: 14px; font-weight: 600; }
-.cd-q {
-  display: flex;
-  flex-direction: column;
-  min-height: calc(100dvh - 96px);
-}
-/* 题干、棋盘、判定各占定死的一段，答题时整屏不上下跳 */
+.cd-q { display: flex; flex-direction: column; }
+/* 题干、判定、棋盘各占定死的一段，答题时整屏不上下跳 */
+.cd-foot { min-height: 196px; }
 .cd-slot { flex: 0 0 auto; }
-.cd-foot { margin-top: auto; min-height: 196px; }
 .cd-reveal { margin-top: auto; }
 .cd-judge { margin-top: auto; }
 .cd-meta { align-items: baseline; margin-bottom: 6px; }
@@ -845,8 +843,8 @@ main { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
 .cd-split { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 2px 12px; margin: 8px 0; }
 @media (max-width: 680px) {
   .cdrill { gap: 12px; }
-  .cd-q { min-height: calc(100dvh - 84px); }
   .cd-foot { min-height: 176px; }
+  .bar-btn { font-size: 11px; padding: 2px 9px; }
   .cd-stem { min-height: 96px; }
   .cd-head .kpi { font-size: 16px; }
   .cd-head .kpi small { font-size: 12px; margin-left: 3px; }

@@ -28,6 +28,9 @@ export default function App() {
   const screenRef = useRef(screen)
   screenRef.current = screen
   const mod = moduleOf(screen)
+  /** 顶栏开关的状态留在这一层：切屏就收回默认 */
+  const [panels, setPanels] = useState(false)
+  useEffect(() => setPanels(false), [screen])
 
   useEffect(() => {
     try {
@@ -61,6 +64,11 @@ export default function App() {
               ‹ 首页
             </button>
             <div className="crumb">{mod.name}</div>
+            {mod.bar ? (
+              <button type="button" className="bar-btn" onClick={() => setPanels((v) => !v)}>
+                {mod.bar(panels)}
+              </button>
+            ) : null}
             <div className="today mono">
               今日 {app.dayToday.answered} 题 · {accuracy(app.dayToday)}%
             </div>
@@ -72,7 +80,7 @@ export default function App() {
         )}
       </header>
       <main data-tab={screen}>
-        {View ? <View app={app} go={go} /> : <HomeView app={app} go={go} />}
+        {View ? <View app={app} go={go} panels={panels} /> : <HomeView app={app} go={go} />}
       </main>
     </>
   )

@@ -37,12 +37,10 @@ function Blocks({ blocks }: { blocks: Block[] }) {
   )
 }
 
-export function CdrillView({ app }: { app: App }) {
+export function CdrillView({ app, panels = false }: { app: App; panels?: boolean }) {
   const s: CDrillState = app.cdrill
   const [shown, setShown] = useState<{ id: string; ok: boolean } | null>(null)
   const [table, setTable] = useState(false)
-  /** 除题目本身以外全部收起：整屏不跟着上下跳 */
-  const [panels, setPanels] = useState(false)
   const scopeKey = `${s.scope.src}:${s.scope.cl}:${s.scope.size}`
   const lastScope = useRef(scopeKey)
   if (lastScope.current !== scopeKey) {
@@ -53,10 +51,7 @@ export function CdrillView({ app }: { app: App }) {
   const st = useMemo(() => stats(s), [s])
   const groups = useMemo(() => clustersOf(s.scope.src), [s.scope.src])
   const scopeCl = groups.find((c) => c.cl === s.scope.cl)?.cn ?? ''
-  const pick = (next: Scope) => {
-    app.cdrillScope(next)
-    setPanels(false)
-  }
+  const pick = (next: Scope) => app.cdrillScope(next)
 
   useEffect(() => {
     if (shown && !itemOf(shown.id)) setShown(null)
@@ -102,48 +97,41 @@ export function CdrillView({ app }: { app: App }) {
         </section>
       ) : null}
 
-      <section className="panel cd-scope">
-        <div className="row-between">
+      {panels ? (
+        <section className="panel cd-scope">
           <div className="cd-now">
             {SOURCES.find((v) => v.id === s.scope.src)?.name}
             {scopeCl ? <span> · {scopeCl}</span> : null}
             <span className="muted"> · {s.scope.size ? `每轮 ${s.scope.size} 题` : '整卷'}</span>
           </div>
-          <button type="button" className="link-btn" onClick={() => setPanels((v) => !v)}>
-            {panels ? '收起' : '换范围'}
-          </button>
-        </div>
-        {panels ? (
-          <>
-            <div className="row cd-chips">
-              {SOURCES.map((v) => (
-                <button key={v.id} type="button" className="chip" data-on={s.scope.src === v.id ? '1' : '0'}
-                  onClick={() => pick({ ...s.scope, src: v.id, cl: '' })}>
-                  {v.name} {v.count}
-                </button>
-              ))}
-              {SIZES.map((n) => (
-                <button key={n} type="button" className="chip" data-on={s.scope.size === n ? '1' : '0'}
-                  onClick={() => pick({ ...s.scope, size: n })}>
-                  {n ? `每轮 ${n} 题` : '整卷'}
-                </button>
-              ))}
-              <button type="button" className="chip" data-on={s.scope.cl === '' ? '1' : '0'}
-                onClick={() => pick({ ...s.scope, cl: '' })}>
-                全部考点
+          <div className="row cd-chips">
+            {SOURCES.map((v) => (
+              <button key={v.id} type="button" className="chip" data-on={s.scope.src === v.id ? '1' : '0'}
+                onClick={() => pick({ ...s.scope, src: v.id, cl: '' })}>
+                {v.name} {v.count}
               </button>
-            </div>
-            <div className="row cd-chips">
-              {groups.map((c) => (
-                <button key={c.cl} type="button" className="chip" data-on={s.scope.cl === c.cl ? '1' : '0'}
-                  onClick={() => pick({ ...s.scope, cl: c.cl })}>
-                  {c.cl} {c.cn}
-                </button>
-              ))}
-            </div>
-          </>
-        ) : null}
-      </section>
+            ))}
+            {SIZES.map((n) => (
+              <button key={n} type="button" className="chip" data-on={s.scope.size === n ? '1' : '0'}
+                onClick={() => pick({ ...s.scope, size: n })}>
+                {n ? `每轮 ${n} 题` : '整卷'}
+              </button>
+            ))}
+            <button type="button" className="chip" data-on={s.scope.cl === '' ? '1' : '0'}
+              onClick={() => pick({ ...s.scope, cl: '' })}>
+              全部考点
+            </button>
+          </div>
+          <div className="row cd-chips">
+            {groups.map((c) => (
+              <button key={c.cl} type="button" className="chip" data-on={s.scope.cl === c.cl ? '1' : '0'}
+                onClick={() => pick({ ...s.scope, cl: c.cl })}>
+                {c.cl} {c.cn}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {cur ? (
         <section className="panel cd-q">
@@ -152,10 +140,6 @@ export function CdrillView({ app }: { app: App }) {
             <span className="muted">{cur.cn}</span>
           </div>
           <Blocks blocks={cur.blocks} />
-          <div className="cd-slot">
-            <GardenBoard garden={app.garden} onCell={app.gardenCell} onPot={app.gardenPot} onNew={app.gardenAgain} />
-          </div>
-
           <div className="cd-foot">
             {shown ? (
               <div className="cd-reveal">
@@ -180,6 +164,10 @@ export function CdrillView({ app }: { app: App }) {
                 <button type="button" className="chip" onClick={() => app.cdrillSkip(cur.id)}>跳过</button>
               </div>
             )}
+          </div>
+
+          <div className="cd-slot">
+            <GardenBoard garden={app.garden} onCell={app.gardenCell} onPot={app.gardenPot} onNew={app.gardenAgain} />
           </div>
         </section>
       ) : doneRound ? (
