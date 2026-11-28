@@ -13,7 +13,7 @@ export const HEAL_EVERY = 2
 /** 花盆里那颗种子的点数 */
 export const POT_START = 1
 /** 第 13 回合起每这么多回合从草地顶部落一只新僵尸，前 12 回合还是 3 回合一只 */
-export const SPAWN_EVERY = 2
+export const SPAWN_EVERY = 1
 export const SPAWN_EVERY_EARLY = 3
 /** 种子点数与僵尸血量的档位从这里放开：前 12 回合只有 1 点种子和 2 血僵尸，之后才出重型 */
 export const SEED_TWO_FROM = 13
