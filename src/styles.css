@@ -798,14 +798,15 @@ main { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
 .cd-q {
   display: flex;
   flex-direction: column;
-  min-height: max(340px, calc(100dvh - 250px));
+  min-height: calc(100dvh - 96px);
 }
-/* 题干与判定按钮之间这块空档是给之后小游戏留的位置 */
-.cd-slot { flex: 1 1 auto; min-height: 110px; }
+/* 题干、棋盘、判定各占定死的一段，答题时整屏不上下跳 */
+.cd-slot { flex: 0 0 auto; }
+.cd-foot { margin-top: auto; min-height: 196px; }
 .cd-reveal { margin-top: auto; }
 .cd-judge { margin-top: auto; }
 .cd-meta { align-items: baseline; margin-bottom: 6px; }
-.cd-stem { display: grid; gap: 10px; }
+.cd-stem { display: grid; gap: 10px; min-height: 112px; }
 .cd-p { margin: 0; }
 .cd-pre {
   margin: 0;
@@ -844,8 +845,9 @@ main { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
 .cd-split { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 2px 12px; margin: 8px 0; }
 @media (max-width: 680px) {
   .cdrill { gap: 12px; }
-  .cd-q { min-height: max(320px, calc(100dvh - 230px)); }
-  .cd-slot { min-height: 84px; }
+  .cd-q { min-height: calc(100dvh - 84px); }
+  .cd-foot { min-height: 176px; }
+  .cd-stem { min-height: 96px; }
   .cd-head .kpi { font-size: 16px; }
   .cd-head .kpi small { font-size: 12px; margin-left: 3px; }
   .cd-head .row-between, .cd-head .row { gap: 6px 8px; }
@@ -876,7 +878,19 @@ main { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
 .gc:hover:not(:disabled) { border-color: var(--accent); color: inherit; }
 .gz { font-family: var(--mono); font-size: 15px; font-weight: 700; color: #4b4e58; }
 .gp { font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--accent); }
-.gs { width: 9px; height: 9px; border-radius: 50%; background: var(--warn); }
+.gs {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: #fbeee9;
+  border: 1px solid var(--warn);
+  color: var(--warn);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+}
 .gd-soil { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .gp-pot { width: 68px; min-height: 32px; aspect-ratio: auto; }
 .gd-end { justify-content: center; align-items: center; gap: 10px; }

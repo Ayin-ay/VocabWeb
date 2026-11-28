@@ -41,8 +41,8 @@ export function CdrillView({ app }: { app: App }) {
   const s: CDrillState = app.cdrill
   const [shown, setShown] = useState<{ id: string; ok: boolean } | null>(null)
   const [table, setTable] = useState(false)
-  /** 题库范围默认收起：这屏要留大片空给题目本身，也留给之后的玩法 */
-  const [open, setOpen] = useState(false)
+  /** 除题目本身以外全部收起：整屏不跟着上下跳 */
+  const [panels, setPanels] = useState(false)
   const scopeKey = `${s.scope.src}:${s.scope.cl}:${s.scope.size}`
   const lastScope = useRef(scopeKey)
   if (lastScope.current !== scopeKey) {
@@ -55,7 +55,7 @@ export function CdrillView({ app }: { app: App }) {
   const scopeCl = groups.find((c) => c.cl === s.scope.cl)?.cn ?? ''
   const pick = (next: Scope) => {
     app.cdrillScope(next)
-    setOpen(false)
+    setPanels(false)
   }
 
   useEffect(() => {
@@ -84,21 +84,23 @@ export function CdrillView({ app }: { app: App }) {
 
   return (
     <div className="cdrill">
-      <section className="panel cd-head">
-        <div className="row-between">
-          <div className="row">
-            <span className="kpi">
-              {st.masteredAll} / {TOTAL}<small>条背到位</small>
-            </span>
-            <span className="tag">本轮第 {s.round} 遍</span>
-            <span className="tag">队列 {st.pending}</span>
-            {s.reviewOn ? <span className="tag" data-tone={st.review ? undefined : 'warn'}>可回炉 {st.review}</span> : null}
-            <span className="tag" data-tone={st.skips ? 'warn' : undefined}>跳过 {st.skips}</span>
+      {panels ? (
+        <section className="panel cd-head">
+          <div className="row-between">
+            <div className="row">
+              <span className="kpi">
+                {st.masteredAll} / {TOTAL}<small>条背到位</small>
+              </span>
+              <span className="tag">本轮第 {s.round} 遍</span>
+              <span className="tag">队列 {st.pending}</span>
+              {s.reviewOn ? <span className="tag" data-tone={st.review ? undefined : 'warn'}>可回炉 {st.review}</span> : null}
+              <span className="tag" data-tone={st.skips ? 'warn' : undefined}>跳过 {st.skips}</span>
+            </div>
+            {!app.storageOk && <span className="tag" data-tone="warn">存储不可写</span>}
           </div>
-          {!app.storageOk && <span className="tag" data-tone="warn">存储不可写</span>}
-        </div>
-        <Bar percent={masteredPercent} />
-      </section>
+          <Bar percent={masteredPercent} />
+        </section>
+      ) : null}
 
       <section className="panel cd-scope">
         <div className="row-between">
@@ -107,11 +109,11 @@ export function CdrillView({ app }: { app: App }) {
             {scopeCl ? <span> · {scopeCl}</span> : null}
             <span className="muted"> · {s.scope.size ? `每轮 ${s.scope.size} 题` : '整卷'}</span>
           </div>
-          <button type="button" className="link-btn" onClick={() => setOpen((v) => !v)}>
-            {open ? '收起' : '换范围'}
+          <button type="button" className="link-btn" onClick={() => setPanels((v) => !v)}>
+            {panels ? '收起' : '换范围'}
           </button>
         </div>
-        {open ? (
+        {panels ? (
           <>
             <div className="row cd-chips">
               {SOURCES.map((v) => (
@@ -154,29 +156,31 @@ export function CdrillView({ app }: { app: App }) {
             <GardenBoard garden={app.garden} onCell={app.gardenCell} onPot={app.gardenPot} onNew={app.gardenAgain} />
           </div>
 
-          {shown ? (
-            <div className="cd-reveal">
-              <div className="cd-answer">
-                答案 <span className="cd-tf" data-a={cur.a}>{cur.a === 'T' ? '对 T' : '错 F'}</span>
-                {cur.g ? <span className="tag">错因 {cur.g}</span> : null}
+          <div className="cd-foot">
+            {shown ? (
+              <div className="cd-reveal">
+                <div className="cd-answer">
+                  答案 <span className="cd-tf" data-a={cur.a}>{cur.a === 'T' ? '对 T' : '错 F'}</span>
+                  {cur.g ? <span className="tag">错因 {cur.g}</span> : null}
+                </div>
+                <div className="cd-why">{inline(cur.why)}</div>
+                <div className="row">
+                  <button type="button" className="btn-primary" onClick={() => setShown(null)}>
+                    {s.queue.length ? '下一题' : '本轮练完了'}
+                  </button>
+                  <span className="muted">
+                    {shown.ok ? '判对' : '判错'} · 这条连对 {s.items[cur.id]?.streak ?? 0}/{STREAK}
+                  </span>
+                </div>
               </div>
-              <div className="cd-why">{inline(cur.why)}</div>
-              <div className="row">
-                <button type="button" className="btn-primary" onClick={() => setShown(null)}>
-                  {s.queue.length ? '下一题' : '本轮练完了'}
-                </button>
-                <span className="muted">
-                  {shown.ok ? '判对' : '判错'} · 这条连对 {s.items[cur.id]?.streak ?? 0}/{STREAK}
-                </span>
+            ) : (
+              <div className="row cd-judge">
+                <button type="button" className="tf" data-t="T" onClick={() => judge(true)}>对 · T</button>
+                <button type="button" className="tf" data-t="F" onClick={() => judge(false)}>错 · F</button>
+                <button type="button" className="chip" onClick={() => app.cdrillSkip(cur.id)}>跳过</button>
               </div>
-            </div>
-          ) : (
-            <div className="row cd-judge">
-              <button type="button" className="tf" data-t="T" onClick={() => judge(true)}>对 · T</button>
-              <button type="button" className="tf" data-t="F" onClick={() => judge(false)}>错 · F</button>
-              <button type="button" className="chip" onClick={() => app.cdrillSkip(cur.id)}>跳过</button>
-            </div>
-          )}
+            )}
+          </div>
         </section>
       ) : doneRound ? (
         <section className="panel">
@@ -213,35 +217,37 @@ export function CdrillView({ app }: { app: App }) {
         </section>
       ) : null}
 
-      <section className="panel">
-        <div className="row-between">
-          <div className="row">
-            <button type="button" className="chip" data-on={s.reviewOn ? '1' : '0'} onClick={() => app.cdrillReviewSet(!s.reviewOn)}>
-              回炉抽查 {s.reviewOn ? '开' : '关'}
+      {panels ? (
+        <section className="panel">
+          <div className="row-between">
+            <div className="row">
+              <button type="button" className="chip" data-on={s.reviewOn ? '1' : '0'} onClick={() => app.cdrillReviewSet(!s.reviewOn)}>
+                回炉抽查 {s.reviewOn ? '开' : '关'}
+              </button>
+              {s.reviewOn ? <span className="muted">每答完一题按 1/5 概率抽一道早已背到的，答对今天收工，答错打回没记住</span> : null}
+            </div>
+            <button type="button" className="link-btn" onClick={() => setTable((v) => !v)}>
+              {table ? `收起这轮 ${s.roster.length} 题` : '本轮题表'}
             </button>
-            {s.reviewOn ? <span className="muted">每答完一题按 1/5 概率抽一道早已背到的，答对今天收工，答错打回没记住</span> : null}
           </div>
-          <button type="button" className="link-btn" onClick={() => setTable((v) => !v)}>
-            {table ? `收起这轮 ${s.roster.length} 题` : '本轮题表'}
-          </button>
-        </div>
-        {table ? (
-          <div className="entry-list">
-            {s.roster.map((id) => {
-              const it = itemOf(id)
-              if (!it) return null
-              const one = s.items[id]
-              return (
-                <div className="entry" key={id} data-known={one && one.streak >= STREAK ? '1' : '0'}>
-                  <span className="num">{it.id}</span>
-                  <span className="en">{inline(it.blocks.map((b) => b.s).join(' '))}</span>
-                  <span className="zh">连对 {one?.streak ?? 0}/{STREAK} · 错 {one?.wrong ?? 0} · 跳过 {one?.skips ?? 0}</span>
-                </div>
-              )
-            })}
-          </div>
-        ) : null}
+          {table ? (
+            <div className="entry-list">
+              {s.roster.map((id) => {
+                const it = itemOf(id)
+                if (!it) return null
+                const one = s.items[id]
+                return (
+                  <div className="entry" key={id} data-known={one && one.streak >= STREAK ? '1' : '0'}>
+                    <span className="num">{it.id}</span>
+                    <span className="en">{inline(it.blocks.map((b) => b.s).join(' '))}</span>
+                    <span className="zh">连对 {one?.streak ?? 0}/{STREAK} · 错 {one?.wrong ?? 0} · 跳过 {one?.skips ?? 0}</span>
+                  </div>
+                )
+              })}
+            </div>
+          ) : null}
       </section>
+      ) : null}
     </div>
   )
 }

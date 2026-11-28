@@ -1,5 +1,3 @@
-import { shuffle } from './quiz'
-
 /** 场地照他给的图：上方 5 行草地（僵尸压下来）+ 下方 2 行泥土（花圃） */
 export const COLS = 5
 export const GRASS = 5
@@ -7,7 +5,10 @@ export const SOIL = 2
 export const ROWS = GRASS + SOIL
 /** 撑过这么多回合算通关 */
 export const GOAL_TURNS = 20
-export const POT_VALUE = 2
+/** 开局花盆里那颗种子的点数 */
+export const POT_START = 1
+/** 场上刷出来的种子点数 1..3 */
+export const SEED_MAX = 3
 /** 每这么多回合从草地顶部落一只新僵尸 */
 export const SPAWN_EVERY = 3
 
@@ -33,13 +34,20 @@ export interface Cell {
   c: number
 }
 
+export interface Seed {
+  r: number
+  c: number
+  /** 收进花盆后就是那株的点数 */
+  v: number
+}
+
 export type Sel = Cell | 'pot' | null
 
 export interface GardenState {
   plants: Plant[]
   zombies: Zombie[]
-  seeds: Cell[]
-  /** 花盆里那株的伤害，空盆是 null */
+  seeds: Seed[]
+  /** 花盆里存的那颗种子点数，只能存一颗，空盆是 null */
   pot: number | null
   /** 答对攒下来的行动次数 */
   energy: number
@@ -62,7 +70,7 @@ export function zombieAt(g: GardenState, r: number, c: number): Zombie | undefin
   return g.zombies.find((z) => z.r === r && z.c === c)
 }
 
-export function seedAt(g: GardenState, r: number, c: number): Cell | undefined {
+export function seedAt(g: GardenState, r: number, c: number): Seed | undefined {
   return g.seeds.find((s) => s.r === r && s.c === c)
 }
 
@@ -81,30 +89,23 @@ function withLog(g: GardenState, lines: string[]): GardenState {
   return { ...g, log: [...lines, ...g.log].slice(0, 5) }
 }
 
+/** 开局最简：场上一只 1 血僵尸，花盆里一颗 1 点种子，土中一株 1 点花 */
 export function newGarden(): GardenState {
-  let g: GardenState = {
-    plants: [{ r: ROWS - 1, c: 2, v: POT_VALUE }],
-    zombies: [],
+  const spots: Cell[] = []
+  for (let r = 0; r < 2; r += 1) for (let c = 0; c < COLS; c += 1) if (!(r === 0 && c === 2)) spots.push({ r, c })
+  const spot = pickOne(spots) ?? { r: 0, c: 0 }
+  return {
+    plants: [{ r: ROWS - 1, c: 2, v: 1 }],
+    zombies: [{ id: 1, r: spot.r, c: spot.c, hp: 1, atk: 1 }],
     seeds: [],
-    pot: POT_VALUE,
+    pot: POT_START,
     energy: 0,
     turn: 1,
     status: 'ready',
     sel: null,
     log: [],
-    nextId: 1
+    nextId: 2
   }
-  const bed = pickOne(emptyCells(g, GRASS, ROWS))
-  if (bed) g = { ...g, plants: [...g.plants, { ...bed, v: POT_VALUE }] }
-  // 僵尸一律从草地顶上落下，给玩家留出布置的时间
-  g = {
-    ...g,
-    zombies: shuffle(emptyCells(g, 0, 2)).slice(0, 2).map((s, i) => ({ id: i + 1, r: s.r, c: s.c, hp: i === 0 ? 2 : 3, atk: 1 }))
-  }
-  g = { ...g, nextId: g.zombies.length + 1 }
-  const sd = pickOne(emptyCells(g, 0, GRASS))
-  if (sd) g = { ...g, seeds: [sd] }
-  return g
 }
 
 /** 答对一题＝攒一次行动 */
@@ -174,23 +175,21 @@ export function runZombieTurn(g: GardenState): GardenState {
   return finish(zombiePhase({ ...g, sel: null }), true)
 }
 
-/** 每株花打同列上方最近的一只僵尸，伤害＝点数；先碰到种子就收进花盆 */
+/** 每株花打同列上方最近的一只僵尸，伤害＝点数；先碰到种子就一发换一颗 */
 function fire(g: GardenState): GardenState {
   const zombies = g.zombies.map((z) => ({ ...z }))
   const seeds = g.seeds.map((s) => ({ ...s }))
   let pot = g.pot
   const lines: string[] = []
   for (const p of [...g.plants].sort((a, b) => b.r - a.r)) {
-    let target = zombies.filter((z) => z.c === p.c && z.r < p.r).sort((a, b) => b.r - a.r)[0]
+    const target = zombies.filter((z) => z.c === p.c && z.r < p.r).sort((a, b) => b.r - a.r)[0]
     const blocker = seeds.filter((s) => s.c === p.c && s.r < p.r).sort((a, b) => b.r - a.r)[0]
     if (blocker && (!target || blocker.r > target.r)) {
-      if (pot === null) {
-        pot = POT_VALUE
-        seeds.splice(seeds.indexOf(blocker), 1)
-        lines.push(`第 ${p.c + 1} 列捡到种子，花盆冒出 ${POT_VALUE}`)
-        continue
-      }
-      target = zombies.filter((z) => z.c === p.c && z.r < blocker.r).sort((a, b) => b.r - a.r)[0]
+      seeds.splice(seeds.indexOf(blocker), 1)
+      const kept = pot === null || blocker.v > pot
+      if (kept) pot = blocker.v
+      lines.push(`第 ${p.c + 1} 列打掉种子 ${blocker.v}，花盆${kept ? `收进 ${blocker.v}` : `还是留 ${pot}`}`)
+      continue
     }
     if (!target) continue
     target.hp -= p.v
@@ -245,7 +244,7 @@ function finish(g: GardenState, spawn: boolean): GardenState {
   }
   if (spawn && rnd(2) === 0) {
     const spot = pickOne(emptyCells(next, 0, GRASS))
-    if (spot) next = { ...next, seeds: [...next.seeds, spot] }
+    if (spot) next = { ...next, seeds: [...next.seeds, { ...spot, v: 1 + rnd(SEED_MAX) }] }
   }
   if (next.turn > GOAL_TURNS) next = withLog({ ...next, status: 'won' }, [`撑过 ${GOAL_TURNS} 回合，这局通了`])
   return next
@@ -267,6 +266,10 @@ const isZombie = (x: unknown): x is Zombie => {
   const o = x as Zombie
   return isCell(o) && Number.isFinite(o.hp) && o.hp > 0 && Number.isFinite(o.atk) && o.atk > 0 && Number.isInteger(o.id)
 }
+const isSeed = (x: unknown): x is Seed => {
+  const o = x as Seed
+  return isCell(o) && Number.isFinite(o.v) && o.v > 0
+}
 
 /** 存档可能来自旧版本或被手改过，读进来先洗一遍 */
 export function normalize(g: GardenState | null | undefined): GardenState | null {
@@ -283,7 +286,7 @@ export function normalize(g: GardenState | null | undefined): GardenState | null
   }
   const plants = dedupe(g.plants.filter(isPlant))
   const zombies = dedupe(g.zombies.filter(isZombie))
-  const seeds = dedupe(g.seeds.filter(isCell))
+  const seeds = dedupe(g.seeds.filter(isSeed))
   const status: GardenState['status'] = g.status === 'won' || g.status === 'lost' ? g.status : 'ready'
   return {
     plants,

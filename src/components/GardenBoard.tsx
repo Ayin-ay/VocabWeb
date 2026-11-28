@@ -33,7 +33,7 @@ export function GardenBoard({ garden, onCell, onPot, onNew }: {
         >
           {z ? <span className="gz">{z.hp}</span> : null}
           {p ? <span className="gp">{p.v}</span> : null}
-          {s && !z && !p ? <span className="gs" /> : null}
+          {s && !z && !p ? <span className="gs">{s.v}</span> : null}
         </button>
       )
     }
