@@ -1,4 +1,4 @@
-import { COLS, GOAL_TURNS, GRASS, ROWS, plantAt, seedAt, zombieAt } from '../lib/garden'
+import { COLS, GRASS, ROWS, plantAt, seedAt, zombieAt } from '../lib/garden'
 import type { GardenState } from '../lib/garden'
 
 /**
@@ -49,7 +49,7 @@ export function GardenBoard({ garden, onCell, onPot, onNew }: {
       <div className="row-between gd-head">
         <span className="tag">行动 {g.energy}</span>
         <div className="row">
-          <span className="muted">第 {Math.min(g.turn, GOAL_TURNS)} / {GOAL_TURNS} 回合</span>
+          <span className="muted">第 {g.turn} 回合</span>
           {g.status === 'ready' ? (
             <button type="button" className="chip" onClick={onNew}>
               重开
@@ -70,9 +70,7 @@ export function GardenBoard({ garden, onCell, onPot, onNew }: {
         <div className="muted gd-log">{g.log[0] ?? '答对一题＝一次行动，点两格动一次'}</div>
       ) : (
         <div className="row gd-end">
-          <span className="notice" data-tone={g.status === 'won' ? 'ok' : 'warn'}>
-            {g.status === 'won' ? `撑过 ${GOAL_TURNS} 回合，这局通了` : '僵尸压进花圃，这局输了'}
-          </span>
+          <span className="notice" data-tone="warn">僵尸压进花圃 · 撑到第 {g.turn} 回合</span>
           <button type="button" className="chip" onClick={onNew}>再来一局</button>
         </div>
       )}

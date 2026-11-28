@@ -797,7 +797,7 @@ main { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
 .cd-head .kpi { font-size: 20px; }
 .cd-chips { flex-wrap: wrap; gap: 7px; margin-top: 10px; }
 .cd-now { font-size: 14px; font-weight: 600; }
-.cd-q { display: flex; flex-direction: column; }
+.cd-q { display: flex; flex-direction: column; position: relative; }
 /* 题干、判定、棋盘各占定死的一段，答题时整屏不上下跳 */
 .cd-foot { min-height: 196px; }
 .cd-slot { flex: 0 0 auto; }
@@ -830,17 +830,35 @@ main { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
 .cd-judge button.tf { padding: 16px 0; font-size: 17px; font-weight: 600; letter-spacing: 1px; }
 .cd-judge button.tf[data-t='T']:hover:not(:disabled) { border-color: var(--ok); color: var(--ok); }
 .cd-judge button.tf[data-t='F']:hover:not(:disabled) { border-color: var(--warn); color: var(--warn); }
-.cd-answer { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-weight: 600; }
+.cd-answer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; font-weight: 600; }
+.cd-verdict { padding: 2px 11px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #fff; }
+.cd-verdict[data-ok='1'] { background: var(--ok); }
+.cd-verdict[data-ok='0'] { background: var(--warn); }
 .cd-tf { font-family: var(--mono); padding: 1px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
+/* 解析一律红底红字，里面的 `代码` 也跟着换成红的底色 */
 .cd-why {
-  border-left: 3px solid var(--accent);
-  background: var(--accent-soft);
+  border-left: 3px solid var(--warn);
+  background: #f7eae6;
+  color: #8e2f1e;
   padding: 8px 12px;
   border-radius: 0 8px 8px 0;
   font-size: 14px;
   margin: 8px 0 12px;
 }
+.cd-why code { background: #edd7d1; color: inherit; }
 .cd-split { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 2px 12px; margin: 8px 0; }
+/* 判错那一下整张题卡泛红抖一下，跟 2048 满格警示共用一套动作（keyframes 在那一段） */
+.cd-q[data-shake='a'] { animation: warnShakeA 0.4s ease-out; }
+.cd-q[data-shake='b'] { animation: warnShakeB 0.4s ease-out; }
+.cd-q[data-shake='a']::after, .cd-q[data-shake='b']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  background: #c62c24;
+  pointer-events: none;
+  animation: warnFlash 0.5s ease-out forwards;
+}
 @media (max-width: 680px) {
   .cdrill { gap: 12px; }
   .cd-foot { min-height: 176px; }

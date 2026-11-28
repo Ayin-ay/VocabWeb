@@ -76,6 +76,8 @@ export function CdrillView({ app, panels = false }: { app: App; panels?: boolean
   }
 
   const masteredPercent = TOTAL ? Math.round((st.masteredAll / TOTAL) * 100) : 0
+  /** 判错时题卡抖一下：靠这个数在 a/b 之间换，动画才会每次判错都重新触发 */
+  const wrongs = s.log.reduce((n, l) => n + (l.ok ? 0 : 1), 0)
 
   return (
     <div className="cdrill" data-panels={panels ? '1' : '0'}>
@@ -134,7 +136,10 @@ export function CdrillView({ app, panels = false }: { app: App; panels?: boolean
       ) : null}
 
       {cur ? (
-        <section className="panel cd-q">
+        <section
+          className="panel cd-q"
+          data-shake={shown && !shown.ok ? (wrongs % 2 === 1 ? 'a' : 'b') : undefined}
+        >
           <div className="row-between cd-meta">
             <span className="tag">{cur.id}</span>
             <span className="muted">{cur.cn}</span>
@@ -144,6 +149,9 @@ export function CdrillView({ app, panels = false }: { app: App; panels?: boolean
             {shown ? (
               <div className="cd-reveal">
                 <div className="cd-answer">
+                  <span className="cd-verdict" data-ok={shown.ok ? '1' : '0'}>
+                    {shown.ok ? '判对' : '判错'}
+                  </span>
                   答案 <span className="cd-tf" data-a={cur.a}>{cur.a === 'T' ? '对 T' : '错 F'}</span>
                   {cur.g ? <span className="tag">错因 {cur.g}</span> : null}
                 </div>
@@ -152,9 +160,7 @@ export function CdrillView({ app, panels = false }: { app: App; panels?: boolean
                   <button type="button" className="btn-primary" onClick={() => setShown(null)}>
                     {s.queue.length ? '下一题' : '本轮练完了'}
                   </button>
-                  <span className="muted">
-                    {shown.ok ? '判对' : '判错'} · 这条连对 {s.items[cur.id]?.streak ?? 0}/{STREAK}
-                  </span>
+                  <span className="muted">这条连对 {s.items[cur.id]?.streak ?? 0}/{STREAK}</span>
                 </div>
               </div>
             ) : (

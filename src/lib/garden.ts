@@ -3,14 +3,13 @@ export const COLS = 5
 export const GRASS = 5
 export const SOIL = 2
 export const ROWS = GRASS + SOIL
-/** 撑过这么多回合算通关 */
-export const GOAL_TURNS = 20
-/** 开局花盆里那颗种子的点数 */
+/** 花盆里那颗种子的点数 */
 export const POT_START = 1
-/** 场上刷出来的种子点数 1..3 */
-export const SEED_MAX = 3
 /** 每这么多回合从草地顶部落一只新僵尸 */
 export const SPAWN_EVERY = 3
+/** 种子点数与僵尸血量的档位从这里放开：前 12 回合只有 1 点种子和 2 血僵尸 */
+export const SEED_TWO_FROM = 13
+export const SEED_THREE_FROM = 25
 
 export interface Plant {
   r: number
@@ -52,7 +51,7 @@ export interface GardenState {
   /** 答对攒下来的行动次数 */
   energy: number
   turn: number
-  status: 'ready' | 'won' | 'lost'
+  status: 'ready' | 'lost'
   sel: Sel
   log: string[]
   nextId: number
@@ -228,25 +227,36 @@ function zombiePhase(g: GardenState): GardenState {
   return withLog({ ...g, plants, zombies, status: lost ? 'lost' : g.status }, lines)
 }
 
-/** 回合数、新僵尸、新种子、通关判定 */
+/** 越往后才越放开出得了大点数的种子、大血量的僵尸 */
+function tier(turn: number): number {
+  return turn < SEED_TWO_FROM ? 1 : turn < SEED_THREE_FROM ? 2 : 3
+}
+
+/** 开头十几回合只会刷 1 点种子 */
+export function seedValue(turn: number): number {
+  return 1 + rnd(tier(turn))
+}
+
+/** 回合数、新僵尸、新种子：回合没有上限，僵尸越堆越多 */
 function finish(g: GardenState, spawn: boolean): GardenState {
   if (g.status !== 'ready') return { ...g, sel: null }
   let next: GardenState = { ...g, turn: g.turn + 1, sel: null }
-  if (spawn && next.turn % SPAWN_EVERY === 0 && next.turn < GOAL_TURNS) {
+  if (spawn && next.turn % SPAWN_EVERY === 0) {
     const spot = pickOne(emptyCells(next, 0, 1))
     if (spot) {
-      const hp = 2 + rnd(3) * 2
+      const t = tier(next.turn)
+      const hp = 2 + rnd(t) * 2
+      const atk = t === 1 ? 1 : 1 + rnd(2)
       next = withLog(
-        { ...next, zombies: [...next.zombies, { id: next.nextId, r: spot.r, c: spot.c, hp, atk: 1 + rnd(2) }], nextId: next.nextId + 1 },
+        { ...next, zombies: [...next.zombies, { id: next.nextId, r: spot.r, c: spot.c, hp, atk }], nextId: next.nextId + 1 },
         [`顶上落下一只 ${hp} 血的僵尸`]
       )
     }
   }
   if (spawn && rnd(2) === 0) {
     const spot = pickOne(emptyCells(next, 0, GRASS))
-    if (spot) next = { ...next, seeds: [...next.seeds, { ...spot, v: 1 + rnd(SEED_MAX) }] }
+    if (spot) next = { ...next, seeds: [...next.seeds, { ...spot, v: seedValue(next.turn) }] }
   }
-  if (next.turn > GOAL_TURNS) next = withLog({ ...next, status: 'won' }, [`撑过 ${GOAL_TURNS} 回合，这局通了`])
   return next
 }
 
@@ -287,7 +297,7 @@ export function normalize(g: GardenState | null | undefined): GardenState | null
   const plants = dedupe(g.plants.filter(isPlant))
   const zombies = dedupe(g.zombies.filter(isZombie))
   const seeds = dedupe(g.seeds.filter(isSeed))
-  const status: GardenState['status'] = g.status === 'won' || g.status === 'lost' ? g.status : 'ready'
+  const status: GardenState['status'] = g.status === 'lost' ? 'lost' : 'ready'
   return {
     plants,
     zombies,
