@@ -31,7 +31,7 @@ const ok = (cond: boolean, msg: string) => {
 
 // 教材那十一批拍照词表是基准，条数一动就说明解析出过问题；四级这类新词库只要求成库
 const TEXTBOOK = ALL.filter((w) => w.unitId !== 'CET4' && w.unitId !== CUSTOM_UNIT)
-ok(TEXTBOOK.length === 983, `拍照录入的教材词条 ${TEXTBOOK.length} 条，应为 983`)
+ok(TEXTBOOK.length === 1027, `拍照录入的教材词条 ${TEXTBOOK.length} 条，应为 1027`)
 // 教材是分本的：一个单元有 Reading One / Reading Two 两张词表，各自成一个可选词库
 // B 号只是拍照批次、只活在词条 id 前缀里；界面上说的是「第几本 Unit 几」，两者可以不一致（B3U6 是第二本的 Unit 6）
 ok(
@@ -68,7 +68,7 @@ ok(ALL.every((w) => w.en && w.zh), '有空字段')
   const pending = LIBS.filter((l) => l.reading === 0 && l.unitId !== 'CET4' && !l.custom)
   ok(pending.length === 7 && pending.every((l) => /^第\d本 Unit \d · 待归类$/.test(l.label)),
     `待归类的批次要写成「第几本 Unit 几 · 待归类」，不许再露批次号：${pending.map((l) => l.label).join(' | ')}`)
-  ok(SHARED_COUNT === 284, `共有词形判成 ${SHARED_COUNT} 个，应为 284`)
+  ok(SHARED_COUNT === 294, `共有词形判成 ${SHARED_COUNT} 个，应为 294`)
 }
 
 {
@@ -129,6 +129,18 @@ ok(ALL.every((w) => w.en && w.zh), '有空字段')
   // 专名三条全在 Reading One：靠节末那一行 #Reading 2 声明两张表，解析器不许把它当成漏标
   ok(r2!.ids.every((id) => !id.includes('-names-')), '第三本 Unit 5 的专名只在 Reading One 出现')
   ok(LIB_MIGRATION.get('B3U5')?.join() === 'B3U5R1,B3U5R2', '新批次拆表后旧批次号也要能展开')
+}
+
+{
+  // 第三本的 Unit 6（Live longer，p.160–162）只拍到 Reading One 那一整张，Reading Two 的页他没打算补拍，先按现状成库
+  const r1 = LIB_BY_ID.get('B4U6R1')
+  ok(r1 && r1.reading === 1 && r1.ids.length === 44, `第三本 Unit 6 该是一张 44 条的 Reading One 词表（${r1?.ids.length ?? 0}）`)
+  ok(!LIB_BY_ID.has('B4U6R2') && !LIB_BY_ID.has('B4U6'), '只有一张词表时不许冒出空的 Reading Two，也不许退回整批一库')
+  ok(r1!.label === '第3本 Unit 6 · Reading One' && r1!.short === '本3U6·R1', `要跟第二本的 Unit 6 分开：${r1!.label} / ${r1!.short}`)
+  ok(r1!.ids.every((id) => id.startsWith('B4U6-')), '词条 id 前缀照批次号 B4U6 写，跟显示的本号无关')
+  ok(wordsOf('B4U6', 'words').length === 33 && wordsOf('B4U6', 'phrases').length === 11, '第3本 Unit 6 是单词 33 + 词语 11')
+  ok(WORD_BY_ID.get('B4U6-words-1')?.en === 'disclose' && WORD_BY_ID.get('B4U6-words-33')?.en === 'bucket list',
+    '序号要落在 disclose … bucket list 上，补拍 Reading Two 时从 34 号往后接')
 }
 
 const KINDS: QuizKind[] = ['en2cn', 'cn2en', 'spelling', 'dictation', 'matching']

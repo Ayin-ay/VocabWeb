@@ -1,7 +1,7 @@
 {
   "source": "《新视野大学英语》各单元 Reading One / Reading Two 课后词表（拍照提取）+ 大学英语四级大纲词表（CET4）",
   "builtAt": "2026-11-30",
-  "total": 5520,
+  "total": 5564,
   "units": [
     {
       "id": "B1U1",
@@ -8334,6 +8334,394 @@
           "declared": [
             1,
             2
+          ]
+        }
+      ],
+      "pending": false
+    },
+    {
+      "id": "B4U6",
+      "book": 3,
+      "unit": 6,
+      "label": "第3本 Unit 6",
+      "short": "本3U6",
+      "sections": [
+        {
+          "match": {},
+          "key": "words",
+          "label": "单词",
+          "title": "单词(New words)",
+          "entries": [
+            {
+              "id": "B4U6-words-1",
+              "num": 1,
+              "reading": 1,
+              "en": "disclose",
+              "pos": "vt.",
+              "zh": "透露；揭露；泄露"
+            },
+            {
+              "id": "B4U6-words-2",
+              "num": 2,
+              "reading": 1,
+              "en": "codger",
+              "pos": "n.",
+              "zh": "老家伙；老东西"
+            },
+            {
+              "id": "B4U6-words-3",
+              "num": 3,
+              "reading": 1,
+              "en": "commonplace",
+              "pos": "a.",
+              "zh": "常见的；屡见不鲜的"
+            },
+            {
+              "id": "B4U6-words-4",
+              "num": 4,
+              "reading": 1,
+              "en": "replacement",
+              "pos": "n.",
+              "zh": "替代品；替换物"
+            },
+            {
+              "id": "B4U6-words-5",
+              "num": 5,
+              "reading": 1,
+              "en": "abolish",
+              "pos": "vt.",
+              "zh": "废止；废除；取消"
+            },
+            {
+              "id": "B4U6-words-6",
+              "num": 6,
+              "reading": 1,
+              "en": "suspend",
+              "pos": "vt.",
+              "zh": "暂停；中止"
+            },
+            {
+              "id": "B4U6-words-7",
+              "num": 7,
+              "reading": 1,
+              "en": "optimist",
+              "pos": "n.",
+              "zh": "乐观者；乐观主义者"
+            },
+            {
+              "id": "B4U6-words-8",
+              "num": 8,
+              "reading": 1,
+              "en": "prolong",
+              "pos": "vt.",
+              "zh": "延长，拉长，拖长（感觉或活动）"
+            },
+            {
+              "id": "B4U6-words-9",
+              "num": 9,
+              "reading": 1,
+              "en": "immediate",
+              "pos": "a.",
+              "zh": "目前的；当下的；紧迫的；立刻的；即刻的"
+            },
+            {
+              "id": "B4U6-words-10",
+              "num": 10,
+              "reading": 1,
+              "en": "inaccessible",
+              "pos": "a.",
+              "zh": "得不到的；难懂的；难达到的；不可及的"
+            },
+            {
+              "id": "B4U6-words-11",
+              "num": 11,
+              "reading": 1,
+              "en": "discriminate",
+              "pos": "vi.",
+              "zh": "（不公正地）区别对待，歧视"
+            },
+            {
+              "id": "B4U6-words-12",
+              "num": 12,
+              "reading": 1,
+              "en": "whip",
+              "pos": "n.",
+              "zh": "鞭子"
+            },
+            {
+              "id": "B4U6-words-13",
+              "num": 13,
+              "reading": 1,
+              "en": "youthfully",
+              "pos": "ad.",
+              "zh": "年轻地；像年轻人地；具有年轻人特点地"
+            },
+            {
+              "id": "B4U6-words-14",
+              "num": 14,
+              "reading": 1,
+              "en": "vigorous",
+              "pos": "a.",
+              "zh": "强健的；精力旺盛的；强度大的；积极的"
+            },
+            {
+              "id": "B4U6-words-15",
+              "num": 15,
+              "reading": 1,
+              "en": "hidebound",
+              "pos": "a.",
+              "zh": "古板的，守旧的（含贬义）"
+            },
+            {
+              "id": "B4U6-words-16",
+              "num": 16,
+              "reading": 1,
+              "en": "recapture",
+              "pos": "vt.",
+              "zh": "使重温；使再次经历"
+            },
+            {
+              "id": "B4U6-words-17",
+              "num": 17,
+              "reading": 1,
+              "en": "portfolio career",
+              "pos": "n.",
+              "zh": "组合型职业"
+            },
+            {
+              "id": "B4U6-words-18",
+              "num": 18,
+              "reading": 1,
+              "en": "accordingly",
+              "pos": "ad.",
+              "zh": "相应地"
+            },
+            {
+              "id": "B4U6-words-19",
+              "num": 19,
+              "reading": 1,
+              "en": "laborer",
+              "pos": "n.",
+              "zh": "体力劳动者；工人"
+            },
+            {
+              "id": "B4U6-words-20",
+              "num": 20,
+              "reading": 1,
+              "en": "accountant",
+              "pos": "n.",
+              "zh": "会计师；会计"
+            },
+            {
+              "id": "B4U6-words-21",
+              "num": 21,
+              "reading": 1,
+              "en": "speculation",
+              "pos": "n.",
+              "zh": "猜测；推测"
+            },
+            {
+              "id": "B4U6-words-22",
+              "num": 22,
+              "reading": 1,
+              "en": "trap",
+              "pos": "n.",
+              "zh": "牢笼；困境；（捕捉动物的）夹子，罗网，陷阱"
+            },
+            {
+              "id": "B4U6-words-23",
+              "num": 23,
+              "reading": 1,
+              "en": "eternal",
+              "pos": "a.",
+              "zh": "永远的；永恒的"
+            },
+            {
+              "id": "B4U6-words-24",
+              "num": 24,
+              "reading": 1,
+              "en": "wither",
+              "pos": "v.",
+              "zh": "枯萎；干枯"
+            },
+            {
+              "id": "B4U6-words-25",
+              "num": 25,
+              "reading": 1,
+              "en": "cicada",
+              "pos": "n.",
+              "zh": "蝉"
+            },
+            {
+              "id": "B4U6-words-26",
+              "num": 26,
+              "reading": 1,
+              "en": "caution",
+              "pos": "v.",
+              "zh": "警告；告诫；提醒"
+            },
+            {
+              "id": "B4U6-words-27",
+              "num": 27,
+              "reading": 1,
+              "en": "terrific",
+              "pos": "a.",
+              "zh": "极好的；极棒的"
+            },
+            {
+              "id": "B4U6-words-28",
+              "num": 28,
+              "reading": 1,
+              "en": "cram",
+              "pos": "vt.",
+              "zh": "把…塞进（小空间）；硬塞"
+            },
+            {
+              "id": "B4U6-words-29",
+              "num": 29,
+              "reading": 1,
+              "en": "cope",
+              "pos": "vi.",
+              "zh": "（成功地）应付，对付"
+            },
+            {
+              "id": "B4U6-words-30",
+              "num": 30,
+              "reading": 1,
+              "en": "mortal",
+              "pos": "a.",
+              "zh": "不会长生不死的；终有一死的"
+            },
+            {
+              "id": "B4U6-words-31",
+              "num": 31,
+              "reading": 1,
+              "en": "immortality",
+              "pos": "n.",
+              "zh": "永生；长存；永恒"
+            },
+            {
+              "id": "B4U6-words-32",
+              "num": 32,
+              "reading": 1,
+              "en": "fantasist",
+              "pos": "n.",
+              "zh": "幻想家；空想家；不切实际者"
+            },
+            {
+              "id": "B4U6-words-33",
+              "num": 33,
+              "reading": 1,
+              "en": "bucket list",
+              "pos": "n.",
+              "zh": "人生心愿清单"
+            }
+          ],
+          "named": null,
+          "hits": {},
+          "declared": [
+            1
+          ]
+        },
+        {
+          "match": {},
+          "key": "phrases",
+          "label": "词语",
+          "title": "词语(Phrases and expressions)",
+          "entries": [
+            {
+              "id": "B4U6-phrases-1",
+              "num": 1,
+              "reading": 1,
+              "en": "cheat death / fate, etc.",
+              "pos": "",
+              "zh": "死里逃生；逃脱厄运等"
+            },
+            {
+              "id": "B4U6-phrases-2",
+              "num": 2,
+              "reading": 1,
+              "en": "over the hill",
+              "pos": "",
+              "zh": "不再年轻；人老珠黄"
+            },
+            {
+              "id": "B4U6-phrases-3",
+              "num": 3,
+              "reading": 1,
+              "en": "on offer",
+              "pos": "",
+              "zh": "可买到的；供使用的；提供的"
+            },
+            {
+              "id": "B4U6-phrases-4",
+              "num": 4,
+              "reading": 1,
+              "en": "on the / your / its way",
+              "pos": "",
+              "zh": "即将到达（发生）"
+            },
+            {
+              "id": "B4U6-phrases-5",
+              "num": 5,
+              "reading": 1,
+              "en": "be in the cards",
+              "pos": "",
+              "zh": "很可能发生"
+            },
+            {
+              "id": "B4U6-phrases-6",
+              "num": 6,
+              "reading": 1,
+              "en": "wear out",
+              "pos": "",
+              "zh": "用坏；（使）磨损"
+            },
+            {
+              "id": "B4U6-phrases-7",
+              "num": 7,
+              "reading": 1,
+              "en": "set up shop",
+              "pos": "",
+              "zh": "开业"
+            },
+            {
+              "id": "B4U6-phrases-8",
+              "num": 8,
+              "reading": 1,
+              "en": "run in the family",
+              "pos": "",
+              "zh": "（某种品质、疾病、技能等）在家族中遗传，是家族特征"
+            },
+            {
+              "id": "B4U6-phrases-9",
+              "num": 9,
+              "reading": 1,
+              "en": "the whip hand",
+              "pos": "",
+              "zh": "支配权；控制权"
+            },
+            {
+              "id": "B4U6-phrases-10",
+              "num": 10,
+              "reading": 1,
+              "en": "round out",
+              "pos": "",
+              "zh": "（尤指通过增加另一特点而）使更加完美；彻底完成"
+            },
+            {
+              "id": "B4U6-phrases-11",
+              "num": 11,
+              "reading": 1,
+              "en": "draw up",
+              "pos": "",
+              "zh": "起草，拟定（名单、合同等）"
+            }
+          ],
+          "named": null,
+          "hits": {},
+          "declared": [
+            1
           ]
         }
       ],
