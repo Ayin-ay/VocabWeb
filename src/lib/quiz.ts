@@ -45,7 +45,7 @@ export const sameSpelling = (a: string, b: string): boolean => {
   return x === y || x.replace(/-/g, '') === y.replace(/-/g, '')
 }
 
-/** 干扰项优先同单元同分节（词性、主题接近），不够再全库补 */
+/** 干扰项优先同单元同分节（词性、主题接近），不够再补同一本书的，最后全库补 */
 function distractors(target: Word, all: Word[], field: 'zh' | 'en', need: number): string[] {
   // 自建词是玩家私人写的，别人那道题的干扰项里不许冒出它：查无此词的选项一出现这题就没法做
   const pool = target.unitId === CUSTOM_UNIT ? all : all.filter((w) => w.unitId !== CUSTOM_UNIT)

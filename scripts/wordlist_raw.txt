@@ -1,4 +1,5 @@
 B1U1
+#Book 1
 一、单词(New Words)
 1. adventurous a. 喜欢冒险的；有冒险精
 神的；大胆创新的
@@ -125,6 +126,7 @@ B1U1
 3. Secretary of State （美国政府的）国务
 卿（主要负责外交事务）
 B1U2
+#Book 1
 一、单词(New words)
 1. absurd a. 荒唐的；愚蠢的
 2. abuse n. 虐待
@@ -246,6 +248,7 @@ B1U2
 8. Thorstein Veblen 索尔斯坦·凡勃伦（美
 国经济学家、社会学家）
 B1U3
+#Book 1
 一、单词(New words)
 1. athletic a. 强壮的；擅长运动的
 2. athleticism n. 运动能力
@@ -338,6 +341,7 @@ v. （尤因惊讶或疼痛而）大声吸气，倒抽
 内
 9. work against 有效地对抗；击败
 B1U4
+#Book 1
 一、单词(New words)
 1. abundant a. 充裕的；丰富的
 2. aisle n. 通道；过道
@@ -445,6 +449,7 @@ B1U4
 三、专有名词(Proper names)
 1. Indian Ocean 印度洋
 B2U1
+#Book 2
 一、单词(New words)
 #Reading 2: millennial, reminisce, regretfully, remark, phenomenon, outpouring, spontaneous, amazement, hardship, downturn, per annum, sole, capacity, youngster, sophisticated, lifestyle, individualistic, entrepreneurial, confident, considerable, daunting, navigate, attribute, savvy, progressive, deem, self-centered, entitled, consumption, forecast, aspiration, furthermore, e-commerce, trendy, craze
 1. accomplish vt. （尤指通过努力）完成，
@@ -611,6 +616,7 @@ Intellectual
 Property
 Organization (WIPO) 世界知识产权组织
 B2U2
+#Book 2
 一、单词(New words)
 1. aboard ad./prep. 在船（飞机、火车）上；
 上（船、飞机、火车）
@@ -786,6 +792,7 @@ Monument 约翰迪化石层国家遗址（美国
 16. Vidin 维丁（保加利亚城市）
 17. Vietnam 越南（亚洲国家）
 B2U3
+#Book 2
 一、单词(New words)
 1. accessible a. 易得到的；易使用的；易
 到达的；易进入的
@@ -914,6 +921,7 @@ B2U3
 12. take sth. out on sb. 向（某人）发泄（不
 满等）；拿（某人）出气
 B2U4
+#Book 2
 一、单词(New words)
 1. acquisition n. 购置物；获得物；（知识、
 技能的）获得，习得
@@ -1026,6 +1034,7 @@ B2U4
 7. the Middle East 中东（一般泛指欧、亚、
 非三洲连接的地区）
 B2U5
+#Book 2
 一、单词(New words)
 #Reading 1
 1. console vt. 安慰；慰藉
@@ -1121,7 +1130,115 @@ B2U5
 #Reading 2
 5. Bangor University 班戈大学（英国大学，位于威尔士）
 
+B3U5
+#Book 3
+一、单词(New words)
+#Reading 1
+1. epic a. 漫长而艰难的；英雄的；英勇的；史诗般的
+2. jagged a. 凹凸不平的；锯齿状的
+3. haze n. 烟雾；霾
+4. tinge vt. 着淡色于…；使带有一点（情绪、特质等）
+5. shade n. （色彩）浓淡，深浅，色度；背阴处；阴凉处
+6. abiding a. （感情或信念等）长久的，持久的
+7. scholar n. （尤指精于某一学科的）学者
+8. conqueror n. 征服者
+9. swerve vi. （为避免碰撞）突然转向一边
+10. shimmy vi. 一摇一摆地走（移动）
+11. trundle v. （使）缓慢移动
+12. caravan n. （尤指穿越沙漠地带的）旅行队，商队；（带有食宿设备的）旅行拖车
+13. spice n. 香料
+14. fell vt. 击倒（某人）；砍伐（树木）
+15. peril n. （某活动或情境的）危险，凶险；巨大的危险（尤指受损或被杀）
+16. climatic a. 气候的
+17. traverse vt. 跨过；穿过；横越；横穿
+18. hostile a. 敌人的；敌方的；怀有敌意的；敌对的
+19. territory n. 领土；版图；领地
+20. persist v. 坚持；执意
+21. thirst n. 渴；口渴
+22. ideology n. 思想（体系）；思想意识
+23. allure n. 诱惑；魅力；吸引力
+24. intrinsic a. 本质的；内在的；固有的
+25. romance n. 传奇色彩；浪漫情调；罗曼史；风流韵事
+26. interpret v. 把…理解（解释）为；口译
+27. durable a. 持久的；耐用的
+28. testament n. 是…的证据；是…的证明
+29. dazzle vt. 使…倾倒；（因强光、闪烁等）使…目眩，使…眼花缭乱
+30. retrace vt. 重走（别人走过的路程）；原路返回；折返
+31. Buddhist a./n. 佛教的；佛教徒
+32. grotto n. 小洞穴
+33. drift vi. 缓缓移动；缓慢行走；漂流；漂移
+34. scenic a. 景色优美的
+35. formation n. （岩石或云朵的）形成物；形状；（新组织或团体的）构成；组成
+36. oasis n. （沙漠中的）绿洲
+37. dune n. （海边或沙漠中的）沙丘
+38. ridge n. 山脊
+39. superhighway n. （比喻）高速公路
+40. stretch vi. 延伸；绵延
+41. catapult vt. 把…弹（射）出去
+42. awe n. 崇敬；赞叹
+43. sorrow n. 令人悲伤的事；不幸；悲伤；悲痛
+44. hazardous a. 危险的；有害的
+45. bleak a. 光秃的；荒凉的；索然无味的
+46. formidable a. 令人敬畏的；可怕的
+47. harsh a. 恶劣的；艰苦的；严酷的；刺眼的；耀眼的
+48. starvation n. 饥饿；挨饿；饿死
+49. civilization n. 文明（社会）
+50. precede vt. 先于…（发生或出现）
+51. endurance n. （忍）耐力
+#Reading 2
+52. aviator n. 飞机驾驶员；飞行员
+53. aircraft n. 飞机；航空器；飞行器
+54. fashionable a. （尤指短期内）时髦的，流行的
+55. meaningless a. 无目的的；无意义的；无价值的；不重要的
+56. functional a. 实用的
+57. accessory n. 装饰物，小配件（如手袋、皮带、珠宝等）；附件；配件；附属品
+58. apparel n. 衣服
+59. unremarked a. 不受注意的；未被注意的
+60. populate vt. 居住于
+61. inclusion n. 包含；包括
+62. distinctly ad. 十分；清楚地；明显地
+63. catalogue vt. 为…编目录；把…列入目录中；n. 目录
+64. curate vt. 策划组织（展览、表演、音乐会等）
+65. devoid a. 毫无某物；完全没有某物
+66. affective a. 情感的
+67. inscribe vt. （尤指在石头或硬币表面）雕刻，印刷，题写
+68. tangible a. 确凿的；明显的；实在的
+69. coalesce vi. 联合；合并
+70. fibre n. （用来做绳子、布等的）纤维；（植物的）纤维，食物纤维
+71. stitch n. （缝纫中的）一针；缝
+72. connectedness n. 相互联系；社会关系
+73. priceless a. 极其贵重的；极其重要的
+74. conservation n. 保存；保护；节约；（动植物、森林等的）保护
+75. accession vt. 将（图书馆、博物馆等的新书、新展品）登记入册
+76. incumbent a. 有责任的；有义务的；必须履行的
+77. guardian n. 维护者；保卫者；监护人
+78. album n. （收存照片、邮票等的）簿，册；（歌曲或音乐的）专辑
+79. organically ad. 自然地；持续地；不使用化肥地；有机地；绿色地
+80. scattered a. 分散的；稀疏的
+81. cabinet n. （有拉门、搁板或抽屉的）储藏柜，陈列柜
+82. festivity n. 庆祝活动；庆典
+83. uniqueness n. 不同寻常；独特；独一无二
+84. thread n. （缝衣服的）线
+85. iteration n. 重复
+86. purposefully ad. 有目的地；有决心地；果断地
+二、词语(Phrases and expressions)
+#Reading 1
+1. trick sb. into sth. / doing sth. 用计诱使某人做某事
+2. set sail (from / to / for ...) 起航
+3. during / in / throughout / over the course of sth. 在…期间
+4. contend with （不得不）处理问题，对付困境
+#Reading 2
+5. in existence 存在
+6. it is incumbent upon / on sb. to do sth. 做某事是某人的职务（责任）
+7. pass away 去世；离世
+三、专有名词(Proper names)
+#Reading 1
+1. Marco Polo 马可·波罗（意大利旅行家）
+2. Common Era 公元
+3. Constantinople 君士坦丁堡（伊斯坦布尔的旧称）
+#Reading 2
 B3U6
+#Book 2
 一、单词(New words)
 #Reading 1
 1. whole wheat a. 用全麦面粉做的

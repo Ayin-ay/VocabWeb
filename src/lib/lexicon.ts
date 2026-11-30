@@ -77,6 +77,9 @@ function attach(u: LexUnit, lib: LibRef, section: SectionKey, e: LexEntry): Word
  * 一个可选词库 = 一张词表。一个教材批次要么整批一库（还没按 Reading 归类），
  * 要么拆成 Reading One / Reading Two 两库；四级整表一库。
  * 拆表只动词库归属，词条 id 一律冻结，所以旧存档里每一条进度都还在原词上。
+ * 界面上说的是「第几本 Unit 几」（全名和短名都从 u.label / u.short 来），
+ * 批次号 B 只活在词条 id 前缀里，不再出现在任何一处显示上。
+ * 词库 id 仍然由批次号拼出来（B3U6R1），那是存档的 key，跟本号可以不一致。
  */
 interface LibRef {
   id: string
@@ -93,7 +96,7 @@ function libsOfUnit(u: LexUnit): Map<number, LibRef> {
   for (const r of readings) {
     if (r === 0) {
       map.set(r, u.pending
-        ? { id: u.id, label: `${u.id} · 待归类`, short: u.id }
+        ? { id: u.id, label: `${u.label} · 待归类`, short: u.short }
         : { id: u.id, label: u.label, short: u.short })
     } else {
       map.set(r, { id: `${u.id}R${r}`, label: `${u.label} · Reading ${READING_EN[r] ?? r}`, short: `${u.short}·R${r}` })

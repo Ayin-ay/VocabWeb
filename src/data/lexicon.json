@@ -1,14 +1,14 @@
 {
   "source": "《新视野大学英语》各单元 Reading One / Reading Two 课后词表（拍照提取）+ 大学英语四级大纲词表（CET4）",
-  "builtAt": "2026-11-28",
-  "total": 5424,
+  "builtAt": "2026-11-30",
+  "total": 5520,
   "units": [
     {
       "id": "B1U1",
       "book": 1,
       "unit": 1,
-      "label": "Unit 1",
-      "short": "U1",
+      "label": "第1本 Unit 1",
+      "short": "本1U1",
       "sections": [
         {
           "match": {},
@@ -522,7 +522,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         },
         {
           "match": {},
@@ -684,7 +685,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         },
         {
           "match": {},
@@ -718,7 +720,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         }
       ],
       "pending": true
@@ -727,8 +730,8 @@
       "id": "B1U2",
       "book": 1,
       "unit": 2,
-      "label": "Unit 2",
-      "short": "U2",
+      "label": "第1本 Unit 2",
+      "short": "本1U2",
       "sections": [
         {
           "match": {},
@@ -1266,7 +1269,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         },
         {
           "match": {},
@@ -1372,7 +1376,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         },
         {
           "match": {},
@@ -1446,7 +1451,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         }
       ],
       "pending": true
@@ -1455,8 +1461,8 @@
       "id": "B1U3",
       "book": 1,
       "unit": 3,
-      "label": "Unit 3",
-      "short": "U3",
+      "label": "第1本 Unit 3",
+      "short": "本1U3",
       "sections": [
         {
           "match": {},
@@ -1914,7 +1920,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         },
         {
           "match": {},
@@ -1996,7 +2003,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         }
       ],
       "pending": true
@@ -2005,8 +2013,8 @@
       "id": "B1U4",
       "book": 1,
       "unit": 4,
-      "label": "Unit 4",
-      "short": "U4",
+      "label": "第1本 Unit 4",
+      "short": "本1U4",
       "sections": [
         {
           "match": {},
@@ -2496,7 +2504,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         },
         {
           "match": {},
@@ -2578,7 +2587,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         },
         {
           "match": {},
@@ -2596,7 +2606,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         }
       ],
       "pending": true
@@ -2605,8 +2616,8 @@
       "id": "B2U1",
       "book": 2,
       "unit": 1,
-      "label": "Unit 1",
-      "short": "U1",
+      "label": "第2本 Unit 1",
+      "short": "本2U1",
       "sections": [
         {
           "match": {},
@@ -3278,7 +3289,8 @@
               "pos": "a.",
               "zh": "顽强的；不屈不挠的；坚持不懈的"
             }
-          ]
+          ],
+          "declared": []
         },
         {
           "match": {},
@@ -3358,7 +3370,8 @@
               "pos": "",
               "zh": "并不奇怪；不足为奇"
             }
-          ]
+          ],
+          "declared": []
         },
         {
           "match": {},
@@ -3406,7 +3419,8 @@
               "pos": "",
               "zh": "世界知识产权组织"
             }
-          ]
+          ],
+          "declared": []
         }
       ],
       "pending": false
@@ -3415,8 +3429,8 @@
       "id": "B2U2",
       "book": 2,
       "unit": 2,
-      "label": "Unit 2",
-      "short": "U2",
+      "label": "第2本 Unit 2",
+      "short": "本2U2",
       "sections": [
         {
           "match": {},
@@ -4090,7 +4104,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         },
         {
           "match": {},
@@ -4244,7 +4259,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         },
         {
           "match": {},
@@ -4390,7 +4406,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         }
       ],
       "pending": true
@@ -4399,8 +4416,8 @@
       "id": "B2U3",
       "book": 2,
       "unit": 3,
-      "label": "Unit 3",
-      "short": "U3",
+      "label": "第2本 Unit 3",
+      "short": "本2U3",
       "sections": [
         {
           "match": {},
@@ -4986,7 +5003,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         },
         {
           "match": {},
@@ -5092,7 +5110,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         }
       ],
       "pending": true
@@ -5101,8 +5120,8 @@
       "id": "B2U4",
       "book": 2,
       "unit": 4,
-      "label": "Unit 4",
-      "short": "U4",
+      "label": "第2本 Unit 4",
+      "short": "本2U4",
       "sections": [
         {
           "match": {},
@@ -5608,7 +5627,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         },
         {
           "match": {},
@@ -5682,7 +5702,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         },
         {
           "match": {},
@@ -5748,7 +5769,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         }
       ],
       "pending": true
@@ -5757,8 +5779,8 @@
       "id": "B2U5",
       "book": 2,
       "unit": 5,
-      "label": "Unit 5",
-      "short": "U5",
+      "label": "第2本 Unit 5",
+      "short": "本2U5",
       "sections": [
         {
           "match": {},
@@ -6344,7 +6366,11 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": [
+            1,
+            2
+          ]
         },
         {
           "match": {},
@@ -6418,7 +6444,11 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": [
+            1,
+            2
+          ]
         },
         {
           "match": {},
@@ -6468,17 +6498,841 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": [
+            1,
+            2
+          ]
+        }
+      ],
+      "pending": false
+    },
+    {
+      "id": "B3U5",
+      "book": 3,
+      "unit": 5,
+      "label": "第3本 Unit 5",
+      "short": "本3U5",
+      "sections": [
+        {
+          "match": {},
+          "key": "words",
+          "label": "单词",
+          "title": "单词(New words)",
+          "entries": [
+            {
+              "id": "B3U5-words-1",
+              "num": 1,
+              "reading": 1,
+              "en": "epic",
+              "pos": "a.",
+              "zh": "漫长而艰难的；英雄的；英勇的；史诗般的"
+            },
+            {
+              "id": "B3U5-words-2",
+              "num": 2,
+              "reading": 1,
+              "en": "jagged",
+              "pos": "a.",
+              "zh": "凹凸不平的；锯齿状的"
+            },
+            {
+              "id": "B3U5-words-3",
+              "num": 3,
+              "reading": 1,
+              "en": "haze",
+              "pos": "n.",
+              "zh": "烟雾；霾"
+            },
+            {
+              "id": "B3U5-words-4",
+              "num": 4,
+              "reading": 1,
+              "en": "tinge",
+              "pos": "vt.",
+              "zh": "着淡色于…；使带有一点（情绪、特质等）"
+            },
+            {
+              "id": "B3U5-words-5",
+              "num": 5,
+              "reading": 1,
+              "en": "shade",
+              "pos": "n.",
+              "zh": "（色彩）浓淡，深浅，色度；背阴处；阴凉处"
+            },
+            {
+              "id": "B3U5-words-6",
+              "num": 6,
+              "reading": 1,
+              "en": "abiding",
+              "pos": "a.",
+              "zh": "（感情或信念等）长久的，持久的"
+            },
+            {
+              "id": "B3U5-words-7",
+              "num": 7,
+              "reading": 1,
+              "en": "scholar",
+              "pos": "n.",
+              "zh": "（尤指精于某一学科的）学者"
+            },
+            {
+              "id": "B3U5-words-8",
+              "num": 8,
+              "reading": 1,
+              "en": "conqueror",
+              "pos": "n.",
+              "zh": "征服者"
+            },
+            {
+              "id": "B3U5-words-9",
+              "num": 9,
+              "reading": 1,
+              "en": "swerve",
+              "pos": "vi.",
+              "zh": "（为避免碰撞）突然转向一边"
+            },
+            {
+              "id": "B3U5-words-10",
+              "num": 10,
+              "reading": 1,
+              "en": "shimmy",
+              "pos": "vi.",
+              "zh": "一摇一摆地走（移动）"
+            },
+            {
+              "id": "B3U5-words-11",
+              "num": 11,
+              "reading": 1,
+              "en": "trundle",
+              "pos": "v.",
+              "zh": "（使）缓慢移动"
+            },
+            {
+              "id": "B3U5-words-12",
+              "num": 12,
+              "reading": 1,
+              "en": "caravan",
+              "pos": "n.",
+              "zh": "（尤指穿越沙漠地带的）旅行队，商队；（带有食宿设备的）旅行拖车"
+            },
+            {
+              "id": "B3U5-words-13",
+              "num": 13,
+              "reading": 1,
+              "en": "spice",
+              "pos": "n.",
+              "zh": "香料"
+            },
+            {
+              "id": "B3U5-words-14",
+              "num": 14,
+              "reading": 1,
+              "en": "fell",
+              "pos": "vt.",
+              "zh": "击倒（某人）；砍伐（树木）"
+            },
+            {
+              "id": "B3U5-words-15",
+              "num": 15,
+              "reading": 1,
+              "en": "peril",
+              "pos": "n.",
+              "zh": "（某活动或情境的）危险，凶险；巨大的危险（尤指受损或被杀）"
+            },
+            {
+              "id": "B3U5-words-16",
+              "num": 16,
+              "reading": 1,
+              "en": "climatic",
+              "pos": "a.",
+              "zh": "气候的"
+            },
+            {
+              "id": "B3U5-words-17",
+              "num": 17,
+              "reading": 1,
+              "en": "traverse",
+              "pos": "vt.",
+              "zh": "跨过；穿过；横越；横穿"
+            },
+            {
+              "id": "B3U5-words-18",
+              "num": 18,
+              "reading": 1,
+              "en": "hostile",
+              "pos": "a.",
+              "zh": "敌人的；敌方的；怀有敌意的；敌对的"
+            },
+            {
+              "id": "B3U5-words-19",
+              "num": 19,
+              "reading": 1,
+              "en": "territory",
+              "pos": "n.",
+              "zh": "领土；版图；领地"
+            },
+            {
+              "id": "B3U5-words-20",
+              "num": 20,
+              "reading": 1,
+              "en": "persist",
+              "pos": "v.",
+              "zh": "坚持；执意"
+            },
+            {
+              "id": "B3U5-words-21",
+              "num": 21,
+              "reading": 1,
+              "en": "thirst",
+              "pos": "n.",
+              "zh": "渴；口渴"
+            },
+            {
+              "id": "B3U5-words-22",
+              "num": 22,
+              "reading": 1,
+              "en": "ideology",
+              "pos": "n.",
+              "zh": "思想（体系）；思想意识"
+            },
+            {
+              "id": "B3U5-words-23",
+              "num": 23,
+              "reading": 1,
+              "en": "allure",
+              "pos": "n.",
+              "zh": "诱惑；魅力；吸引力"
+            },
+            {
+              "id": "B3U5-words-24",
+              "num": 24,
+              "reading": 1,
+              "en": "intrinsic",
+              "pos": "a.",
+              "zh": "本质的；内在的；固有的"
+            },
+            {
+              "id": "B3U5-words-25",
+              "num": 25,
+              "reading": 1,
+              "en": "romance",
+              "pos": "n.",
+              "zh": "传奇色彩；浪漫情调；罗曼史；风流韵事"
+            },
+            {
+              "id": "B3U5-words-26",
+              "num": 26,
+              "reading": 1,
+              "en": "interpret",
+              "pos": "v.",
+              "zh": "把…理解（解释）为；口译"
+            },
+            {
+              "id": "B3U5-words-27",
+              "num": 27,
+              "reading": 1,
+              "en": "durable",
+              "pos": "a.",
+              "zh": "持久的；耐用的"
+            },
+            {
+              "id": "B3U5-words-28",
+              "num": 28,
+              "reading": 1,
+              "en": "testament",
+              "pos": "n.",
+              "zh": "是…的证据；是…的证明"
+            },
+            {
+              "id": "B3U5-words-29",
+              "num": 29,
+              "reading": 1,
+              "en": "dazzle",
+              "pos": "vt.",
+              "zh": "使…倾倒；（因强光、闪烁等）使…目眩，使…眼花缭乱"
+            },
+            {
+              "id": "B3U5-words-30",
+              "num": 30,
+              "reading": 1,
+              "en": "retrace",
+              "pos": "vt.",
+              "zh": "重走（别人走过的路程）；原路返回；折返"
+            },
+            {
+              "id": "B3U5-words-31",
+              "num": 31,
+              "reading": 1,
+              "en": "Buddhist",
+              "pos": "a./n.",
+              "zh": "佛教的；佛教徒"
+            },
+            {
+              "id": "B3U5-words-32",
+              "num": 32,
+              "reading": 1,
+              "en": "grotto",
+              "pos": "n.",
+              "zh": "小洞穴"
+            },
+            {
+              "id": "B3U5-words-33",
+              "num": 33,
+              "reading": 1,
+              "en": "drift",
+              "pos": "vi.",
+              "zh": "缓缓移动；缓慢行走；漂流；漂移"
+            },
+            {
+              "id": "B3U5-words-34",
+              "num": 34,
+              "reading": 1,
+              "en": "scenic",
+              "pos": "a.",
+              "zh": "景色优美的"
+            },
+            {
+              "id": "B3U5-words-35",
+              "num": 35,
+              "reading": 1,
+              "en": "formation",
+              "pos": "n.",
+              "zh": "（岩石或云朵的）形成物；形状；（新组织或团体的）构成；组成"
+            },
+            {
+              "id": "B3U5-words-36",
+              "num": 36,
+              "reading": 1,
+              "en": "oasis",
+              "pos": "n.",
+              "zh": "（沙漠中的）绿洲"
+            },
+            {
+              "id": "B3U5-words-37",
+              "num": 37,
+              "reading": 1,
+              "en": "dune",
+              "pos": "n.",
+              "zh": "（海边或沙漠中的）沙丘"
+            },
+            {
+              "id": "B3U5-words-38",
+              "num": 38,
+              "reading": 1,
+              "en": "ridge",
+              "pos": "n.",
+              "zh": "山脊"
+            },
+            {
+              "id": "B3U5-words-39",
+              "num": 39,
+              "reading": 1,
+              "en": "superhighway",
+              "pos": "n.",
+              "zh": "（比喻）高速公路"
+            },
+            {
+              "id": "B3U5-words-40",
+              "num": 40,
+              "reading": 1,
+              "en": "stretch",
+              "pos": "vi.",
+              "zh": "延伸；绵延"
+            },
+            {
+              "id": "B3U5-words-41",
+              "num": 41,
+              "reading": 1,
+              "en": "catapult",
+              "pos": "vt.",
+              "zh": "把…弹（射）出去"
+            },
+            {
+              "id": "B3U5-words-42",
+              "num": 42,
+              "reading": 1,
+              "en": "awe",
+              "pos": "n.",
+              "zh": "崇敬；赞叹"
+            },
+            {
+              "id": "B3U5-words-43",
+              "num": 43,
+              "reading": 1,
+              "en": "sorrow",
+              "pos": "n.",
+              "zh": "令人悲伤的事；不幸；悲伤；悲痛"
+            },
+            {
+              "id": "B3U5-words-44",
+              "num": 44,
+              "reading": 1,
+              "en": "hazardous",
+              "pos": "a.",
+              "zh": "危险的；有害的"
+            },
+            {
+              "id": "B3U5-words-45",
+              "num": 45,
+              "reading": 1,
+              "en": "bleak",
+              "pos": "a.",
+              "zh": "光秃的；荒凉的；索然无味的"
+            },
+            {
+              "id": "B3U5-words-46",
+              "num": 46,
+              "reading": 1,
+              "en": "formidable",
+              "pos": "a.",
+              "zh": "令人敬畏的；可怕的"
+            },
+            {
+              "id": "B3U5-words-47",
+              "num": 47,
+              "reading": 1,
+              "en": "harsh",
+              "pos": "a.",
+              "zh": "恶劣的；艰苦的；严酷的；刺眼的；耀眼的"
+            },
+            {
+              "id": "B3U5-words-48",
+              "num": 48,
+              "reading": 1,
+              "en": "starvation",
+              "pos": "n.",
+              "zh": "饥饿；挨饿；饿死"
+            },
+            {
+              "id": "B3U5-words-49",
+              "num": 49,
+              "reading": 1,
+              "en": "civilization",
+              "pos": "n.",
+              "zh": "文明（社会）"
+            },
+            {
+              "id": "B3U5-words-50",
+              "num": 50,
+              "reading": 1,
+              "en": "precede",
+              "pos": "vt.",
+              "zh": "先于…（发生或出现）"
+            },
+            {
+              "id": "B3U5-words-51",
+              "num": 51,
+              "reading": 1,
+              "en": "endurance",
+              "pos": "n.",
+              "zh": "（忍）耐力"
+            },
+            {
+              "id": "B3U5-words-52",
+              "num": 52,
+              "reading": 2,
+              "en": "aviator",
+              "pos": "n.",
+              "zh": "飞机驾驶员；飞行员"
+            },
+            {
+              "id": "B3U5-words-53",
+              "num": 53,
+              "reading": 2,
+              "en": "aircraft",
+              "pos": "n.",
+              "zh": "飞机；航空器；飞行器"
+            },
+            {
+              "id": "B3U5-words-54",
+              "num": 54,
+              "reading": 2,
+              "en": "fashionable",
+              "pos": "a.",
+              "zh": "（尤指短期内）时髦的，流行的"
+            },
+            {
+              "id": "B3U5-words-55",
+              "num": 55,
+              "reading": 2,
+              "en": "meaningless",
+              "pos": "a.",
+              "zh": "无目的的；无意义的；无价值的；不重要的"
+            },
+            {
+              "id": "B3U5-words-56",
+              "num": 56,
+              "reading": 2,
+              "en": "functional",
+              "pos": "a.",
+              "zh": "实用的"
+            },
+            {
+              "id": "B3U5-words-57",
+              "num": 57,
+              "reading": 2,
+              "en": "accessory",
+              "pos": "n.",
+              "zh": "装饰物，小配件（如手袋、皮带、珠宝等）；附件；配件；附属品"
+            },
+            {
+              "id": "B3U5-words-58",
+              "num": 58,
+              "reading": 2,
+              "en": "apparel",
+              "pos": "n.",
+              "zh": "衣服"
+            },
+            {
+              "id": "B3U5-words-59",
+              "num": 59,
+              "reading": 2,
+              "en": "unremarked",
+              "pos": "a.",
+              "zh": "不受注意的；未被注意的"
+            },
+            {
+              "id": "B3U5-words-60",
+              "num": 60,
+              "reading": 2,
+              "en": "populate",
+              "pos": "vt.",
+              "zh": "居住于"
+            },
+            {
+              "id": "B3U5-words-61",
+              "num": 61,
+              "reading": 2,
+              "en": "inclusion",
+              "pos": "n.",
+              "zh": "包含；包括"
+            },
+            {
+              "id": "B3U5-words-62",
+              "num": 62,
+              "reading": 2,
+              "en": "distinctly",
+              "pos": "ad.",
+              "zh": "十分；清楚地；明显地"
+            },
+            {
+              "id": "B3U5-words-63",
+              "num": 63,
+              "reading": 2,
+              "en": "catalogue",
+              "pos": "vt.",
+              "zh": "为…编目录；把…列入目录中；n. 目录"
+            },
+            {
+              "id": "B3U5-words-64",
+              "num": 64,
+              "reading": 2,
+              "en": "curate",
+              "pos": "vt.",
+              "zh": "策划组织（展览、表演、音乐会等）"
+            },
+            {
+              "id": "B3U5-words-65",
+              "num": 65,
+              "reading": 2,
+              "en": "devoid",
+              "pos": "a.",
+              "zh": "毫无某物；完全没有某物"
+            },
+            {
+              "id": "B3U5-words-66",
+              "num": 66,
+              "reading": 2,
+              "en": "affective",
+              "pos": "a.",
+              "zh": "情感的"
+            },
+            {
+              "id": "B3U5-words-67",
+              "num": 67,
+              "reading": 2,
+              "en": "inscribe",
+              "pos": "vt.",
+              "zh": "（尤指在石头或硬币表面）雕刻，印刷，题写"
+            },
+            {
+              "id": "B3U5-words-68",
+              "num": 68,
+              "reading": 2,
+              "en": "tangible",
+              "pos": "a.",
+              "zh": "确凿的；明显的；实在的"
+            },
+            {
+              "id": "B3U5-words-69",
+              "num": 69,
+              "reading": 2,
+              "en": "coalesce",
+              "pos": "vi.",
+              "zh": "联合；合并"
+            },
+            {
+              "id": "B3U5-words-70",
+              "num": 70,
+              "reading": 2,
+              "en": "fibre",
+              "pos": "n.",
+              "zh": "（用来做绳子、布等的）纤维；（植物的）纤维，食物纤维"
+            },
+            {
+              "id": "B3U5-words-71",
+              "num": 71,
+              "reading": 2,
+              "en": "stitch",
+              "pos": "n.",
+              "zh": "（缝纫中的）一针；缝"
+            },
+            {
+              "id": "B3U5-words-72",
+              "num": 72,
+              "reading": 2,
+              "en": "connectedness",
+              "pos": "n.",
+              "zh": "相互联系；社会关系"
+            },
+            {
+              "id": "B3U5-words-73",
+              "num": 73,
+              "reading": 2,
+              "en": "priceless",
+              "pos": "a.",
+              "zh": "极其贵重的；极其重要的"
+            },
+            {
+              "id": "B3U5-words-74",
+              "num": 74,
+              "reading": 2,
+              "en": "conservation",
+              "pos": "n.",
+              "zh": "保存；保护；节约；（动植物、森林等的）保护"
+            },
+            {
+              "id": "B3U5-words-75",
+              "num": 75,
+              "reading": 2,
+              "en": "accession",
+              "pos": "vt.",
+              "zh": "将（图书馆、博物馆等的新书、新展品）登记入册"
+            },
+            {
+              "id": "B3U5-words-76",
+              "num": 76,
+              "reading": 2,
+              "en": "incumbent",
+              "pos": "a.",
+              "zh": "有责任的；有义务的；必须履行的"
+            },
+            {
+              "id": "B3U5-words-77",
+              "num": 77,
+              "reading": 2,
+              "en": "guardian",
+              "pos": "n.",
+              "zh": "维护者；保卫者；监护人"
+            },
+            {
+              "id": "B3U5-words-78",
+              "num": 78,
+              "reading": 2,
+              "en": "album",
+              "pos": "n.",
+              "zh": "（收存照片、邮票等的）簿，册；（歌曲或音乐的）专辑"
+            },
+            {
+              "id": "B3U5-words-79",
+              "num": 79,
+              "reading": 2,
+              "en": "organically",
+              "pos": "ad.",
+              "zh": "自然地；持续地；不使用化肥地；有机地；绿色地"
+            },
+            {
+              "id": "B3U5-words-80",
+              "num": 80,
+              "reading": 2,
+              "en": "scattered",
+              "pos": "a.",
+              "zh": "分散的；稀疏的"
+            },
+            {
+              "id": "B3U5-words-81",
+              "num": 81,
+              "reading": 2,
+              "en": "cabinet",
+              "pos": "n.",
+              "zh": "（有拉门、搁板或抽屉的）储藏柜，陈列柜"
+            },
+            {
+              "id": "B3U5-words-82",
+              "num": 82,
+              "reading": 2,
+              "en": "festivity",
+              "pos": "n.",
+              "zh": "庆祝活动；庆典"
+            },
+            {
+              "id": "B3U5-words-83",
+              "num": 83,
+              "reading": 2,
+              "en": "uniqueness",
+              "pos": "n.",
+              "zh": "不同寻常；独特；独一无二"
+            },
+            {
+              "id": "B3U5-words-84",
+              "num": 84,
+              "reading": 2,
+              "en": "thread",
+              "pos": "n.",
+              "zh": "（缝衣服的）线"
+            },
+            {
+              "id": "B3U5-words-85",
+              "num": 85,
+              "reading": 2,
+              "en": "iteration",
+              "pos": "n.",
+              "zh": "重复"
+            },
+            {
+              "id": "B3U5-words-86",
+              "num": 86,
+              "reading": 2,
+              "en": "purposefully",
+              "pos": "ad.",
+              "zh": "有目的地；有决心地；果断地"
+            }
+          ],
+          "named": null,
+          "hits": {},
+          "declared": [
+            1,
+            2
+          ]
+        },
+        {
+          "match": {},
+          "key": "phrases",
+          "label": "词语",
+          "title": "词语(Phrases and expressions)",
+          "entries": [
+            {
+              "id": "B3U5-phrases-1",
+              "num": 1,
+              "reading": 1,
+              "en": "trick sb. into sth. / doing sth.",
+              "pos": "",
+              "zh": "用计诱使某人做某事"
+            },
+            {
+              "id": "B3U5-phrases-2",
+              "num": 2,
+              "reading": 1,
+              "en": "set sail (from / to / for ...)",
+              "pos": "",
+              "zh": "起航"
+            },
+            {
+              "id": "B3U5-phrases-3",
+              "num": 3,
+              "reading": 1,
+              "en": "during / in / throughout / over the course of sth.",
+              "pos": "",
+              "zh": "在…期间"
+            },
+            {
+              "id": "B3U5-phrases-4",
+              "num": 4,
+              "reading": 1,
+              "en": "contend with",
+              "pos": "",
+              "zh": "（不得不）处理问题，对付困境"
+            },
+            {
+              "id": "B3U5-phrases-5",
+              "num": 5,
+              "reading": 2,
+              "en": "in existence",
+              "pos": "",
+              "zh": "存在"
+            },
+            {
+              "id": "B3U5-phrases-6",
+              "num": 6,
+              "reading": 2,
+              "en": "it is incumbent upon / on sb. to do sth.",
+              "pos": "",
+              "zh": "做某事是某人的职务（责任）"
+            },
+            {
+              "id": "B3U5-phrases-7",
+              "num": 7,
+              "reading": 2,
+              "en": "pass away",
+              "pos": "",
+              "zh": "去世；离世"
+            }
+          ],
+          "named": null,
+          "hits": {},
+          "declared": [
+            1,
+            2
+          ]
+        },
+        {
+          "match": {},
+          "key": "names",
+          "label": "专有名词",
+          "title": "专有名词(Proper names)",
+          "entries": [
+            {
+              "id": "B3U5-names-1",
+              "num": 1,
+              "reading": 1,
+              "en": "Marco Polo",
+              "pos": "",
+              "zh": "马可·波罗（意大利旅行家）"
+            },
+            {
+              "id": "B3U5-names-2",
+              "num": 2,
+              "reading": 1,
+              "en": "Common Era",
+              "pos": "",
+              "zh": "公元"
+            },
+            {
+              "id": "B3U5-names-3",
+              "num": 3,
+              "reading": 1,
+              "en": "Constantinople",
+              "pos": "",
+              "zh": "君士坦丁堡（伊斯坦布尔的旧称）"
+            }
+          ],
+          "named": null,
+          "hits": {},
+          "declared": [
+            1,
+            2
+          ]
         }
       ],
       "pending": false
     },
     {
       "id": "B3U6",
-      "book": 3,
+      "book": 2,
       "unit": 6,
-      "label": "Unit 6",
-      "short": "U6",
+      "label": "第2本 Unit 6",
+      "short": "本2U6",
       "sections": [
         {
           "match": {},
@@ -7192,7 +8046,11 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": [
+            1,
+            2
+          ]
         },
         {
           "match": {},
@@ -7362,7 +8220,11 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": [
+            1,
+            2
+          ]
         },
         {
           "match": {},
@@ -7468,7 +8330,11 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": [
+            1,
+            2
+          ]
         }
       ],
       "pending": false
@@ -43312,7 +44178,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         },
         {
           "match": {},
@@ -43794,7 +44661,8 @@
             }
           ],
           "named": null,
-          "hits": {}
+          "hits": {},
+          "declared": []
         }
       ],
       "pending": false

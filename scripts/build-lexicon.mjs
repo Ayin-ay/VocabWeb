@@ -16,6 +16,8 @@
  *               每个分节都要各自标一遍，一节都没标就整批当一个词库（界面上写「待归类」）。
  *               字母序批次里两张词表穿插、一刀切不开时改用点名式：`#Reading 2: 词头, 词头, …`
  *               一行点完本节的 Reading 2，其余条目自动归 Reading 1（每个分节各写一行）。
+ * 标本号：批次号那一行下面写一行 `#Book 2`，界面上这批就叫「第2本 Unit 6」。批次号只是 id 前缀，
+ *         跟本号可以不一致（第 10 批那本「吃」的单元是第二本的 Unit 6，号却叫 B3U6），不改标就默认按批次号当本号。
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -46,6 +48,12 @@ const PLACEHOLDER_RE = /^[（(][^）)]*(原图无|缺|跳过)[^）)]*[）)]?$/
 // 所以序号一动就等于旧存档错位；要拆表只能加标记，不许重排。
 const UNIT_RE = /^(?:B(\d)U(\d)|CET(\d))$/
 const LEVEL_CN = { 4: '四', 6: '六' }
+/**
+ * 本号标记，写在批次号那一行下面：`#Book 2` = 这批词表是第二本的。
+ * 批次号 `B` 从此只是词条 id 的前缀（老存档的 key，动不得），界面上说的永远是「第几本 Unit 几」。
+ * 不标就退回按批次号当本号。
+ */
+const BOOK_RE = /^#Book\s*(\d)$/
 const SECTION_RE = /^[一二三四五六]、\s*(.+)$/
 const ENTRY_RE = /^(\d{1,4})[.、]\s*(.*)$/
 /** 批次内的分表标记：从这一行往后的条目属于 Reading 2 */
@@ -63,6 +71,9 @@ const SECTION_KEYS = [
   { match: /phrase|expression/i, key: 'phrases', label: '词语' },
   { match: /proper/i, key: 'names', label: '专有名词' }
 ]
+
+const unitLabel = (b, n) => `第${b}本 Unit ${n}`
+const unitShort = (b, n) => `本${b}U${n}`
 
 function sectionOf(title) {
   for (const s of SECTION_KEYS) if (s.match.test(title)) return s
@@ -160,10 +171,25 @@ for (const line of lines) {
     // 单元号是全库 id 的前缀，两份 raw 撞号会让词条 id 重复、进度互相顶掉
     if (units.some((x) => x.id === line)) problems.push(`单元号重复：${line}`)
     unit = u[1]
-      ? { id: line, book: Number(u[1]), unit: Number(u[2]), label: `Unit ${u[2]}`, short: `U${u[2]}`, sections: [] }
+      ? { id: line, book: Number(u[1]), unit: Number(u[2]), label: unitLabel(Number(u[1]), Number(u[2])), short: unitShort(Number(u[1]), Number(u[2])), sections: [] }
       : { id: line, book: Number(u[3]), unit: Number(u[3]), label: `${LEVEL_CN[u[3]] ?? u[3]}级词汇`, short: `CET${u[3]}`, sections: [] }
     units.push(unit)
     reading = 0
+    continue
+  }
+  const bk = line.match(BOOK_RE)
+  if (bk) {
+    if (!unit) { problems.push(`出现本号标记却在批次之前：${line}`); continue }
+    const want = Number(bk[1])
+    if (/^CET/.test(unit.id)) problems.push(`四级整表不是教材批次，不许标本号：${unit.id} ${line}`)
+    else if (unit.sections.length) problems.push(`${unit.id}：#Book 要写在批次号那一行下面，分节已经开始了`)
+    else if (unit.namedBook) problems.push(`${unit.id}：本号标了两次`)
+    else {
+      unit.book = want
+      unit.label = unitLabel(want, unit.unit)
+      unit.short = unitShort(want, unit.unit)
+      unit.namedBook = true
+    }
     continue
   }
   const s = line.match(SECTION_RE)
@@ -171,7 +197,7 @@ for (const line of lines) {
     flush()
     if (!unit) { problems.push(`出现分节标题却在单元之前：${line}`); continue }
     const meta = sectionOf(s[1])
-    section = { ...meta, title: s[1], entries: [], named: null, hits: new Set() }
+    section = { ...meta, title: s[1], entries: [], named: null, hits: new Set(), declared: [] }
     unit.sections.push(section)
     // 分表标记只在本分节内有效：两张词表各自带自己的单词 / 词语 / 专名三节，
     // 所以每个分节标题都要重新从 #Reading 1 开始标。
@@ -187,6 +213,7 @@ for (const line of lines) {
     else if (section.named) problems.push(`${unit.id} ${section.key}：同一节里不许混用点名标记和位置标记`)
     else if (next < reading) problems.push(`${unit.id} ${section.key}：Reading ${next} 标在 Reading ${reading} 之后，要按顺序标`)
     reading = next
+    if (!section.declared.includes(next)) section.declared.push(next)
     continue
   }
   const rn = line.match(READING_NAMES_RE)
@@ -221,8 +248,14 @@ for (const u of units) {
       if (i > 0 && e.num <= s.entries[i - 1].num) problems.push(`${u.id} ${s.key}：序号 ${e.num} 没有递增`)
     })
   }
-  // 拆过表的批次里漏标一节，就会把整节全塞进 Reading One：同一批次各节的 Reading 集合必须一致
-  const sets = u.sections.map((s) => [...new Set(s.entries.map((e) => e.reading))].sort().join())
+  // 拆过表的批次里漏标一节，就会把整节全塞进 Reading One：同一批次各节的 Reading 集合必须一致。
+  // 按标记声明的Reading算，不按条目里实际出现的算——某节确实只有一张词表时（如专名只在 Reading One 出现），
+  // 末尾标一行 #Reading 2 就算声明了那一节也有两张表，避免误判为漏标。
+  const sets = u.sections.map((s) => {
+    const seen = [...new Set(s.entries.map((e) => e.reading))]
+    const all = s.declared.length ? [...new Set([...s.declared, ...seen])] : seen
+    return all.sort().join()
+  })
   const wide = sets.length ? sets.reduce((a, b) => (a.length > b.length ? a : b)) : ''
   for (const [i, s] of sets.entries()) {
     if (s !== wide) problems.push(`${u.id} ${u.sections[i].key}：这一节的 Reading 划分（${s}）和同批其它节（${wide}）不一致，多半是漏标了 #Reading`)
@@ -243,8 +276,16 @@ for (const u of units) {
 }
 
 // 一张 #Reading 标记都没标的教材批次 = 还没归类，整批先当一个词库，界面上要能看出来
+// 本号 + 单元号是界面上认这批词的唯一说法：两批标成同一本同一单元，面板里就会并排出两个同名词库
+const seenName = new Map()
 for (const u of units) {
   u.pending = !/^CET/.test(u.id) && !u.sections.some((s) => s.entries.some((e) => e.reading > 0))
+  if (/^CET/.test(u.id)) continue
+  const name = `${u.book}U${u.unit}`
+  const prev = seenName.get(name)
+  if (prev) problems.push(`${u.id} 和 ${prev} 都叫「${u.label}」，#Book 或单元号有一个标错了`)
+  else seenName.set(name, u.id)
+  delete u.namedBook
 }
 
 const flat = units.flatMap((u) => u.sections.flatMap((s) => s.entries))

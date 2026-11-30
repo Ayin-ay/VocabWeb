@@ -18,7 +18,9 @@ export interface LexSection {
 }
 
 export interface LexUnit {
+  /** 拍照批次号：词条 id 的前缀，冻结不动，跟 book 可以不一致 */
   id: string
+  /** 这批词表真正属于第几本书（raw 里 `#Book` 标的），只用于显示和同书干扰项 */
   book: number
   unit: number
   label: string
