@@ -33,10 +33,17 @@ const ok = (cond: boolean, msg: string) => {
 const TEXTBOOK = ALL.filter((w) => w.unitId !== 'CET4' && w.unitId !== CUSTOM_UNIT)
 ok(TEXTBOOK.length === 1027, `拍照录入的教材词条 ${TEXTBOOK.length} 条，应为 1027`)
 // 教材是分本的：一个单元有 Reading One / Reading Two 两张词表，各自成一个可选词库
-// B 号只是拍照批次、只活在词条 id 前缀里；界面上说的是「第几本 Unit 几」，两者可以不一致（B3U6 是第二本的 Unit 6）
+// 界面上说的「B2 Unit 6」是**第 2 本书的 Unit 6**；词条 id 前缀那套拍照批次号（B3U6）不再出现在任何显示串里，两者可以不一致
 ok(
-  ALL.every((w) => w.unitId === 'CET4' || w.unitId === CUSTOM_UNIT || /^第\d本 Unit \d$/.test(w.unitLabel)),
-  `教材标签要写成「第几本 Unit 几」，不许再露批次号：${ALL.find((w) => w.unitId !== 'CET4' && w.unitId !== CUSTOM_UNIT && !/^第\d本 Unit \d$/.test(w.unitLabel))?.id}`
+  ALL.every((w) => w.unitId === 'CET4' || w.unitId === CUSTOM_UNIT || /^B\d Unit \d$/.test(w.unitLabel)),
+  `教材标签要写成「B几 Unit 几」，不许再露批次号：${ALL.find((w) => w.unitId !== 'CET4' && w.unitId !== CUSTOM_UNIT && !/^B\d Unit \d$/.test(w.unitLabel))?.id}`
+)
+ok(
+  (() => {
+    const books = LIBS.filter((l) => /^B\dU\d/.test(l.unitId)).map((l) => WORD_BY_ID.get(l.ids[0])!.book)
+    return books.every((b, i) => i === 0 || b >= books[i - 1]) && new Set(books).size === 3
+  })(),
+  `词库面板要按书挨着排，不许穿插：${LIBS.map((l) => l.short).join(' ')}`
 )
 ok(ALL.every((w) => !/册/.test(w.unitLabel)), '教材标签里不许再出现「册」')
 ok(ALL.every((w) => w.reading === 0 || w.reading === 1 || w.reading === 2), 'reading 只能是一、二或零（整批一库）')
@@ -59,15 +66,15 @@ ok(ALL.every((w) => w.en && w.zh), '有空字段')
   ok(libOf('B2U5-words-35') === 'B2U5R1' && libOf('B2U5-words-36') === 'B2U5R2', '单词节的边界要落在 optimistic / evolution 之间')
   ok(libOf('B2U5-phrases-2') === 'B2U5R1' && libOf('B2U5-phrases-3') === 'B2U5R2', '词语节的边界要落在 in the hope of / one\u2019s fair share 之间')
   ok(libOf('B2U5-names-4') === 'B2U5R1' && libOf('B2U5-names-5') === 'B2U5R2', '专名节的边界要落在 Dessaux / Bangor 之间')
-  ok(r1!.label === '第2本 Unit 5 · Reading One' && r2!.label === '第2本 Unit 5 · Reading Two', 'Unit 5 两张词表的全名要带上本号')
+  ok(r1!.label === 'B2 Unit 5 · Reading One' && r2!.label === 'B2 Unit 5 · Reading Two', 'Unit 5 两张词表的全名要带上本号')
   ok(LIB_MIGRATION.get('B2U5')?.join() === 'B2U5R1,B2U5R2', '旧 scope 里的批次号要能展开成这两张词表')
   const legacy = normalize({ ...initSprint(['B2U5R1', 'B2U5R2']), scope: ['B2U5'] })
   ok(legacy.scope.join() === 'B2U5R1,B2U5R2', `旧存档的 scope 展开成了 ${legacy.scope.join()}`)
   ok(legacy.queue.length === initSprint(['B2U5R1', 'B2U5R2']).queue.length, '展开 scope 不许改动正在跑的队列')
   // 还没归类的批次整批一库，标签要老实写着待归类，不许冒充某个 Reading
   const pending = LIBS.filter((l) => l.reading === 0 && l.unitId !== 'CET4' && !l.custom)
-  ok(pending.length === 7 && pending.every((l) => /^第\d本 Unit \d · 待归类$/.test(l.label)),
-    `待归类的批次要写成「第几本 Unit 几 · 待归类」，不许再露批次号：${pending.map((l) => l.label).join(' | ')}`)
+  ok(pending.length === 7 && pending.every((l) => /^B\d Unit \d · 待归类$/.test(l.label)),
+    `待归类的批次要写成「B几 Unit 几 · 待归类」，不许再露拍照批次号：${pending.map((l) => l.label).join(' | ')}`)
   ok(SHARED_COUNT === 294, `共有词形判成 ${SHARED_COUNT} 个，应为 294`)
 }
 
@@ -106,8 +113,8 @@ ok(ALL.every((w) => w.en && w.zh), '有空字段')
   ok(libOf('B3U6-words-48') === 'B3U6R1' && libOf('B3U6-words-49') === 'B3U6R2', '单词节的边界要落在 expat / confession 之间')
   ok(libOf('B3U6-phrases-9') === 'B3U6R1' && libOf('B3U6-phrases-10') === 'B3U6R2', '词语节的边界要落在 thanks to / get (sb.) through 之间')
   ok(libOf('B3U6-names-11') === 'B3U6R1' && libOf('B3U6-names-12') === 'B3U6R2', '专名节的边界要落在 New England / Appalachia 之间')
-  ok(r1!.label === '第2本 Unit 6 · Reading One' && r2!.label === '第2本 Unit 6 · Reading Two', 'Unit 6（吃的那个单元）全名要写成本号 2，它跟 B2U* 是同一本书')
-  ok(r1!.short === '本2U6·R1' && r2!.short === '本2U6·R2', '题卡上的短名要写成 本2U6·R1 / 本2U6·R2')
+  ok(r1!.label === 'B2 Unit 6 · Reading One' && r2!.label === 'B2 Unit 6 · Reading Two', 'Unit 6（吃的那个单元）全名要写成本号 B2，它跟 B2U* 是同一本书')
+  ok(r1!.short === 'B2U6·R1' && r2!.short === 'B2U6·R2', '题卡上的短名要写成 B2U6·R1 / B2U6·R2')
   ok(r1!.unitId === 'B3U6' && !LIB_BY_ID.has('B3U6'), '本号只改显示：词库 id 仍是 B3U6R1 / B3U6R2，旧 scope 认得回')
   ok(LIB_MIGRATION.get('B3U6')?.join() === 'B3U6R1,B3U6R2', '旧 scope 里的 B3U6 要能展开成这两张词表')
   const legacy = normalize({ ...initSprint(['B3U6R1', 'B3U6R2']), scope: ['B3U6'] })
@@ -120,9 +127,9 @@ ok(ALL.every((w) => w.en && w.zh), '有空字段')
   const r2 = LIB_BY_ID.get('B3U5R2')
   ok(r1 && r2 && r1.ids.length === 58 && r2.ids.length === 38, `第三本 Unit 5 没拆成 58 + 38 两张词表（${r1?.ids.length ?? 0} + ${r2?.ids.length ?? 0}）`)
   ok([...r1!.ids, ...r2!.ids].every((id) => id.startsWith('B3U5-')), '新批次的词条 id 前缀要照批次号 B3U5 写')
-  ok(r1!.label === '第3本 Unit 5 · Reading One' && LIB_BY_ID.get('B2U5R1')!.label !== r1!.label,
+  ok(r1!.label === 'B3 Unit 5 · Reading One' && LIB_BY_ID.get('B2U5R1')!.label !== r1!.label,
     '两本都有 Unit 5：全名必须带本号，面板上不许出现两个「Unit 5 · Reading One」')
-  ok(r1!.short === '本3U5·R1' && r2!.short === '本3U5·R2', '题卡上的短名要写成 本3U5·R1 / 本3U5·R2')
+  ok(r1!.short === 'B3U5·R1' && r2!.short === 'B3U5·R2', '题卡上的短名要写成 B3U5·R1 / B3U5·R2')
   // 边界落在书页上：p.136 右栏末 endurance（51），p.137 起 aviator（52）
   ok(libOf('B3U5-words-51') === 'B3U5R1' && libOf('B3U5-words-52') === 'B3U5R2', '单词节的边界要落在 endurance / aviator 之间')
   ok(libOf('B3U5-phrases-4') === 'B3U5R1' && libOf('B3U5-phrases-5') === 'B3U5R2', '词语节的边界要落在 contend with / in existence 之间')
@@ -136,9 +143,9 @@ ok(ALL.every((w) => w.en && w.zh), '有空字段')
   const r1 = LIB_BY_ID.get('B4U6R1')
   ok(r1 && r1.reading === 1 && r1.ids.length === 44, `第三本 Unit 6 该是一张 44 条的 Reading One 词表（${r1?.ids.length ?? 0}）`)
   ok(!LIB_BY_ID.has('B4U6R2') && !LIB_BY_ID.has('B4U6'), '只有一张词表时不许冒出空的 Reading Two，也不许退回整批一库')
-  ok(r1!.label === '第3本 Unit 6 · Reading One' && r1!.short === '本3U6·R1', `要跟第二本的 Unit 6 分开：${r1!.label} / ${r1!.short}`)
-  ok(r1!.ids.every((id) => id.startsWith('B4U6-')), '词条 id 前缀照批次号 B4U6 写，跟显示的本号无关')
-  ok(wordsOf('B4U6', 'words').length === 33 && wordsOf('B4U6', 'phrases').length === 11, '第3本 Unit 6 是单词 33 + 词语 11')
+  ok(r1!.label === 'B3 Unit 6 · Reading One' && r1!.short === 'B3U6·R1', `要跟 B2 Unit 6 分开：${r1!.label} / ${r1!.short}`)
+  ok(r1!.ids.every((id) => id.startsWith('B4U6-')), '词条 id 前缀照拍照批次号 B4U6 写，跟显示的本号无关')
+  ok(wordsOf('B4U6', 'words').length === 33 && wordsOf('B4U6', 'phrases').length === 11, 'B3 Unit 6 是单词 33 + 词语 11')
   ok(WORD_BY_ID.get('B4U6-words-1')?.en === 'disclose' && WORD_BY_ID.get('B4U6-words-33')?.en === 'bucket list',
     '序号要落在 disclose … bucket list 上，补拍 Reading Two 时从 34 号往后接')
 }
@@ -1064,7 +1071,7 @@ try {
 }
 ok(drift instanceof DriftError, '词条都认得、只是词库换过版：应是确认一次就能放行的 DriftError')
 ok(
-  drift instanceof DriftError && drift.message.includes('第2本 Unit 5 · Reading One'),
+  drift instanceof DriftError && drift.message.includes('B2 Unit 5 · Reading One'),
   `换版提示要点名是哪个词库动的：${drift instanceof Error ? drift.message : String(drift)}`
 )
 ok(unwrapBackup(movedBackup, true).settings !== undefined, '确认之后要原样收下这份备份')

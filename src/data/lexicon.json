@@ -1,14 +1,14 @@
 {
   "source": "《新视野大学英语》各单元 Reading One / Reading Two 课后词表（拍照提取）+ 大学英语四级大纲词表（CET4）",
-  "builtAt": "2026-11-30",
+  "builtAt": "2026-12-01",
   "total": 5564,
   "units": [
     {
       "id": "B1U1",
       "book": 1,
       "unit": 1,
-      "label": "第1本 Unit 1",
-      "short": "本1U1",
+      "label": "B1 Unit 1",
+      "short": "B1U1",
       "sections": [
         {
           "match": {},
@@ -730,8 +730,8 @@
       "id": "B1U2",
       "book": 1,
       "unit": 2,
-      "label": "第1本 Unit 2",
-      "short": "本1U2",
+      "label": "B1 Unit 2",
+      "short": "B1U2",
       "sections": [
         {
           "match": {},
@@ -1461,8 +1461,8 @@
       "id": "B1U3",
       "book": 1,
       "unit": 3,
-      "label": "第1本 Unit 3",
-      "short": "本1U3",
+      "label": "B1 Unit 3",
+      "short": "B1U3",
       "sections": [
         {
           "match": {},
@@ -2013,8 +2013,8 @@
       "id": "B1U4",
       "book": 1,
       "unit": 4,
-      "label": "第1本 Unit 4",
-      "short": "本1U4",
+      "label": "B1 Unit 4",
+      "short": "B1U4",
       "sections": [
         {
           "match": {},
@@ -2616,8 +2616,8 @@
       "id": "B2U1",
       "book": 2,
       "unit": 1,
-      "label": "第2本 Unit 1",
-      "short": "本2U1",
+      "label": "B2 Unit 1",
+      "short": "B2U1",
       "sections": [
         {
           "match": {},
@@ -3429,8 +3429,8 @@
       "id": "B2U2",
       "book": 2,
       "unit": 2,
-      "label": "第2本 Unit 2",
-      "short": "本2U2",
+      "label": "B2 Unit 2",
+      "short": "B2U2",
       "sections": [
         {
           "match": {},
@@ -4416,8 +4416,8 @@
       "id": "B2U3",
       "book": 2,
       "unit": 3,
-      "label": "第2本 Unit 3",
-      "short": "本2U3",
+      "label": "B2 Unit 3",
+      "short": "B2U3",
       "sections": [
         {
           "match": {},
@@ -5120,8 +5120,8 @@
       "id": "B2U4",
       "book": 2,
       "unit": 4,
-      "label": "第2本 Unit 4",
-      "short": "本2U4",
+      "label": "B2 Unit 4",
+      "short": "B2U4",
       "sections": [
         {
           "match": {},
@@ -5779,8 +5779,8 @@
       "id": "B2U5",
       "book": 2,
       "unit": 5,
-      "label": "第2本 Unit 5",
-      "short": "本2U5",
+      "label": "B2 Unit 5",
+      "short": "B2U5",
       "sections": [
         {
           "match": {},
@@ -6511,8 +6511,8 @@
       "id": "B3U5",
       "book": 3,
       "unit": 5,
-      "label": "第3本 Unit 5",
-      "short": "本3U5",
+      "label": "B3 Unit 5",
+      "short": "B3U5",
       "sections": [
         {
           "match": {},
@@ -7331,8 +7331,8 @@
       "id": "B3U6",
       "book": 2,
       "unit": 6,
-      "label": "第2本 Unit 6",
-      "short": "本2U6",
+      "label": "B2 Unit 6",
+      "short": "B2U6",
       "sections": [
         {
           "match": {},
@@ -8343,8 +8343,8 @@
       "id": "B4U6",
       "book": 3,
       "unit": 6,
-      "label": "第3本 Unit 6",
-      "short": "本3U6",
+      "label": "B3 Unit 6",
+      "short": "B3U6",
       "sections": [
         {
           "match": {},

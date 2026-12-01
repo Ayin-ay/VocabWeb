@@ -125,18 +125,23 @@ export interface Library extends LibRef {
   custom?: boolean
 }
 
-const STATIC_LIBS: Library[] = LEX.units.flatMap((u) => {
-  const byReading = new Map<number, string[]>()
-  for (const s of u.sections) for (const e of s.entries) {
-    const bucket = byReading.get(e.reading)
-    if (bucket) bucket.push(e.id)
-    else byReading.set(e.reading, [e.id])
-  }
-  const refs = UNIT_LIBS.get(u.id)!
-  return [...byReading]
-    .sort((a, b) => a[0] - b[0])
-    .map(([reading, ids]) => ({ ...refs.get(reading)!, unitId: u.id, reading, ids }))
-})
+/** 词库面板的次序按「同一本挨着」排：拍照批次号只决定词条 id，不决定显示顺序 */
+const LIB_ORDER = new Map(LEX.units.map((u) => [u.id, u.book * 100 + u.unit]))
+
+const STATIC_LIBS: Library[] = LEX.units
+  .flatMap((u) => {
+    const byReading = new Map<number, string[]>()
+    for (const s of u.sections) for (const e of s.entries) {
+      const bucket = byReading.get(e.reading)
+      if (bucket) bucket.push(e.id)
+      else byReading.set(e.reading, [e.id])
+    }
+    const refs = UNIT_LIBS.get(u.id)!
+    return [...byReading]
+      .sort((a, b) => a[0] - b[0])
+      .map(([reading, ids]) => ({ ...refs.get(reading)!, unitId: u.id, reading, ids }))
+  })
+  .sort((a, b) => (LIB_ORDER.get(a.unitId)! - LIB_ORDER.get(b.unitId)!) || a.reading - b.reading)
 
 /**
  * 运行时索引。自建词是能在会话中途增减的，所以这些容器只建一次、原地重建内容：

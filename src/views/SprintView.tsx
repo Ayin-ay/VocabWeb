@@ -216,10 +216,7 @@ export function SprintView({ app }: { app: App }) {
                 data-on={l.on ? '1' : '0'}
                 onClick={() => (l.id === 'REVIEW' ? app.sprintSetReview(!l.on) : app.sprintSetLib(l.id, !l.on))}
               >
-                <span className="lib-name">
-                  {l.label}
-                  {!l.custom && l.id !== 'REVIEW' && <small className="mono">{l.id}</small>}
-                </span>
+                <span className="lib-name">{l.label}</span>
                 <span className="muted mono">{l.total} 词</span>
                 {l.id === 'REVIEW' ? (
                   <span className="muted">{l.hint}</span>

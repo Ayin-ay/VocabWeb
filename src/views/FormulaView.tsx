@@ -143,6 +143,12 @@ export function FormulaView({ app }: { app: App }) {
               value={typed}
               spellCheck={false}
               autoComplete="off"
+              inputMode="none"
+              enterKeyHint="done"
+              /** 手机上一旦把焦点交给这个框，系统输入法就盖住按键板；触屏点击一律不给它焦点 */
+              onPointerDown={(e) => {
+                if (e.pointerType !== 'mouse') e.preventDefault()
+              }}
               placeholder="例如 x/2*sqrt(4-x^2)+2*asin(x/2)"
               onChange={(e) => {
                 setTyped(e.target.value)

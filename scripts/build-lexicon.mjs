@@ -72,8 +72,9 @@ const SECTION_KEYS = [
   { match: /proper/i, key: 'names', label: '专有名词' }
 ]
 
-const unitLabel = (b, n) => `第${b}本 Unit ${n}`
-const unitShort = (b, n) => `本${b}U${n}`
+/** 界面上的本号直接写成 B几（B2 = 第二本），批次号那套码不再出现在任何显示串里 */
+const unitLabel = (b, n) => `B${b} Unit ${n}`
+const unitShort = (b, n) => `B${b}U${n}`
 
 function sectionOf(title) {
   for (const s of SECTION_KEYS) if (s.match.test(title)) return s
