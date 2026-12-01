@@ -28,7 +28,7 @@ render()
 
 const touch = (x: number, y: number) => ({ pointerId: 1, pointerType: 'touch', clientX: x, clientY: y }) as never
 const mouse = (x: number, y: number) => ({ pointerId: 2, pointerType: 'mouse', clientX: x, clientY: y }) as never
-const T = () => trackTransform(tab, drag, HOME_PAGES.length)
+const T = () => trackTransform(tab, drag)
 const begin = (p: { clientX: number; clientY: number }) => handlers.onPointerDown(p)
 const move = (p: { clientX: number; clientY: number }) => handlers.onPointerMove(p)
 const end = (p: { clientX: number; clientY: number }) => {
@@ -46,7 +46,7 @@ ok(drag === -120 && T().includes('+ -120px'), `滑到一半轨道没跟手：dra
 move(touch(200, 302))
 end(touch(200, 302))
 ok(tab === 1 && drag === 0, `松手该翻到第二页：tab=${tab} drag=${drag}`)
-ok(T() === 'translate3d(calc(-50% + 0px), 0, 0)', `第二页该整页对齐：${T()}`)
+ok(T() === 'translate3d(calc(-100% + 0px), 0, 0)', `第二页该整页对齐：${T()}`)
 
 // 3) 右滑回第一页
 begin(touch(200, 300))
@@ -120,6 +120,11 @@ ok(
 ok(/\.home-track\s*\{[^}]*transition: *transform 300ms/.test(css), '.home-track 缺 transform 过渡，松手就是硬跳')
 ok(/\.home-track\s*\{[^}]*touch-action: *pan-y/.test(css), '.home-track 没写 touch-action: pan-y，横滑会被浏览器当成返回手势')
 ok(/\.home-page\s*\{[^}]*flex: *0 0 100%/.test(css), '.home-page 没锁成一页宽，两页会被挤扁')
+ok(/\.home-viewport\s*\{[^}]*overflow: *clip/.test(css), '.home-viewport 没裁剪，第二页会把页面撑长而不是换页')
+ok(/\.home-viewport\s*\{[^}]*touch-action: *pan-y/.test(css), '.home-viewport 没写 touch-action，横滑会被当成浏览器返回手势')
+ok(/className="home-viewport" \{\.\.\.swap\}/.test(app), '滑动把手没挂在裁剪视口上，落在页外的半屏收不到手势')
+ok(!/className="home-track"[^>]*\{\.\.\.swap\}/.test(app), '把手还挂在轨道上')
+ok(!/-page \* \(100 \/ count\)/.test(readFileSync('src/lib/pageswap.ts', 'utf8')), '位移又按页数平分了：轨道本身就是一屏宽，一格要整屏')
 ok(/\.page-in\s*\{\s*animation: *pageIn/.test(css), '切模块缺淡入，进屏还是硬切')
 ok(app.includes('className="page-in"') && app.includes('key={screen}'), '模块屏没挂动画容器，或没按屏号重建')
 ok(!css.includes('.mod-card:first-child'), '手机上放大哪张卡改成按 data-wide 认了，别再用 first-child')

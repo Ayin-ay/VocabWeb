@@ -11,9 +11,10 @@ export const isSwap = (dx: number, dy: number) =>
 /**
  * 轨道那道位移：页号 + 手指实时位移 → transform 字符串。
  * 抽成函数是为了让无浏览器的自检能测到界面上真正用的那串值，而不是另算一遍。
+ * 百分比照的是轨道自己的宽度，而轨道就是一屏——所以一格就是一屏，不许再除以页数。
  */
-export const trackTransform = (page: number, dx: number, count: number) =>
-  `translate3d(calc(${-page * (100 / count)}% + ${dx}px), 0, 0)`
+export const trackTransform = (page: number, dx: number) =>
+  `translate3d(calc(${-page * 100}% + ${dx}px), 0, 0)`
 
 /**
  * 首页两页之间的左右滑动。手指没抬起时把位移实时交回调用方，让轨道跟手；

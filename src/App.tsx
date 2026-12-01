@@ -92,19 +92,20 @@ export default function App() {
           </div>
         ) : (
           <>
-            <div
-              className="home-track"
-              style={{
-                transform: trackTransform(homeTab, drag, HOME_PAGE_COUNT),
-                transition: drag ? 'none' : undefined
-              }}
-              {...swap}
-            >
-              {HOME_PAGES.map((ids, i) => (
-                <div key={ids.join()} className="home-page" aria-hidden={i !== homeTab}>
-                  <HomeView app={app} go={go} ids={ids} />
-                </div>
-              ))}
+            <div className="home-viewport" {...swap}>
+              <div
+                className="home-track"
+                style={{
+                  transform: trackTransform(homeTab, drag),
+                  transition: drag ? 'none' : undefined
+                }}
+              >
+                {HOME_PAGES.map((ids, i) => (
+                  <div key={ids.join()} className="home-page" aria-hidden={i !== homeTab}>
+                    <HomeView app={app} go={go} ids={ids} />
+                  </div>
+                ))}
+              </div>
             </div>
             <div className="page-dots">
               {HOME_PAGES.map((ids, i) => (
