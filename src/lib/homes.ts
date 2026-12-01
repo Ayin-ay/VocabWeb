@@ -19,10 +19,10 @@ export interface HomePage {
 export const HOME_PAGES: HomePage[] = [
   { cols: 1, cells: [{ id: 'report', w: 1, h: 1 }] },
   {
-    cols: 3,
+    cols: 2,
     cells: [
-      { id: 'sprint', w: 3, h: 2 },
-      { id: 'deposit', w: 1, h: 1 },
+      { id: 'sprint', w: 2, h: 1 },
+      { id: 'deposit', w: 2, h: 1 },
       { id: 'formula', w: 1, h: 1 },
       { id: 'cdrill', w: 1, h: 1 }
     ]

@@ -1,9 +1,11 @@
 import { CORPUS_TOTAL, CORPUS_UNITS } from '../lib/composition'
-import { TOTAL as CDRILL_TOTAL } from '../lib/cdrill'
+import { TOTAL as CDRILL_TOTAL, stats as cdrillStats } from '../lib/cdrill'
 import { posterModel, weekday } from '../lib/report'
 import { todayRow, weekKeys } from '../lib/days'
 import { COUNT, LIB_BY_ID, SHARED_COUNT } from '../lib/lexicon'
 import { FORMULAS } from '../lib/formulas'
+import { stats as formulaStats } from '../lib/formuladrill'
+import { moduleOf } from '../lib/modules'
 import { front, scopeIds, stats } from '../lib/sprint'
 import { inApp, siteVersion } from '../lib/appshell'
 import type { ModuleId } from '../lib/nav'
@@ -16,6 +18,19 @@ const Stat = ({ n, label, sub }: { n: ReactNode; label: string; sub?: string }) 
     <b className="mono">{n}</b>
     <span>{label}</span>
     {sub ? <em className="mono">{sub}</em> : null}
+  </div>
+)
+
+/** 战绩卡里替别的模块记的一行：名 + 进度条 + 已到手 / 总数 */
+const Row = ({ name, n, total }: { name: string; n: number; total: number }) => (
+  <div className="xrow">
+    <span className="xname">{name}</span>
+    <span className="xbar">
+      <i style={{ width: `${total ? Math.round((n / total) * 100) : 0}%` }} />
+    </span>
+    <span className="xnum mono">
+      {n} <em>/ {total}</em>
+    </span>
   </div>
 )
 
@@ -62,6 +77,9 @@ function SprintBody({ app }: { app: App }) {
             <span className="mono">点进去开新一轮</span>
           </div>
         )}
+        <span className="sboard mono">
+          2048 {s.game.score} 分 · 最高 {s.game.best}
+        </span>
         <div className="pbar">
           <i style={{ width: `${pct}%` }} />
         </div>
@@ -107,6 +125,23 @@ function ReportBody({ app }: { app: App }) {
         ))}
       </div>
       <span className="weekrange mono">{m.weekLabel}</span>
+      <div className="extra">
+        <Row
+          name={moduleOf('sprint')!.name}
+          n={app.sprint ? stats(app.sprint).mastered : 0}
+          total={app.sprint ? scopeIds(app.sprint).length : 0}
+        />
+        <Row
+          name={moduleOf('formula')!.name}
+          n={app.formula ? formulaStats(app.formula).mastered : 0}
+          total={FORMULAS.length}
+        />
+        <Row
+          name={moduleOf('cdrill')!.name}
+          n={cdrillStats(app.cdrill).masteredAll}
+          total={CDRILL_TOTAL}
+        />
+      </div>
     </div>
   )
 }
@@ -120,13 +155,11 @@ export function cardBody(id: ModuleId, app: App): ReactNode {
       return <ReportBody app={app} />
     case 'deposit': {
       const d = app.deposit
-      return d ? (
+      return (
         <div className="stats">
-          <Stat n={d.queue.length} label="待练" sub={`名单 ${d.roster.length}`} />
-        </div>
-      ) : (
-        <div className="stats">
-          <Stat n={app.missed} label="可收" sub="名单空" />
+          <Stat n={d ? d.queue.length : 0} label="待练" />
+          <Stat n={d ? d.roster.length : 0} label="名单" />
+          <Stat n={app.missed} label="可收" />
         </div>
       )
     }
@@ -134,7 +167,8 @@ export function cardBody(id: ModuleId, app: App): ReactNode {
       const f = app.formula
       return (
         <div className="stats">
-          <Stat n={f ? f.queue.length : '没开'} label="待练" sub={`共 ${FORMULAS.length} 条`} />
+          <Stat n={f ? f.queue.length : '没开'} label="待练" />
+          <Stat n={f ? formulaStats(f).mastered : 0} label="掌握" sub={`共 ${FORMULAS.length} 条`} />
         </div>
       )
     }
@@ -142,7 +176,8 @@ export function cardBody(id: ModuleId, app: App): ReactNode {
       const c = app.cdrill
       return (
         <div className="stats">
-          <Stat n={c.queue.length} label="待判" sub={`共 ${CDRILL_TOTAL} 条`} />
+          <Stat n={c.queue.length} label="待判" />
+          <Stat n={cdrillStats(c).masteredAll} label="判对" sub={`共 ${CDRILL_TOTAL} 条`} />
         </div>
       )
     }
