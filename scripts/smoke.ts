@@ -459,6 +459,24 @@ ok(missedIds.length > 0, '每三题错一次的半程局必然留下错过的词
 ok(missedIds.every((id) => (midway.items[id]?.wrong ?? 0) > 0), '名单里混进了没答错过的词')
 ok(new Set(missedIds).size === missedIds.length, '名单里有重复条目')
 
+// 沉淀名单只按当前勾选的词库收：没勾的库（比如取消掉的四级）里答错过的词不许混进来，勾回来重收又会在
+{
+  const lib = LIBS.find((l) => l.id === 'B2U1R1')!
+  const unitId = lib.ids.find((x) => WORD_BY_ID.get(x)!.section === 'words')!
+  const seededQueue = initSprint([lib.id])
+  const focused = { ...seededQueue, queue: [unitId, ...seededQueue.queue.filter((x) => x !== unitId)] }
+  const missedOne = answer(focused, unitId, false).state
+  const cetId = ALL.find((w) => w.unitId === 'CET4' && w.section === 'words')!.id
+  const withForeign: SprintState = {
+    ...missedOne,
+    items: { ...missedOne.items, [cetId]: { ...missedOne.items[unitId]!, wrong: 1, mastered: false, mark: null } }
+  }
+  const narrow = rosterOf(withForeign)
+  const wide = rosterOf({ ...withForeign, scope: [...withForeign.scope, 'CET4'] })
+  ok(narrow.includes(unitId) && !narrow.includes(cetId), `没勾选的词库里的错词不该进沉淀名单：${narrow.join(',')}`)
+  ok(wide.includes(cetId), '勾回四级再重收，那个错词要能回到名单里')
+}
+
 // ---- 借过：永久摘出冲刺与沉淀，当天战绩一个数都不加 ----
 const passOps = (() => {
   const id = missedIds[0]!

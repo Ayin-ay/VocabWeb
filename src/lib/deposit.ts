@@ -1,4 +1,4 @@
-import { ALL, WORD_BY_ID } from './lexicon'
+import { ALL, WORD_BY_ID, libOf } from './lexicon'
 import { shuffle } from './quiz'
 import { stageFor } from './sprint'
 import type { ItemState, SprintState } from './sprint'
@@ -30,10 +30,15 @@ const blank = (): DepositItem => ({ right: 0, wrong: 0, streak: 0 })
 /** 默认判据：这一轮答错过至少一次就进沉淀 */
 export const defaultMark = (it: ItemState | undefined): 'in' | 'out' => ((it?.wrong ?? 0) > 0 ? 'in' : 'out')
 
-/** 沉淀名单：借过的词一律不收，其余先看玩家在判定卡上的自评，没自评才按「答错过」这条默认 */
+/**
+ * 沉淀名单：只从**当前勾选的词库**里收——取消四级那个勾，四级的错词就不该混进单元这批；
+ * 错题记录本身在冲刺档里原样留着，勾回四级再点一次「重收名单」它们就回来。
+ * 借过的词一律不收，其余先看玩家在判定卡上的自评，没自评才按「答错过」这条默认。
+ */
 export function rosterOf(sprint: SprintState): string[] {
   const ids: string[] = []
   for (const w of ALL) {
+    if (!sprint.scope.includes(libOf(w.id))) continue
     const it = sprint.items[w.id]
     if (!it || it.passed) continue
     if (it.mark ? it.mark === 'in' : defaultMark(it) === 'in') ids.push(w.id)
