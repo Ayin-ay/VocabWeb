@@ -1411,18 +1411,24 @@ ok(JSON.stringify(normalizeDrill(fHalf)?.queue) === JSON.stringify(fHalf.queue),
 ok(fStats(fSolo).mastered === 1 && fStats(fSolo).total === 1, '台账里的背到位数不对')
 ok(pickParams('ln', () => 0.5).a === undefined, '没有参数的条不该被塞进参数')
 
-// ---- 首页分两页（左右滑切换）：每一屏都得有个家，且不重复 ----
+// ---- 首页分三页（左右滑切换）：每一屏都得有个家，且不重复；每页面积要正好铺满 ----
 {
-  const flat = HOME_PAGES.flat()
+  const flat = HOME_PAGES.flatMap((p) => p.cells.map((c) => c.id))
   const table = [...readFileSync('src/lib/modules.ts', 'utf8').matchAll(/^\s+id: '([a-z]+)',\s*$/gm)].map((m) => m[1])
-  ok(HOME_PAGE_COUNT === 2, `首页固定两页：${HOME_PAGE_COUNT}`)
+  ok(HOME_PAGE_COUNT === 3, `首页固定三页：${HOME_PAGE_COUNT}`)
   ok(
     new Set(flat).size === flat.length && flat.length === table.length && table.every((x) => flat.includes(x!)),
-    `首页两页要把模块表里每一屏各放一次：表 ${table.join(',')} / 页 ${flat.join(',')}`
+    `首页三页要把模块表里每一屏各放一次：表 ${table.join(',')} / 页 ${flat.join(',')}`
   )
-  ok(pageOf('wordbook') === 1 && pageOf('composition') === 1 && pageOf('settings') === 1, '单词本、作文、设置在第二页')
-  ok(pageOf('sprint') === 0 && pageOf('report') === 0 && pageOf('deposit') === 0, '冲刺、战绩、沉淀留在第一页')
-  ok(HOME_PAGES.every((p) => p.length <= 5), `一页别塞超过五张卡，手机上要能一屏看完：${HOME_PAGES.map((p) => p.length).join('/')}`)
+  ok(pageOf('report') === 0, '战绩独占第一页')
+  ok(
+    pageOf('sprint') === 1 && pageOf('deposit') === 1 && pageOf('formula') === 1 && pageOf('cdrill') === 1,
+    '冲刺、沉淀、公式、速刷都在第二页'
+  )
+  ok(pageOf('wordbook') === 2 && pageOf('composition') === 2 && pageOf('settings') === 2, '单词本、作文、设置在第三页')
+  ok(HOME_PAGES.every((p) => p.cells.length <= 4), `一页别超过四张卡：${HOME_PAGES.map((p) => p.cells.length).join('/')}`)
+  ok(HOME_PAGES.every((p) => (p.cells.reduce((n, c) => n + c.w * c.h, 0) % p.cols) === 0), '某一页的格位面积除不尽列数，页面会留白或溢出')
+  ok(HOME_PAGES.every((p) => p.cells.every((c) => c.w <= p.cols)), '有卡片的占位宽超过这一页的列数')
 }
 
 // ---- 滑动手势的判定：过 56px 且横向压倒纵向才算滑，否则算竖着滚页面 ----

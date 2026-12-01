@@ -56,10 +56,12 @@ export default function App() {
 
   const go = (next: Screen) => setScreen(next)
   const View = mod?.View
-  /** 首页那一屏分左右两页：轨道横移，drag 是手指没抬起时那段的实时位移 */
+  /** 首页那一屏分左右三页：轨道横移。位移由 pageswap 直接写进轨道元素，拖动期间不重渲染 */
   const [homeTab, setHomeTab] = useState<HomeTab>(0)
-  const [drag, setDrag] = useState(0)
-  const swap = usePageSwap(HOME_PAGE_COUNT, homeTab, (n) => setHomeTab(n === 1 ? 1 : 0), setDrag)
+  const track = useRef<HTMLDivElement>(null)
+  const swap = usePageSwap(track, HOME_PAGE_COUNT, homeTab, (n) =>
+    setHomeTab((n < 0 ? 0 : n > HOME_PAGE_COUNT - 1 ? HOME_PAGE_COUNT - 1 : n) as HomeTab)
+  )
 
   return (
     <>
@@ -92,33 +94,33 @@ export default function App() {
           </div>
         ) : (
           <>
-            <div className="home-viewport" {...swap}>
-              <div
-                className="home-track"
-                style={{
-                  transform: trackTransform(homeTab, drag),
-                  transition: drag ? 'none' : undefined
-                }}
-              >
-                {HOME_PAGES.map((ids, i) => (
-                  <div key={ids.join()} className="home-page" aria-hidden={i !== homeTab}>
-                    <HomeView app={app} go={go} ids={ids} />
+          <div className="home-swipe" {...swap}>
+            <div className="home-viewport">
+              <div ref={track} className="home-track" style={{ transform: trackTransform(homeTab) }}>
+                {HOME_PAGES.map((p, i) => (
+                  <div
+                    key={p.cells.map((c) => c.id).join()}
+                    className="home-page"
+                    aria-hidden={i !== homeTab}
+                  >
+                    <HomeView app={app} go={go} page={p} />
                   </div>
                 ))}
               </div>
             </div>
             <div className="page-dots">
-              {HOME_PAGES.map((ids, i) => (
+              {HOME_PAGES.map((p, i) => (
                 <button
-                  key={ids.join()}
+                  key={p.cells.map((c) => c.id).join()}
                   type="button"
                   className="dot"
                   data-on={i === homeTab ? '1' : '0'}
                   aria-label={`首页第 ${i + 1} 页`}
-                  onClick={() => setHomeTab(i === 1 ? 1 : 0)}
+                  onClick={() => setHomeTab(i as HomeTab)}
                 />
               ))}
             </div>
+          </div>
           </>
         )}
       </main>

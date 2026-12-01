@@ -1,0 +1,172 @@
+import { CORPUS_TOTAL, CORPUS_UNITS } from '../lib/composition'
+import { TOTAL as CDRILL_TOTAL } from '../lib/cdrill'
+import { posterModel, weekday } from '../lib/report'
+import { todayRow, weekKeys } from '../lib/days'
+import { COUNT, LIB_BY_ID, SHARED_COUNT } from '../lib/lexicon'
+import { FORMULAS } from '../lib/formulas'
+import { front, scopeIds, stats } from '../lib/sprint'
+import { inApp, siteVersion } from '../lib/appshell'
+import type { ModuleId } from '../lib/nav'
+import type { App } from '../state'
+import type { ReactNode } from 'react'
+
+/** 一格数：大数 + 这一格的名，小卡与整行卡都用它 */
+const Stat = ({ n, label, sub }: { n: ReactNode; label: string; sub?: string }) => (
+  <div className="stat">
+    <b className="mono">{n}</b>
+    <span>{label}</span>
+    {sub ? <em className="mono">{sub}</em> : null}
+  </div>
+)
+
+/** 冲刺：mini 2048 盘 + 正在背的词库 + 下一个单词 + 本轮进度。中文一律不露——露了就是进屏前看见答案 */
+function SprintBody({ app }: { app: App }) {
+  const s = app.sprint
+  if (!s) return <span className="mod-hint mono">还没开轮 · 点进去选词库</span>
+  const st = stats(s)
+  const total = scopeIds(s).length
+  const word = front(s)
+  const item = word ? s.items[word.id] : undefined
+  const libs = s.scope.map((id) => LIB_BY_ID.get(id)?.short ?? id)
+  const pct = total ? Math.round((st.mastered / total) * 100) : 0
+  return (
+    <div className="body-sprint">
+      <div className="mini-board" data-warn={s.game.warn} data-over={s.game.over ? '1' : '0'}>
+        {s.game.board.map((v, i) => (
+          <div key={i} className={`tile${v ? ` t${Math.min(v, 2048)}` : ''}`}>
+            {v || ''}
+          </div>
+        ))}
+      </div>
+      <div className="sprint-right">
+        <div className="libs">
+          {libs.slice(0, 3).map((t) => (
+            <span key={t} className="lib-chip">
+              {t}
+            </span>
+          ))}
+          {libs.length > 3 && <span className="lib-chip more">+{libs.length - 3}</span>}
+          {!libs.length && <span className="lib-chip">没选词库</span>}
+        </div>
+        {word ? (
+          <div className="next-word">
+            <b>{word.en}</b>
+            <span className="mono">
+              第 {(item?.right ?? 0) + (item?.wrong ?? 0) + 1} 次遇见 ·{' '}
+              {item?.stage === 'spell' ? '拼写' : '选中文'} · {word.libShort}
+            </span>
+          </div>
+        ) : (
+          <div className="next-word">
+            <b>这一轮练完</b>
+            <span className="mono">点进去开新一轮</span>
+          </div>
+        )}
+        <div className="pbar">
+          <i style={{ width: `${pct}%` }} />
+        </div>
+        <span className="pnum mono">
+          掌握 {st.mastered} / {total} · 队列剩 {s.queue.length}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+/** 战绩：六项指标 + 签到 + 本周七天柱 */
+function ReportBody({ app }: { app: App }) {
+  const m = posterModel(app.days, app.settings.nick, undefined, app.settings.target)
+  const keys = weekKeys()
+  const rows = keys.map((k) => ({ k, d: todayRow(app.days, k) }))
+  const peak = Math.max(1, ...rows.map((r) => r.d.answered))
+  return (
+    <div className="body-report">
+      <div className="metrics">
+        {m.rows.map((r) => (
+          <div key={r.label} className="metric">
+            <b className="mono">
+              {r.today}
+              <i>{r.unit}</i>
+            </b>
+            <span>{r.label}</span>
+            <em className="mono">本周 {r.week}</em>
+          </div>
+        ))}
+      </div>
+      <div className="checkin" data-on={m.check.hit ? '1' : '0'}>
+        {m.badge.top}
+        <span className="mono">{m.badge.sub}</span>
+      </div>
+      <div className="week">
+        {rows.map(({ k, d }) => (
+          <div key={k} className="wbar" data-hit={d.mastered >= app.settings.target ? '1' : '0'}>
+            <span className="wnum mono">{d.answered}</span>
+            <i style={{ height: `${Math.max(4, Math.round((d.answered / peak) * 100))}%` }} />
+            <span className="wday">{weekday(k)}</span>
+          </div>
+        ))}
+      </div>
+      <span className="weekrange mono">{m.weekLabel}</span>
+    </div>
+  )
+}
+
+/** 一页卡片的正文。名字仍由 modules.ts 出，这里只补那一屏此刻看得见的数 */
+export function cardBody(id: ModuleId, app: App): ReactNode {
+  switch (id) {
+    case 'sprint':
+      return <SprintBody app={app} />
+    case 'report':
+      return <ReportBody app={app} />
+    case 'deposit': {
+      const d = app.deposit
+      return d ? (
+        <div className="stats">
+          <Stat n={d.queue.length} label="待练" sub={`名单 ${d.roster.length}`} />
+        </div>
+      ) : (
+        <div className="stats">
+          <Stat n={app.missed} label="可收" sub="名单空" />
+        </div>
+      )
+    }
+    case 'formula': {
+      const f = app.formula
+      return (
+        <div className="stats">
+          <Stat n={f ? f.queue.length : '没开'} label="待练" sub={`共 ${FORMULAS.length} 条`} />
+        </div>
+      )
+    }
+    case 'cdrill': {
+      const c = app.cdrill
+      return (
+        <div className="stats">
+          <Stat n={c.queue.length} label="待判" sub={`共 ${CDRILL_TOTAL} 条`} />
+        </div>
+      )
+    }
+    case 'wordbook':
+      return (
+        <div className="stats">
+          <Stat n={COUNT.total} label="词条" sub={`${COUNT.units} 个词库 · 共有词形 ${SHARED_COUNT}`} />
+          <Stat n={app.custom.length} label="我的词库" />
+          <Stat n={Object.keys(app.progress).length} label="有档案的词" />
+        </div>
+      )
+    case 'composition':
+      return (
+        <div className="stats">
+          <Stat n={CORPUS_TOTAL} label="张翻卡" sub={`${CORPUS_UNITS.length} 个单元`} />
+        </div>
+      )
+    case 'settings':
+      return (
+        <div className="stats">
+          <Stat n={`${inApp() ? 'App' : '网页'} v${siteVersion}`} label="版本" />
+          <Stat n={app.settings.target} label="签到目标" sub="词 / 天" />
+          <Stat n={app.storageOk ? '可用' : '不可用'} label="本机存档" />
+        </div>
+      )
+  }
+}

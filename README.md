@@ -27,9 +27,10 @@ npm run build    # 解析词表 + 校验语料 → 类型检查 → 打包 dist/
 ```
 
 - `src/lib/nav.ts` 定义 `ModuleId` / `Screen` / `ModuleProps`（每个模块视图都拿到 `{ app, go }`，跨屏一律 `go(...)`，视图自己不许留第二份路由状态）。
-- **首页那一屏分左右两页**（`src/lib/homes.ts` 的 `HOME_PAGES`）：左页 冲刺 / 战绩 / 沉淀 / 公式 / C 程速刷，右页 单词本 / 作文 / 设置。左右滑翻页走 `src/lib/pageswap.ts`（阈值与判定卡那条同一套：位移 >56px 且横向压倒纵向 ×1.6；竖着滚页面不抢手势，到头那页只给三成跟手再回弹），底下两枚圆点也能点。页号只活在这次会话里，不进 `vocab.screen.v1` 也不进备份：从模块屏点「‹ 首页」退回来仍停在原来那一页，冷启动回到第一页。
-- **切屏不是硬切**：进模块 `.page-in` 淡入 + 8px 上移，轨道横移 300ms，`prefers-reduced-motion` 下全部关掉。轨道外面那层 `.home-viewport` 是裁剪框（`overflow: clip`）：轨道自己只有一屏宽，两页横向溢出靠它剪掉——少了这层，页面会被拉长成一整条而不是换页。轨道位移那串值由 `trackTransform()` 出，一格＝`-100%`＝整屏（百分比照的是轨道自己的宽度，不许再除以页数），`npm run swaptest` 直接断言界面上真正用的那串，而不是另算一遍。
-- 手机上整行放大那张卡按 `data-wide` 认（只有冲刺），**不许再用 `:first-child`**——首页分了两页，`first-child` 会把右页第一张「单词本」也撑满整行。
+- **首页那一屏分三页**（`src/lib/homes.ts` 的 `HOME_PAGES`）：第一页战绩，第二页冲刺 + 沉淀 / 公式 / C 程速刷，第三页单词本 / 作文 / 设置。页里写的是格位（`cols` + 每格 `w`×`h`），行数由「总面积 ÷ 列数」现算，除不尽就是排版错了——`npm run smoke` 和 `npm run swaptest` 两头都断言，所以任何一页都不会留空格、也不会多出一行要上下滑。卡片正文集中在 `src/views/HomeCards.tsx`，名字和数仍只出自 `modules.ts`。底下三枚圆点也能直接跳页。
+- **翻页跟手，不是识别完再滑**（`src/lib/pageswap.ts`）：手势层 `.home-swipe` 铺满首页整屏，按下后先做 8px 方向锁定，判成横滑就每帧把位移直接写进轨道元素的 `style.transform`，拖动期间一次 React 重渲染都没有。松手时位移 >56px 且横向压倒纵向 ×1.6 才翻页，不够回弹，到头那页只放三成（橡皮筋）。`commit()` 必须先把 `transition` 交还给 CSS 再调 `onPage`，否则那一下是瞬移。鼠标只累计总位移、不跟手。页号只活在这次会话里，不进 `vocab.screen.v1` 也不进备份。
+- **切屏不是硬切**：进模块 `.page-in` 淡入 + 8px 上移，轨道横移 300ms，`prefers-reduced-motion` 下全部关掉。轨道外面那层 `.home-viewport` 是裁剪框（`overflow: clip`）：轨道自己只有一屏宽，各页横向溢出靠它剪掉——少了这层，页面会被拉长成一整条而不是换页。轨道位移那串值由 `trackTransform(page, dx)` 出，一格＝`-100%`＝整屏（百分比照的是轨道自己的宽度，不许再除以页数），`npm run swaptest` 直接断言界面上真正用的那串，而不是另算一遍。
+- **首页不许纵向滚动**：`main[data-tab='home']` 是 `overflow: hidden` 的定高 flex 列，`.mods` 拿 `height: 100%` + `repeat(var(--rows), minmax(0,1fr))` 把这一屏分完，每张卡自己 `overflow: hidden`。加卡片内容前先确认这一屏放得下，别指望页面变长。冲刺卡里那张 mini 盘 `pointer-events: none`，只看不点。
 - `App.tsx` 只遍历这张表：渲染当前屏、生成首页卡、算顶栏那一条（左 `‹ 首页`、中模块名、右当日数）。数组顺序就是首页卡的顺序。
 - **加一个新模块＝写一个 view 文件 + 表里加一行 + `ModuleId` 里加一个名字**，顶栏、首页、返回逻辑都不用碰。第一块要挂进来的就是「回炉」（艾宾浩斯到期队列）。
 - 首页卡的 `hint` 只写这一屏此刻该看的数，不写说明句；存档为空时要给出「还没开轮」这种实话而不是报错。

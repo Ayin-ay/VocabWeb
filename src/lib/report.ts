@@ -36,7 +36,7 @@ export interface PosterModel {
 
 const WEEKDAY = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
-const weekday = (key: string): string => WEEKDAY[new Date(`${key}T00:00:00Z`).getUTCDay()] ?? ''
+export const weekday = (key: string): string => WEEKDAY[new Date(`${key}T00:00:00Z`).getUTCDay()] ?? ''
 
 /** 2026-11-17 → 11-17 */
 const short = (key: string): string => key.slice(5)
