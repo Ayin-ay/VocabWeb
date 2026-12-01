@@ -14,6 +14,9 @@ export type ModuleId =
 /** 站内一共两态：首页，或者某个模块里 */
 export type Screen = 'home' | ModuleId
 
+/** 首页那一屏分成左右两页，滑动切换。页号只有这两个值 */
+export type HomeTab = 0 | 1
+
 /**
  * 每个模块视图拿到的一样多：存档 + 切屏 + 顶栏那个开关开没开。
  * 跨屏跳转一律走 go，视图自己不许留第二份路由状态。

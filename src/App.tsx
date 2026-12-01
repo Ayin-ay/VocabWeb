@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { HomeView } from './views/HomeView'
+import { HOME_PAGE_COUNT, HOME_PAGES } from './lib/homes'
 import { isModuleId, moduleOf } from './lib/modules'
+import { trackTransform, usePageSwap } from './lib/pageswap'
 import { useAppState } from './state'
 import { COUNT } from './lib/lexicon'
 import { accuracy } from './lib/days'
 import { backConsumed } from './lib/backstack'
 import { onBackPress } from './lib/appshell'
-import type { Screen } from './lib/nav'
+import type { HomeTab, Screen } from './lib/nav'
 
 /** 上次停在哪一屏。纯界面偏好，故不进 KEYS、不进备份文件 */
 const SCREEN_KEY = 'vocab.screen.v1'
@@ -54,6 +56,10 @@ export default function App() {
 
   const go = (next: Screen) => setScreen(next)
   const View = mod?.View
+  /** 首页那一屏分左右两页：轨道横移，drag 是手指没抬起时那段的实时位移 */
+  const [homeTab, setHomeTab] = useState<HomeTab>(0)
+  const [drag, setDrag] = useState(0)
+  const swap = usePageSwap(HOME_PAGE_COUNT, homeTab, (n) => setHomeTab(n === 1 ? 1 : 0), setDrag)
 
   return (
     <>
@@ -80,7 +86,40 @@ export default function App() {
         )}
       </header>
       <main data-tab={screen}>
-        {View ? <View app={app} go={go} panels={panels} /> : <HomeView app={app} go={go} />}
+        {View ? (
+          <div key={screen} className="page-in">
+            <View app={app} go={go} panels={panels} />
+          </div>
+        ) : (
+          <>
+            <div
+              className="home-track"
+              style={{
+                transform: trackTransform(homeTab, drag, HOME_PAGE_COUNT),
+                transition: drag ? 'none' : undefined
+              }}
+              {...swap}
+            >
+              {HOME_PAGES.map((ids, i) => (
+                <div key={ids.join()} className="home-page" aria-hidden={i !== homeTab}>
+                  <HomeView app={app} go={go} ids={ids} />
+                </div>
+              ))}
+            </div>
+            <div className="page-dots">
+              {HOME_PAGES.map((ids, i) => (
+                <button
+                  key={ids.join()}
+                  type="button"
+                  className="dot"
+                  data-on={i === homeTab ? '1' : '0'}
+                  aria-label={`首页第 ${i + 1} 页`}
+                  onClick={() => setHomeTab(i === 1 ? 1 : 0)}
+                />
+              ))}
+            </div>
+          </>
+        )}
       </main>
     </>
   )

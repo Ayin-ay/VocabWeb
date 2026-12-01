@@ -9,6 +9,9 @@ import { FRONT, REVIEW_RATE, addLib, answer, drawReview, dropWord, enqueueWord, 
 import type { ItemState, SprintState } from '../src/lib/sprint'
 import { DriftError, lexiconFingerprint, libFingerprints, unwrapBackup, wrapBackup } from '../src/lib/backup'
 import { DEPOSIT_STREAK, answer as depositAnswer, defaultMark, drop as depositDrop, newDeposit, normalize as normalizeDeposit, requeue, rosterOf, stats as depositStats } from '../src/lib/deposit'
+import { readFileSync } from 'node:fs'
+import { HOME_PAGE_COUNT, HOME_PAGES, pageOf } from '../src/lib/homes'
+import { isSwap } from '../src/lib/pageswap'
 import { speechText } from '../src/lib/ttstext'
 import { DEFAULT_TARGET, TARGET_MAX, accuracy, add, checkIn, clampTarget, dayKey, normalize as normalizeDays, nowKey, signed, sum, weekKeys, weekRow, weekStart } from '../src/lib/days'
 import type { Days } from '../src/lib/days'
@@ -1407,6 +1410,25 @@ const fHalf = normalizeDrill(fDrill(['tan', 'cot', 'sec']))!
 ok(JSON.stringify(normalizeDrill(fHalf)?.queue) === JSON.stringify(fHalf.queue), 'normalize 重排了队列，正在默写的那题会跳走')
 ok(fStats(fSolo).mastered === 1 && fStats(fSolo).total === 1, '台账里的背到位数不对')
 ok(pickParams('ln', () => 0.5).a === undefined, '没有参数的条不该被塞进参数')
+
+// ---- 首页分两页（左右滑切换）：每一屏都得有个家，且不重复 ----
+{
+  const flat = HOME_PAGES.flat()
+  const table = [...readFileSync('src/lib/modules.ts', 'utf8').matchAll(/^\s+id: '([a-z]+)',\s*$/gm)].map((m) => m[1])
+  ok(HOME_PAGE_COUNT === 2, `首页固定两页：${HOME_PAGE_COUNT}`)
+  ok(
+    new Set(flat).size === flat.length && flat.length === table.length && table.every((x) => flat.includes(x!)),
+    `首页两页要把模块表里每一屏各放一次：表 ${table.join(',')} / 页 ${flat.join(',')}`
+  )
+  ok(pageOf('wordbook') === 1 && pageOf('composition') === 1 && pageOf('settings') === 1, '单词本、作文、设置在第二页')
+  ok(pageOf('sprint') === 0 && pageOf('report') === 0 && pageOf('deposit') === 0, '冲刺、战绩、沉淀留在第一页')
+  ok(HOME_PAGES.every((p) => p.length <= 5), `一页别塞超过五张卡，手机上要能一屏看完：${HOME_PAGES.map((p) => p.length).join('/')}`)
+}
+
+// ---- 滑动手势的判定：过 56px 且横向压倒纵向才算滑，否则算竖着滚页面 ----
+ok(isSwap(-60, 0) && isSwap(120, 40), '明显的横向滑动要认')
+ok(!isSwap(-50, 0), '差 6px 的短滑不算，否则轻轻一碰就换页')
+ok(!isSwap(-90, 80), '斜着往下滑是在滚页面，不许抢成翻页')
 
 // ---------- 汇总 ----------
 console.log(fails.length ? `FAIL ${fails.length}\n${fails.slice(0, 12).join('\n')}` : `PASS 词条 ${ALL.length} · 词库 ${LIBS.length}（共有词形 ${SHARED_COUNT}）· 题型 ${KINDS.length} · 单元 ${new Set(ALL.map((w) => w.unitId)).size} · 冲刺全对 ${guard} 步完成 · 沉淀 ${missedIds.length} 词 ${firstPass.steps} 题 · 语料 ${CORPUS_UNITS.length} 单元 ${CORPUS_TOTAL} 卡 · 公式默写 ${FORMULAS.length} 条 ${fChecks} 点求导核对 · 备份文件 ${(backup.length / 1024).toFixed(1)} KB`)

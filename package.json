@@ -11,7 +11,8 @@
     "corpus": "node scripts/build-corpus.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "smoke": "node scripts/build-cdrill.mjs && esbuild scripts/smoke.ts --bundle --platform=node --format=esm --outfile=.tmp/smoke.mjs --log-level=warning && node .tmp/smoke.mjs",
+    "smoke": "node scripts/build-cdrill.mjs && esbuild scripts/smoke.ts --bundle --platform=node --format=esm --outfile=.tmp/smoke.mjs --log-level=warning && node .tmp/smoke.mjs && npm run swaptest",
+    "swaptest": "esbuild scripts/swaptest.ts --bundle --platform=node --format=esm --outfile=.tmp/swaptest.mjs --alias:react=./scripts/fake-react --log-level=warning && node .tmp/swaptest.mjs",
     "stage": "node scripts/stage-site.mjs"
   },
   "dependencies": {

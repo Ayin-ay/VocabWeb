@@ -105,6 +105,45 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .mod-hint { color: var(--ink-2); font-size: 12.5px; }
 @media (max-width: 860px) { .mods { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
+/* 首页两页：轨道横移。页宽 100%，两页永远一起撑高度，滑动时不会塌也不会跳 */
+.home-track {
+  display: flex;
+  touch-action: pan-y;
+  will-change: transform;
+  animation: pageFade 220ms ease-out;
+  transition: transform 300ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.home-page { flex: 0 0 100%; min-width: 0; }
+.page-dots { display: flex; gap: 6px; justify-content: center; margin-top: 14px; }
+.dot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.dot::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--line);
+  transition: width 220ms ease, background 220ms ease;
+}
+.dot[data-on='1']::before { width: 18px; background: var(--accent); }
+.dot:hover::before { background: var(--accent); }
+
+/* 切屏不再是硬切：进模块淡入带一点上移，轨道自己只淡入（位移交给 transform） */
+.page-in { animation: pageIn 220ms ease-out; }
+@keyframes pageIn { from { opacity: 0; transform: translate3d(0, 8px, 0); } to { opacity: 1; transform: none; } }
+@keyframes pageFade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .page-in, .home-track { animation: none; }
+  .home-track, .dot::before { transition: none; }
+}
+
 main { flex: 1; width: min(1080px, 100%); margin: 0 auto; padding: 22px; }
 
 .grid { display: grid; gap: 14px; }
@@ -551,8 +590,8 @@ th { color: var(--ink-2); font-weight: 600; font-size: 13px; }
   .crumb { font-size: 13px; white-space: nowrap; }
   .today { font-size: 12px; white-space: nowrap; }
   .mods { gap: 10px; }
-  /* 冲刺是每天那一屏：整行放大，其余两列排 */
-  .mod-card:first-child { grid-column: 1 / -1; }
+  /* 冲刺是每天那一屏：整行放大，其余两列排。按卡上的标记认，别用 first-child——首页分了两页 */
+  .mod-card[data-wide='1'] { grid-column: 1 / -1; }
   .panel { padding: 13px 14px; }
   .card { padding: 18px 16px; min-height: 180px; }
   .kpi { font-size: 22px; }
