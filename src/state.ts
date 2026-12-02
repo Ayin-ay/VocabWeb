@@ -39,8 +39,7 @@ import {
   normalize as normalizeDrill,
   requeue as formulaRequeue,
   setReview as formulaSetReview,
-  skip as formulaSkipOf,
-  STREAK as FORMULA_STREAK
+  skip as formulaSkipOf
 } from './lib/formuladrill'
 import type { DrillState } from './lib/formuladrill'
 import {
@@ -55,7 +54,6 @@ import {
   setReview as cdrillSetReview,
   setScope as cdrillSetScope,
   skip as cdrillSkipOf,
-  STREAK as CDRILL_STREAK,
   toggleAsk
 } from './lib/cdrill'
 import type { Asks, CDrillState, Scope as CdrillScope } from './lib/cdrill'
@@ -320,7 +318,7 @@ export function useAppState() {
 
   /**
    * 公式默写只用自己的那一份档：不动单词进度，卷王榜也就混不进默写题数。
-   * 当天默到位的条数单独记一格，那是打卡的第三项。
+   * 当天默了几条单独记一格，那是打卡的第三项。
    */
   const [formulaRaw, setFormulaRaw] = useJson<DrillState | null>(KEYS.formula, null)
 
@@ -330,15 +328,13 @@ export function useAppState() {
 
   const formula = formulaRaw ? normalizeDrill(formulaRaw) : null
 
-  /** 到位只按「连对两次」那一格算净增：同一题反复判不出第二条，后面判错撤销会减回去 */
+  /** 打卡那格只数做了没有：判对判错都算一条，默错不该逼人多默一遍 */
   const formulaAnswer = useCallback(
     (id: string, correct: boolean) => {
       if (!formula) return
       const next = formulaAnswerOf(formula, id, correct)
       setFormulaRaw(next)
-      const was = (formula.items[id]?.streak ?? 0) >= FORMULA_STREAK ? 1 : 0
-      const now = (next.items[id]?.streak ?? 0) >= FORMULA_STREAK ? 1 : 0
-      if (now !== was) bumpDay({ formula: now - was })
+      bumpDay({ formula: 1 })
     },
     [formula, setFormulaRaw, bumpDay]
   )
@@ -374,7 +370,7 @@ export function useAppState() {
 
   /**
    * C 程速刷同公式一样只用自己那一份档：不写单词进度，卷王榜照旧只看单词。
-   * 当天判到位的题数单独记一格，那是打卡的第二项。题库只读 cdrill.json，判分与连对全部留在本机。
+   * 当天做了几题单独记一格，那是打卡的第二项。题库只读 cdrill.json，判分与连对全部留在本机。
    */
   const [cdrillRaw, setCdrillRaw] = useJson<CDrillState | null>(KEYS.cdrill, null)
 
@@ -404,9 +400,7 @@ export function useAppState() {
       const next = cdrillAnswerOf(prev, id, ok)
       setCdrillRaw(next)
       setGardenRaw((g) => gardenAnswer(gardenEnsure(g ?? gardenBoot.current), ok))
-      const was = (prev.items[id]?.streak ?? 0) >= CDRILL_STREAK ? 1 : 0
-      const now = (next.items[id]?.streak ?? 0) >= CDRILL_STREAK ? 1 : 0
-      if (now !== was) bumpDay({ cdrill: now - was })
+      bumpDay({ cdrill: 1 })
     },
     [cdrill, setCdrillRaw, setGardenRaw, bumpDay]
   )

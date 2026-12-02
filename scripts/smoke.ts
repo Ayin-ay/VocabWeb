@@ -995,9 +995,10 @@ ok(checkIn(offDone, T0, CHECK3_FROM).parts[1]!.done === 3, '关掉的那项照�
 ok(!signed({}, T0, CHECK3_FROM), '那天一行记录都没有，关掉两项也不许凭空签到')
 const bOff = posterModel(add({}, CHECK3_FROM, { mastered: 5 }), 'a', CHECK3_FROM, T0).badge
 ok(bOff.top === '还差 单词 25 词', `只查单词时徽章就该点单词：${bOff.top}`)
-// 到位又反悔：那一格要减回去，不能靠反复判到位攒数
-const undo3 = add(add({}, CHECK3_FROM, { cdrill: 1 }), CHECK3_FROM, { cdrill: -1 })
-ok(undo3[CHECK3_FROM]!.cdrill === 0 && !signed(undo3, T3, CHECK3_FROM), '撤销到位不该留下打卡数')
+// 那两格量的是做没做：同一题反复练就反复计一笔，差一题仍算没到位
+const twice = add(add(add({}, CHECK3_FROM, { cdrill: 1 }), CHECK3_FROM, { cdrill: 1 }), CHECK3_FROM, { formula: 1 })
+ok(twice[CHECK3_FROM]!.cdrill === 2 && twice[CHECK3_FROM]!.formula === 1, `速刷与公式按做题笔数累加：${twice[CHECK3_FROM]!.cdrill}/${twice[CHECK3_FROM]!.formula}`)
+ok(checkIn(add({}, CHECK3_FROM, { mastered: 31, cdrill: 19, formula: 7 }), T3, CHECK3_FROM).miss === 2, '题数差一题就算那项没到位，别做一半就放行')
 // 起算日以前那些天只按单词判：已经攒下的连签不许被新规则追溯成断签
 const across = add(add({}, '2026-12-01', { mastered: 40 }), '2026-12-02', { mastered: 40, cdrill: 20, formula: 8 })
 const ciAcross = checkIn(across, T3, '2026-12-02')
@@ -1529,8 +1530,8 @@ ok(!isSwap(-90, 80), '斜着往下滑是在滚页面，不许抢成翻页')
   ok(settings.includes("v === 0 ? '不要求'"), '设置页滑杆拉到 0 时没说人话')
   ok(/\.ck3\s*\{[^}]*repeat\(3, *minmax\(0, *1fr\)/.test(css), '打卡三项没排成三栏')
   ok(/\.ck\[data-hit='1'\]/.test(css), '到位那一格没有单独的显示态')
-  ok(state.includes('bumpDay({ formula: now - was })') && state.includes('bumpDay({ cdrill: now - was })'), '作答没回写当日到位数，打卡永远差两项')
-  ok(/formulaAnswer[\s\S]{0,600}FORMULA_STREAK/.test(state) && /cdrillAnswer[\s\S]{0,600}CDRILL_STREAK/.test(state), '到位口径要跟着各自的连对阈值走，别写死 2')
+  ok(state.includes('bumpDay({ formula: 1 })') && state.includes('bumpDay({ cdrill: 1 })'), '判一题没往当日那格加一笔，打卡永远差两项')
+  ok(!state.includes('now - was') && !/STREAK as (FORMULA|CDRILL)_STREAK/.test(state), '速刷与公式那两格要按做题量算，别再拿连对到位的净增当数')
 }
 
 // ---------- 汇总 ----------

@@ -20,11 +20,11 @@ export interface DayRow {
    */
   passed: number
   /**
-   * 当天在 C 程速刷里判到位的题数（净：后面答错撤销会减回去）。
-   * 只算「连对两次到位」那一格，重复判同一题刷不出数。
+   * 当天在 C 程速刷里做了几题：判对判错都算一笔，重复练同一题也算。
+   * 打卡这两项只量练没练，不看正确率——正确率在各模块自己的台账里。
    */
   cdrill: number
-  /** 当天默写到位的公式条数（同上，净增） */
+  /** 当天默了几条公式（同上，答一次记一笔） */
   formula: number
   /** 当天见过的最高那局 2048 分数 */
   best: number
@@ -130,7 +130,7 @@ export function weekRow(days: Days, key: string = nowKey()): DayRow {
 export const accuracy = (r: DayRow): number => (r.answered ? Math.round((r.right / r.answered) * 100) : 0)
 
 /**
- * 打卡看三项：单词算当天新增掌握，C 程速刷算当天判到位的题，公式算当天默到位的条。
+ * 打卡看三项：单词算当天新增掌握，C 程速刷与公式只算当天做了多少题、默了多少条，不管对错。
  * min/max 是设置页滑杆的范围，存档里存了个离谱的数也要夹回来。
  */
 export type TargetKind = 'words' | 'cdrill' | 'formula'
