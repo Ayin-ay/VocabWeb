@@ -1566,6 +1566,25 @@ ok(!isSwap(-90, 80), '斜着往下滑是在滚页面，不许抢成翻页')
   ok(/\.sheet\s*\{[^}]*position: *fixed/.test(css), '弹层不是整屏盖住，底下那屏还会被点到')
 }
 
+// ---- 桌宠（测试版）：安卓那条悬浮窗链得真的接上，缺任一环就是「点了没东西」----
+{
+  const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8')
+  const service = readFileSync('android/app/src/main/java/com/vocab/sprint/PetService.java', 'utf8')
+  const plugin = readFileSync('android/app/src/main/java/com/vocab/sprint/PetPlugin.java', 'utf8')
+  const launch = readFileSync('android/app/src/main/java/com/vocab/sprint/MainActivity.java', 'utf8')
+  const bridge = readFileSync('src/lib/pet.ts', 'utf8')
+  const settings = readFileSync('src/views/SettingsView.tsx', 'utf8')
+  const gradle = readFileSync('android/app/build.gradle', 'utf8')
+  ok(manifest.includes('SYSTEM_ALERT_WINDOW') && manifest.includes('".PetService"'), '清单里没悬浮窗权限或没注册桌宠服务')
+  ok(manifest.includes('FOREGROUND_SERVICE_SPECIAL_USE') && manifest.includes('foregroundServiceType="specialUse"'), '安卓 14 起前台服务要单独声明 specialUse，缺了 startForeground 直接抛')
+  ok(plugin.includes('@CapacitorPlugin(name = "Pet")') && bridge.includes("registerPlugin<PetBridge>('Pet')"), '原生桥名和网页两边对不上，调用打到空气')
+  ok(launch.includes('registerPlugin(PetPlugin.class)'), '插件没在 MainActivity 里注册')
+  ok(service.includes('TYPE_APPLICATION_OVERLAY') && service.includes('addView'), '没用悬浮窗窗口类型，那只是 App 里的一个 view，出不了屏幕')
+  ok(bridge.includes('not implemented'), '没桥的包（网页、旧 APK）要能识别出来，别摆一排死按钮')
+  ok(settings.includes("petCall('status')") && settings.includes('{pet &&'), '桌宠那一屏没按「有没有桥」收着')
+  ok(gradle.includes('APK_VERSION_SUFFIX'), '测试包没有能认出来的版本号，会当成正式包发出去')
+}
+
 // ---------- 汇总 ----------
 console.log(fails.length ? `FAIL ${fails.length}\n${fails.slice(0, 12).join('\n')}` : `PASS 词条 ${ALL.length} · 词库 ${LIBS.length}（共有词形 ${SHARED_COUNT}）· 题型 ${KINDS.length} · 单元 ${new Set(ALL.map((w) => w.unitId)).size} · 冲刺全对 ${guard} 步完成 · 沉淀 ${missedIds.length} 词 ${firstPass.steps} 题 · 语料 ${CORPUS_UNITS.length} 单元 ${CORPUS_TOTAL} 卡 · 公式默写 ${FORMULAS.length} 条 ${fChecks} 点求导核对 · 备份文件 ${(backup.length / 1024).toFixed(1)} KB`)
 process.exitCode = fails.length ? 1 : 0

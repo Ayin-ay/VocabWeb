@@ -7,6 +7,8 @@ import { clampTarget, KINDS, SETTING_KEYS, TARGETS } from '../lib/days'
 import type { TargetKind } from '../lib/days'
 import type { SpeakVia } from '../lib/tts'
 import { apkVersion, fetchRelease, inApp, isNewer, siteVersion } from '../lib/appshell'
+import { petCall } from '../lib/pet'
+import type { PetResult } from '../lib/pet'
 import type { ReleaseInfo } from '../lib/appshell'
 import type { AiNote, Settings } from '../lib/types'
 import type { App } from '../state'
@@ -39,6 +41,8 @@ export function SettingsView({ app }: { app: App }) {
   const [mine, setMine] = useState('')
   const [mineForm, setMineForm] = useState({ en: '', zh: '' })
   const [mineErr, setMineErr] = useState('')
+  /** undefined＝还没探；null＝这个包没有桌宠桥，整块不显示 */
+  const [pet, setPet] = useState<PetResult | null | undefined>(undefined)
   const abortRef = useRef<AbortController | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const backupRef = useRef<HTMLInputElement>(null)
@@ -59,6 +63,16 @@ export function SettingsView({ app }: { app: App }) {
   useEffect(() => {
     void englishVoiceReady().then(setVoice)
   }, [])
+
+  useEffect(() => {
+    if (!wrapped) return
+    void petCall('status').then(setPet)
+  }, [wrapped])
+
+  /** 桌宠那三个动作都回一份状态，界面只认回来的那份，不自己猜 */
+  const doPet = async (action: 'requestPermission' | 'show' | 'hide') => {
+    setPet(await petCall(action))
+  }
 
   const todo = ALL.filter((w) => (regen || !app.ai[w.id]) && (w.section !== 'names' || regen) && units.includes(w.unitId))
   const generated = ALL.filter((w) => app.ai[w.id]).length
@@ -465,6 +479,41 @@ export function SettingsView({ app }: { app: App }) {
         )}
         {mineErr && <span className="tag" data-tone="warn" style={{ marginTop: 8 }}>{mineErr}</span>}
       </section>
+
+      {pet && (
+        <section className="panel">
+          <h3>桌宠 <small>测试版</small></h3>
+          <div className="row">
+            <span className="muted mono">悬浮窗 {pet.granted ? '已给' : '未给'}</span>
+            <span className="muted mono">桌宠 {pet.shown ? '在桌面上' : '没放出'}</span>
+          </div>
+          <div className="row" style={{ marginTop: 10 }}>
+            {!pet.granted && (
+              <button type="button" className="chip btn-primary" onClick={() => void doPet('requestPermission')}>
+                去授权
+              </button>
+            )}
+            {pet.granted && !pet.shown && (
+              <button type="button" className="chip btn-primary" onClick={() => void doPet('show')}>
+                放出桌宠
+              </button>
+            )}
+            {pet.shown && (
+              <button type="button" className="chip" onClick={() => void doPet('hide')}>
+                收回
+              </button>
+            )}
+          </div>
+          {pet.message && (
+            <div className="notice" data-tone="warn" style={{ marginTop: 8 }}>
+              {pet.message}
+            </div>
+          )}
+          <div className="muted" style={{ marginTop: 8 }}>
+            按住能拖，点一下回到 App，长按收回；通知栏那条「收回」也管用了就不用来这屏点。
+          </div>
+        </section>
+      )}
 
       <section className="panel">
         <h3>版本</h3>
