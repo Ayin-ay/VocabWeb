@@ -125,7 +125,7 @@ npm run build    # 解析词表 + 校验语料 → 类型检查 → 打包 dist/
 
 ## 设置
 
-六个面板依次是：显示与发音（词卡中文、战绩图昵称、三条每日打卡量、语速与音色）、模型通道（MiniMax 国内/国际、OpenAI、DeepSeek、通义、Kimi、本机 Ollama 预设）、AI 例句与助记（选中单元后批量生成）、学习数据（导出 / 导入备份、清空进度）、我的词库（自建词条列表，就地改词与删词）、版本（站点 / App 版本号与新包提醒）。
+面板依次是：显示与发音（词卡中文、战绩图昵称、三条每日打卡量、语速与音色）、模型通道（MiniMax 国内/国际、OpenAI、DeepSeek、通义、Kimi、本机 Ollama 预设）、AI 例句与助记（选中单元后批量生成）、学习数据（导出 / 导入备份、清空进度）、我的词库（自建词条列表，就地改词与删词）、**桌宠（测试版，只在装了原生桥的 App 里出现——探不到 `Pet` 桥就整块不渲染，浏览器和 1.1.1 旧包看不到这一屏）**、版本（站点 / App 版本号与新包提醒）。
 
 ## 进度保存
 
@@ -212,6 +212,19 @@ Unit 6（吃的那个单元）是第 10 批（`B3U6`，120 条），录进来时
 - 返回键：判定卡或词库面板开着 → 先关掉它（判定卡优先）；不在冲刺页 → 回冲刺页；否则退出应用。
 - **App 与浏览器是两份 localStorage**，装 App 不会带过来浏览器里的进度，第一次要在「设置 → 学习数据」导入浏览器那侧导出的 .json。
 - 版本号只有 `package.json` 一处：`android/app/build.gradle` 读它算 `versionName` / `versionCode`，站点里 `__APP_VERSION__` 也来自它。发版顺序是「跑 `release.yml` 出包 → 把新包下到本地 `apk/vocab-sprint.apk` → 更新 `public/app.json` → `npm run build && npm run stage` 发布站点」，反了会提示有新包却下不到对应版本。
+
+### 桌宠（最小测试版）
+
+只做一件事：在手机桌面上摆一个能拖的小圆点，用来验证这条悬浮链走不走得通。数据一律不读，所以它跟冲刺 / 战绩 / 签到没有任何关系，随时可以整块删掉。
+
+- 链子是三环，缺一环就是「点了没东西」：`SYSTEM_ALERT_WINDOW` 权限（只能由用户去系统那页开，站内只能 `Settings.canDrawOverlays` 现问，不许自己记）→ `WindowManager.addView` 用 `TYPE_APPLICATION_OVERLAY`（不是 App 内的一个 view，否则出不了自己的窗口）→ 一个常驻前台服务把窗口留住（`PetService`）。
+- 安卓 14 起前台服务得说清用途：清单里 `android:foregroundServiceType="specialUse"` + `FOREGROUND_SERVICE_SPECIAL_USE` 权限 + `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` 那条 `<property>`，少一项 `startForeground` 直接抛（`android/app/src/main/AndroidManifest.xml`）。
+- 桥是自己写的原生类，不进 npm：`@CapacitorPlugin(name = "Pet")` 必须在 `MainActivity.onCreate` 里 `registerPlugin(PetPlugin.class)` 且**排在 `super.onCreate()` 之前**；网页侧 `registerPlugin<PetBridge>('Pet')`，两边名字要一致。
+- **没有桥的包要能认出来**：网页和 1.1.1 旧 APK 调 `Pet.status()` 会 reject `not implemented`，`src/lib/pet.ts` 的 `petCall()` 把它变成 `null`，设置页那块 `pet &&` 直接不渲染——不留死按钮。
+- 手势：按住移动超过 12px 算拖（`updateViewLayout`），没拖就是点一下回 App，长按收回并 `stopSelf()`。收回还有一条在常驻通知的「收回」动作里。
+- 出包**不走 `release.yml`**：那条会 `--clobber` 正式渠道的 `vocab-sprint.apk` 和 `releases/latest`，同学下的就是测试包了。走 `.github/workflows/pet-test.yml`——预发布 Release（不进 latest）、资产名 `vocab-sprint-pet.apk`、`versionName` 靠环境变量 `APK_VERSION_SUFFIX` 加后缀（默认 `-pet1`），`versionCode` 不动。签名沿用同一把 keystore，所以他手机上能覆盖安装、进度不清。
+- 那条工作流除了手点，还能**推一个 `pet-test-*` 的 tag 触发**（没有 `gh` / token 时用这条，后缀和 tag 名走 env 里的默认值）。
+- **光出新 APK 不够**：壳加载的是线上站点，「放出桌宠」那颗按钮在网页包里没有的话，App 里那一屏就是空的——先发布站点一次，再装新包。
 
 出包（GitHub Actions，仓库公开）：
 
