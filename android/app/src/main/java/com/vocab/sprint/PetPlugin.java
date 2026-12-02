@@ -3,6 +3,8 @@ package com.vocab.sprint;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 
 import com.getcapacitor.JSObject;
@@ -14,6 +16,9 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 /** 网页侧只拿三个动作：查状态、去授权、放出/收回。权限判定一律现问系统，不自己记 */
 @CapacitorPlugin(name = "Pet")
 public class PetPlugin extends Plugin {
+
+    /** Capacitor 7 的 Bridge 没有 getHandler()，延迟回报只能自己挂一个主线程 Handler */
+    private final Handler main = new Handler(Looper.getMainLooper());
 
     @PluginMethod
     public void status(PluginCall call) {
@@ -51,7 +56,7 @@ public class PetPlugin extends Plugin {
         if (android.os.Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent);
         else ctx.startService(intent);
         // 窗口是服务里加的，这一帧还来不及写完，稍等一下再报
-        getBridge().getHandler().postDelayed(() -> call.resolve(report()), 220);
+        main.postDelayed(() -> call.resolve(report()), 220);
     }
 
     @PluginMethod
@@ -59,7 +64,7 @@ public class PetPlugin extends Plugin {
         Intent intent = new Intent(getContext(), PetService.class);
         intent.setAction(PetService.ACTION_HIDE);
         getContext().startService(intent);
-        getBridge().getHandler().postDelayed(() -> call.resolve(report()), 120);
+        main.postDelayed(() -> call.resolve(report()), 120);
     }
 
     private JSObject report() {

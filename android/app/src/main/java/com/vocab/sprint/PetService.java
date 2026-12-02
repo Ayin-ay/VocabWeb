@@ -48,11 +48,14 @@ public class PetService extends Service {
     public void onCreate() {
         super.onCreate();
         windows = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
-        NotificationManagerCompat.from(this)
-                .createNotificationChannel(
-                        NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_LOW)
-                                .setName("桌宠")
-                                .build());
+        // 渠道这套只从安卓 8 起才有；26 以下 startForeground 不吃渠道，跳过就行
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationManagerCompat.from(this)
+                    .createNotificationChannel(
+                            new NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_LOW)
+                                    .setName("桌宠")
+                                    .build());
+        }
     }
 
     @Override

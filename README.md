@@ -220,6 +220,7 @@ Unit 6（吃的那个单元）是第 10 批（`B3U6`，120 条），录进来时
 - 链子是三环，缺一环就是「点了没东西」：`SYSTEM_ALERT_WINDOW` 权限（只能由用户去系统那页开，站内只能 `Settings.canDrawOverlays` 现问，不许自己记）→ `WindowManager.addView` 用 `TYPE_APPLICATION_OVERLAY`（不是 App 内的一个 view，否则出不了自己的窗口）→ 一个常驻前台服务把窗口留住（`PetService`）。
 - 安卓 14 起前台服务得说清用途：清单里 `android:foregroundServiceType="specialUse"` + `FOREGROUND_SERVICE_SPECIAL_USE` 权限 + `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` 那条 `<property>`，少一项 `startForeground` 直接抛（`android/app/src/main/AndroidManifest.xml`）。
 - 桥是自己写的原生类，不进 npm：`@CapacitorPlugin(name = "Pet")` 必须在 `MainActivity.onCreate` 里 `registerPlugin(PetPlugin.class)` 且**排在 `super.onCreate()` 之前**；网页侧 `registerPlugin<PetBridge>('Pet')`，两边名字要一致。
+- **本机没有 JDK，Java 只在 CI 里编译过**，所以两个真实踩过的坑钉在 `npm run smoke` 里：Capacitor 7 的 `Bridge` **没有** `getHandler()`（延迟回报自己 `new Handler(Looper.getMainLooper())`），`NotificationChannelCompat.Builder` 是内部类、Java 侧要写 `new`。版本守卫一律写 `if`，别用三元式——lint 认得 `if`，三元式会被判 `NewApi` 中断 `assembleRelease`。
 - **没有桥的包要能认出来**：网页和 1.1.1 旧 APK 调 `Pet.status()` 会 reject `not implemented`，`src/lib/pet.ts` 的 `petCall()` 把它变成 `null`，设置页那块 `pet &&` 直接不渲染——不留死按钮。
 - 手势：按住移动超过 12px 算拖（`updateViewLayout`），没拖就是点一下回 App，长按收回并 `stopSelf()`。收回还有一条在常驻通知的「收回」动作里。
 - 出包**不走 `release.yml`**：那条会 `--clobber` 正式渠道的 `vocab-sprint.apk` 和 `releases/latest`，同学下的就是测试包了。走 `.github/workflows/pet-test.yml`——预发布 Release（不进 latest）、资产名 `vocab-sprint-pet.apk`、`versionName` 靠环境变量 `APK_VERSION_SUFFIX` 加后缀（默认 `-pet1`），`versionCode` 不动。签名沿用同一把 keystore，所以他手机上能覆盖安装、进度不清。
