@@ -85,6 +85,10 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .today { margin-left: auto; color: var(--ink-2); font-size: 13px; }
 /* 顶栏右侧的模块开关（C 程速刷的「换范围」就挂这里，省掉一整块面板） */
 .bar-btn { flex: 0 0 auto; white-space: nowrap; border-radius: 999px; padding: 3px 11px; font-size: 12px; color: var(--ink-2); }
+/* 首页第一页右上角：使用指南 + 消息。整排靠右，高度留在原来那一行里，别把首页的高度链顶开 */
+.home-top { margin-left: auto; display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.top-chip { font-size: 13px; padding: 4px 11px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+.nbubble { min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--warn); color: #fff; font-size: 11px; line-height: 17px; text-align: center; }
 
 /* 主界面：一页一屏。格位由 homes.ts 写死，列数行数走 CSS 变量，卡片各自撑满——整页不许上下滚 */
 .mods {
@@ -917,6 +921,52 @@ main { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
 }
 .poster-full img { max-width: 100%; max-height: calc(100vh - 120px); border-radius: var(--radius); }
 .poster-full p { margin: 0; color: #f2f2f0; font-size: 13px; text-align: center; }
+
+/* 使用指南 / 更新消息的整屏弹层：手机上从底下贴起来，桌面居中一张卡，正文各自滚 */
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(20, 22, 26, 0.5);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.sheet-card {
+  background: var(--panel);
+  width: 100%;
+  max-height: 88dvh;
+  border-radius: 16px 16px 0 0;
+  display: flex;
+  flex-direction: column;
+  animation: pageFade 200ms ease-out;
+}
+.sheet-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.sheet-head h3 { margin: 0; font-size: 17px; }
+.sheet-body { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; padding: 12px 16px calc(18px + env(safe-area-inset-bottom)); }
+.gsec { margin-bottom: 15px; }
+.gsec h4 { margin: 0 0 3px; font-size: 15px; color: var(--accent); }
+.gsec ul { margin: 0; padding-left: 18px; }
+.gsec li { font-size: 14px; color: var(--ink-2); line-height: 1.6; }
+.nitem { border-bottom: 1px dashed var(--line); padding: 10px 0 12px; }
+.nitem:last-child { border-bottom: none; }
+.nhead { display: flex; align-items: center; gap: 8px; }
+.nday { font-size: 12px; color: var(--ink-2); }
+.nitem h4 { margin: 2px 0 3px; font-size: 15px; }
+.nitem ul { margin: 0; padding-left: 18px; }
+.nitem li { font-size: 14px; color: var(--ink-2); line-height: 1.6; }
+@media (min-width: 681px) {
+  .sheet { align-items: center; padding: 28px; }
+  .sheet-card { max-width: 720px; border-radius: var(--radius); }
+}
 
 /* 公式默写 */
 .formula { display: grid; gap: 12px; }

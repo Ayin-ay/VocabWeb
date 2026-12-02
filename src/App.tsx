@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { HomeView } from './views/HomeView'
+import { HomeTop } from './views/Notices'
 import { HOME_PAGE_COUNT, HOME_PAGES } from './lib/homes'
 import { isModuleId, moduleOf } from './lib/modules'
 import { trackTransform, usePageSwap } from './lib/pageswap'
@@ -82,9 +83,12 @@ export default function App() {
             </div>
           </>
         ) : (
-          <div className="brand">
-            词力2048<small>{COUNT.total} 条 · {COUNT.units} 个词库</small>
-          </div>
+          <>
+            <div className="brand">
+              词力2048<small>{COUNT.total} 条 · {COUNT.units} 个词库</small>
+            </div>
+            <HomeTop onFirstPage={homeTab === 0} />
+          </>
         )}
       </header>
       <main data-tab={screen}>

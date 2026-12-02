@@ -19,6 +19,7 @@ import { SITE_HOST, drawPoster, posterModel } from '../src/lib/report'
 import { POSTER_H, POSTER_W } from '../src/lib/report'
 import { CAT_ORDER, CORPUS_TOTAL, CORPUS_UNITS, cardsOf, unitOfCard } from '../src/lib/composition'
 import { KEYS } from '../src/lib/store'
+import { GUIDE, NEWS, newest, unreadCount } from '../src/lib/notices'
 import { inApp, isNewer, siteVersion } from '../src/lib/appshell'
 import { backConsumed, registerBack } from '../src/lib/backstack'
 import { INTERVALS, grade, isWrong, newCard, partition, reviewQueue, today, unitStats } from '../src/lib/srs'
@@ -1532,6 +1533,37 @@ ok(!isSwap(-90, 80), '斜着往下滑是在滚页面，不许抢成翻页')
   ok(/\.ck\[data-hit='1'\]/.test(css), '到位那一格没有单独的显示态')
   ok(state.includes('bumpDay({ formula: 1 })') && state.includes('bumpDay({ cdrill: 1 })'), '判一题没往当日那格加一笔，打卡永远差两项')
   ok(!state.includes('FORMULA_STREAK') && !state.includes('CDRILL_STREAK') && !state.includes('now - was'), '速刷与公式那两格要按做题量算，别再拿连对到位的净增当数')
+}
+
+// ---- 首页右上角的指南与消息：条目得按新→旧排、id 跟日期对得上，每一屏在指南里都有交代 ----
+{
+  const appSrc = readFileSync('src/App.tsx', 'utf8')
+  const sheetSrc = readFileSync('src/views/Notices.tsx', 'utf8')
+  const storeSrc = readFileSync('src/lib/store.ts', 'utf8')
+  const css = readFileSync('src/styles.css', 'utf8')
+  const names = [...readFileSync('src/lib/modules.ts', 'utf8').matchAll(/^\s+name: '([^']+)',\s*$/gm)].map((m) => m[1])
+  const guideText = GUIDE.map((g) => [g.title, ...g.lines].join(' ')).join(' ')
+  ok(GUIDE.length >= 6 && NEWS.length >= 8, `指南 ${GUIDE.length} 节 / 消息 ${NEWS.length} 条，历史不该只剩最近那一次`)
+  ok(new Set(GUIDE.map((g) => g.id)).size === GUIDE.length, '指南分节 id 重了，React 会撞 key')
+  ok(GUIDE.every((g) => g.title && g.lines.length && g.lines.every((l) => l.trim())), '指南有空节')
+  for (const n of names) ok(guideText.includes(n), `指南漏了「${n}」这一屏`)
+  const seenIds = new Set<string>()
+  for (const n of NEWS) {
+    ok(!seenIds.has(n.id), `消息 id 重复：${n.id}（id 永不复用，重复会让未读算错）`)
+    seenIds.add(n.id)
+    ok(/^\d{4}-\d{2}-\d{2}$/.test(n.date), `${n.id} 的日期要写成 2026-12-02 这样：${n.date}`)
+    ok(`n-${n.date.slice(5).replace('-', '')}` === n.id.slice(0, 6), `${n.id} 里的月日和 date ${n.date} 对不上`)
+    ok(n.title.trim() !== '' && n.lines.length > 0 && n.lines.every((l) => l.trim() !== ''), `${n.id} 缺标题或正文`)
+  }
+  ok(NEWS.every((n, i) => i === 0 || NEWS[i - 1]!.date >= n.date), '消息没按新→旧排，「本次更新」会标到旧条目上')
+  ok(unreadCount('') === NEWS.length && unreadCount(newest()) === 0, '未读数没从最新那条往下数')
+  ok(unreadCount(NEWS[2]?.id ?? '') === 2, '看到第三条时该剩两条未读')
+  ok(unreadCount('n-查无此条') === NEWS.length, '存档里的 id 认不出来要当全没读过，别显示成 0')
+  ok(appSrc.includes('<HomeTop onFirstPage={homeTab === 0} />'), '首页第一屏右上角那两个入口没了')
+  ok(sheetSrc.includes('registerBack'), '弹层没接返回键，安卓按返回会连首页一起退掉')
+  ok(!storeSrc.includes('news'), '已读位置不该进 KEYS 表：它只是界面偏好，不进备份文件')
+  ok(css.includes('.sheet-card') && css.includes('.nbubble') && css.includes('.home-top'), '弹层或红点缺样式')
+  ok(/\.sheet\s*\{[^}]*position: *fixed/.test(css), '弹层不是整屏盖住，底下那屏还会被点到')
 }
 
 // ---------- 汇总 ----------
