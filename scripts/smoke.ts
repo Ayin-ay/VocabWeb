@@ -1531,7 +1531,7 @@ ok(!isSwap(-90, 80), '斜着往下滑是在滚页面，不许抢成翻页')
   ok(/\.ck3\s*\{[^}]*repeat\(3, *minmax\(0, *1fr\)/.test(css), '打卡三项没排成三栏')
   ok(/\.ck\[data-hit='1'\]/.test(css), '到位那一格没有单独的显示态')
   ok(state.includes('bumpDay({ formula: 1 })') && state.includes('bumpDay({ cdrill: 1 })'), '判一题没往当日那格加一笔，打卡永远差两项')
-  ok(!state.includes('now - was') && !/STREAK as (FORMULA|CDRILL)_STREAK/.test(state), '速刷与公式那两格要按做题量算，别再拿连对到位的净增当数')
+  ok(!state.includes('FORMULA_STREAK') && !state.includes('CDRILL_STREAK') && !state.includes('now - was'), '速刷与公式那两格要按做题量算，别再拿连对到位的净增当数')
 }
 
 // ---------- 汇总 ----------
