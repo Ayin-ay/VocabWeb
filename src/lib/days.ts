@@ -148,9 +148,10 @@ export interface TargetSpec {
 }
 
 export const TARGETS: Record<TargetKind, TargetSpec> = {
+  /** 单词这项不许关（下限 10）：三项都能关掉时签到就成了摆设。另外两项 0 = 不查 */
   words: { def: 30, min: 10, max: 60, label: '单词', unit: '词', field: 'mastered' },
-  cdrill: { def: 20, min: 5, max: 60, label: 'C 程速刷', unit: '题', field: 'cdrill' },
-  formula: { def: 8, min: 3, max: 23, label: '公式', unit: '条', field: 'formula' }
+  cdrill: { def: 0, min: 0, max: 60, label: 'C 程速刷', unit: '题', field: 'cdrill' },
+  formula: { def: 0, min: 0, max: 23, label: '公式', unit: '条', field: 'formula' }
 }
 
 export const KINDS: TargetKind[] = ['words', 'cdrill', 'formula']
@@ -166,12 +167,16 @@ export interface Targets {
   formula: number
 }
 
+/** 0 是合法值（＝这一项不查）；只有负数、NaN 这种坏值才退回预制 */
 export const clampTarget = (n: number, kind: TargetKind = 'words'): number => {
   const s = TARGETS[kind]
   const v = Math.trunc(n)
-  if (!Number.isFinite(v) || v <= 0) return s.def
+  if (!Number.isFinite(v) || v < 0) return s.def
   return Math.min(s.max, Math.max(s.min, v))
 }
+
+/** 这一项目前要不要查 */
+export const required = (target: number): boolean => target > 0
 
 /** 三项目标在设置档里各自的那把键（单词那把沿用旧的 target） */
 export const SETTING_KEYS: Record<TargetKind, 'target' | 'cdrillTarget' | 'formulaTarget'> = {
@@ -190,8 +195,9 @@ export const targetsOf = (s: Partial<Record<'target' | 'cdrillTarget' | 'formula
 /** 三项一起算从今天起记：之前的日子根本没存速刷与公式的数，那批老日子只按单词判，别把已有的连签追溯成断签 */
 export const CHECK3_FROM = '2026-12-02'
 
+/** 目标为 0 的那项直接算到位；但那天连一行记录都没有仍算没签到，别靠关掉两项凭空签到 */
 const hitOn = (row: DayRow | undefined, kind: TargetKind, target: number): boolean =>
-  Boolean(row) && (row![TARGETS[kind].field] ?? 0) >= target
+  Boolean(row) && (!required(target) || (row![TARGETS[kind].field] ?? 0) >= target)
 
 /** 这一天到没到位：CHECK3_FROM 起三项都要齐，之前的老日子只看单词 */
 export function signed(days: Days, targets: Targets, key: string): boolean {
@@ -208,13 +214,15 @@ export interface CheckPart {
   unit: string
   done: number
   target: number
+  /** 目标设成 0：这一项今天不查，界面写「不要求」而不是「/0 题」 */
+  off: boolean
   hit: boolean
 }
 
 export interface CheckIn {
-  /** 今天三项都到位了没 */
+  /** 今天设了量的那几项都到位了没 */
   hit: boolean
-  /** 还差几项，hit 时 0 */
+  /** 还差几项（关掉的那项不算），hit 时 0 */
   miss: number
   /** 三项各自的当日数与目标，界面和海报都读这一份 */
   parts: CheckPart[]
@@ -244,7 +252,8 @@ export function checkIn(days: Days, targets: Targets, key: string = nowKey()): C
     const spec = TARGETS[kind]
     const done = Math.max(0, row?.[spec.field] ?? 0)
     const target = targets[kind]
-    return { kind, label: spec.label, unit: spec.unit, done, target, hit: done >= target }
+    const off = !required(target)
+    return { kind, label: spec.label, unit: spec.unit, done, target, off, hit: off || done >= target }
   })
   const hit = signed(days, targets, key)
   const words = parts[0]!

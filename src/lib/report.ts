@@ -176,17 +176,19 @@ function panel(ctx: CanvasRenderingContext2D, y: number, h: number, title: strin
 }
 
 /**
- * 今日打卡那一横条：三项各占一栏，写「当日已到 / 设的每日量」，到位的染成主色。
+ * 今日打卡那一横条：三项各占一栏，写「当日已到 / 设的每日量」，到位的染成主色；
+ * 量设成 0 的那项写「不要求」，格位照占着——关一项就把整条重排会看着像跳字。
  * 只有今天这一栏有数，本周那栏不重复摆——目标按天设，累到一周反而看不出还差哪项。
  */
 function checkinBar(ctx: CanvasRenderingContext2D, y: number, h: number, check: CheckIn): void {
   const x = 48
   const w = POSTER_W - x * 2
   box(ctx, x, y, w, h)
+  const on = check.parts.filter((p) => !p.off).length
   at(ctx, '今日打卡', x + 44, y + 58, `600 40px ${SANS}`, C.ink)
   at(
     ctx,
-    check.hit ? '三项已齐' : `还差 ${check.miss} 项`,
+    check.hit ? (on >= check.parts.length ? '三项已齐' : '今日已到位') : `还差 ${check.miss} 项`,
     x + w - 44,
     y + 58,
     `400 30px ${SANS}`,
@@ -195,18 +197,27 @@ function checkinBar(ctx: CanvasRenderingContext2D, y: number, h: number, check: 
   )
   const inner = w - 88
   const n = check.parts.length
+  const gap = 6
   check.parts.forEach((p, i) => {
     const cx = x + 44 + (inner / n) * (i + 0.5)
-    const txt = `${num(p.done)}/${num(p.target)}`
+    const txt = p.off ? String(num(p.done)) : `${num(p.done)}/${num(p.target)}`
     ctx.font = `600 46px ${MONO}`
     const vw = ctx.measureText(txt).width
     ctx.font = `500 24px ${SANS}`
-    const uw = ctx.measureText(p.unit).width
-    const gap = 6
-    const left = cx - (vw + gap + uw) / 2
-    at(ctx, txt, left, y + 120, `600 46px ${MONO}`, p.hit ? C.accent : C.ink)
-    at(ctx, p.unit, left + vw + gap, y + 120, `500 24px ${SANS}`, C.ink2)
-    at(ctx, p.hit ? `${p.label} 已到` : p.label, cx, y + 150, `400 25px ${SANS}`, p.hit ? C.accent : C.ink2, 'center')
+    const uw = p.off ? 0 : ctx.measureText(p.unit).width
+    const left = cx - (vw + (p.off ? 0 : gap + uw)) / 2
+    const ink = p.off ? C.ink2 : p.hit ? C.accent : C.ink
+    at(ctx, txt, left, y + 120, `600 46px ${MONO}`, ink)
+    if (!p.off) at(ctx, p.unit, left + vw + gap, y + 120, `500 24px ${SANS}`, C.ink2)
+    at(
+      ctx,
+      p.off ? `${p.label} 不要求` : p.hit ? `${p.label} 已到` : p.label,
+      cx,
+      y + 150,
+      `400 25px ${SANS}`,
+      p.off || !p.hit ? C.ink2 : C.accent,
+      'center'
+    )
   })
 }
 

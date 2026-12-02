@@ -35,15 +35,15 @@ const Row = ({ name, n, total }: { name: string; n: number; total: number }) => 
   </div>
 )
 
-/** 打卡三项：当日已到 / 设的每日量。首页战绩卡与战绩页共用这一份措辞 */
+/** 打卡三项：当日已到 / 设的每日量，量设成 0 的那项写「不要求」。首页战绩卡与战绩页共用这一份措辞 */
 export const CheckParts = ({ check }: { check: CheckIn }) => (
   <div className="ck3">
     {check.parts.map((p) => (
-      <span key={p.kind} className="ck" data-hit={p.hit ? '1' : '0'}>
+      <span key={p.kind} className="ck" data-hit={p.hit ? '1' : '0'} data-off={p.off ? '1' : '0'}>
         <span className="ckname">{p.label}</span>
         <b className="mono">
           {p.done}
-          <em>/{p.target} {p.unit}</em>
+          <em>{p.off ? '不要求' : `/${p.target} ${p.unit}`}</em>
         </b>
       </span>
     ))}
@@ -218,7 +218,7 @@ export function cardBody(id: ModuleId, app: App): ReactNode {
       return (
         <div className="stats">
           <Stat n={`${inApp() ? 'App' : '网页'} v${siteVersion}`} label="版本" />
-          <Stat n={`${t.words} / ${t.cdrill} / ${t.formula}`} label="每日打卡量" sub="词 / 题 / 条" />
+          <Stat n={`${t.words} / ${t.cdrill || '不查'} / ${t.formula || '不查'}`} label="每日打卡量" sub="词 / 题 / 条" />
           <Stat n={app.storageOk ? '可用' : '不可用'} label="本机存档" />
         </div>
       )

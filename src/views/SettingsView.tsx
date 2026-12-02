@@ -111,7 +111,7 @@ export function SettingsView({ app }: { app: App }) {
             return (
               <div className="field" key={k}>
                 <label>
-                  每日打卡 · {spec.label} {v} {spec.unit}
+                  每日打卡 · {spec.label} {v === 0 ? '不要求' : `${v} ${spec.unit}`}
                 </label>
                 <input
                   type="range"

@@ -218,6 +218,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .ck .ckname { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ck[data-hit='1'] { border-color: #cfe0d6; background: var(--accent-soft); }
 .ck[data-hit='1'] b { color: var(--accent); }
+/* 量设成 0 的那项不算「到位」，也不染绿——它只是把今天的数摆着看，格位不许因开关移位 */
+.ck[data-off='1'] { border-color: var(--line); background: var(--bg); }
+.ck[data-off='1'] b { color: var(--ink-2); }
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; flex: 2 0 auto; min-height: 74px; }
 .wbar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; height: 100%; min-width: 0; }
 .wbar i { display: block; width: 100%; max-width: 22px; background: var(--line); border-radius: 3px 3px 0 0; }

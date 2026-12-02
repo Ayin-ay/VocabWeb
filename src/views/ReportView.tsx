@@ -31,8 +31,10 @@ export function ReportView({ app, go }: ModuleProps) {
   useEffect(() => (zoom ? registerBack(() => (setZoom(''), true)) : undefined), [zoom])
 
   const name = `词力2048战绩-${model.dateLabel.slice(0, 10)}.png`
+  /** 关掉的那项不进这句话：量设成 0 时只剩单词，说「三项都到位」就是假话 */
+  const on = check.parts.filter((p) => !p.off).map((p) => p.label)
   const line = check.hit
-    ? `今日已签到，连签 ${check.streak} 天，单词·速刷·公式三项都到位`
+    ? `今日已签到，连签 ${check.streak} 天，${on.join('·')}${on.length > 1 ? '都到位' : '已到位'}`
     : `今天练了 ${model.rows[0]!.today} 题，打卡还差 ${check.miss} 项`
 
   const png = (): Promise<Blob | null> =>
@@ -139,7 +141,7 @@ export function ReportView({ app, go }: ModuleProps) {
             </>
           )}
         </div>
-        {!check.hit && <span className="muted">三项都到位之后才让出图。</span>}
+        {!check.hit && <span className="muted">设的那几项都到位之后才让出图。</span>}
         {wrapped && check.hit && <span className="muted">长按图选「保存图片」，长按没反应就截图。</span>}
         {!wrapped && !CAN_NAV_SHARE && check.hit && <span className="muted">这个浏览器拉不起分享面板：先存到本机，再从相册发出去。</span>}
         {tip && <span className="muted">{tip}</span>}

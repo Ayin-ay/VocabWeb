@@ -942,7 +942,7 @@ ok(posterModel(pDays, 'a', '2026-11-16').weekLabel === '本周首日 11-16 周�
 // ---- 每日签到：判据是当天净新增掌握，断签归零，最长只回看留存窗口 ----
 const back = (n: number): string => new Date(Date.parse('2026-11-17T00:00:00Z') - n * 86400000).toISOString().slice(0, 10)
 ok(DEFAULT_TARGET === 30, `预制目标应是 30，实际 ${DEFAULT_TARGET}`)
-ok(clampTarget(0) === DEFAULT_TARGET && clampTarget(7) === 10 && clampTarget(999) === 60, '目标数要夹在 10–60，坏值退回预制 30')
+ok(clampTarget(0) === 10 && clampTarget(-1) === DEFAULT_TARGET && clampTarget(7) === 10 && clampTarget(999) === 60, '单词这项夹在 10–60：拉到最左也只到下限，坏值才退回预制 30')
 const ci0 = checkIn(pDays, T, '2026-11-17')
 ok(!ci0.hit && ci0.done === 1 && ci0.need === 29, `当天只掌握 1 词不该算签到：${JSON.stringify(ci0)}`)
 ok(ci0.streak === 0 && ci0.best === 0, '一天都没到位时连签与最长都该是 0')
@@ -966,22 +966,35 @@ ok(badgeOff.top === '还差 30 词签到' && badgeOff.sub === '连签 2 天 · �
 const badgeOn = posterModel(add({}, '2026-11-17', { mastered: 33 }), 'a', '2026-11-17').badge
 ok(badgeOn.top === '今日已签到' && badgeOn.sub === '连签 1 天 · 最长 1 天', `签到后徽章换成庆祝口径：${JSON.stringify(badgeOn)}`)
 
-// ---- 每日打卡三项：单词 / C 程速刷 / 公式，各自可调、各自记一格，三项齐了才算签到 ----
+// ---- 每日打卡三项：单词 / C 程速刷 / 公式各自可调、各自记一格；量设成 0 就是这一项不查 ----
 const T3 = targetsOf({ target: 30, cdrillTarget: 20, formulaTarget: 8 })
+const T0 = targetsOf({ target: 30 })
 ok(CHECK3_FROM === '2026-12-02', `三项一起算的起算日写死在 ${CHECK3_FROM}`)
+ok(TARGETS.words.def === 30 && TARGETS.cdrill.def === 0 && TARGETS.formula.def === 0, `预制是 30 / 0 / 0，别人不用那两个模块不该被卡住：${JSON.stringify(targetsOf({}))}`)
 ok(TARGETS.formula.max === FORMULAS.length, '公式滑杆的上限就是题库总条数，不许调出够不着的数')
-ok(clampTarget(999, 'cdrill') === 60 && clampTarget(1, 'cdrill') === 5, 'C 程速刷夹在 5–60')
-ok(clampTarget(99, 'formula') === 23 && clampTarget(1, 'formula') === 3, '公式夹在 3–23')
-ok(clampTarget(0, 'formula') === TARGETS.formula.def, '调成 0 或坏值退回预制，别留一项白送')
-ok(JSON.stringify(targetsOf({})) === JSON.stringify({ words: 30, cdrill: 20, formula: 8 }), `老存档缺那两个键时要按预制三项：${JSON.stringify(targetsOf({}))}`)
+ok(TARGETS.cdrill.min === 0 && TARGETS.formula.min === 0 && TARGETS.words.min > 0, '速刷与公式能拉到 0，单词这一项不许关')
+ok(clampTarget(999, 'cdrill') === 60 && clampTarget(7, 'cdrill') === 7 && clampTarget(0, 'cdrill') === 0, '速刷夹在 0–60，0 是合法值不是坏值')
+ok(clampTarget(99, 'formula') === 23 && clampTarget(-4, 'formula') === TARGETS.formula.def, '公式越界只夹上界，负数才退回预制')
+ok(clampTarget(0, 'words') === TARGETS.words.min, '单词那项拉到最左也只到下限')
+ok(JSON.stringify(T0) === JSON.stringify({ words: 30, cdrill: 0, formula: 0 }), `老存档缺那两个键时按预制补：${JSON.stringify(T0)}`)
 const q3 = add(add({}, CHECK3_FROM, { mastered: 31, cdrill: 7 }), CHECK3_FROM, { cdrill: 13, formula: 8 })
 ok(q3[CHECK3_FROM]!.cdrill === 20 && q3[CHECK3_FROM]!.formula === 8, `速刷与公式各加各的：${JSON.stringify(q3[CHECK3_FROM])}`)
 ok(sum(q3, [CHECK3_FROM]).cdrill === 20, '求和要把速刷那格一起带上')
 ok(normalizeDays({ [CHECK3_FROM]: { answered: 3, mastered: 31 } })[CHECK3_FROM]!.cdrill === 0, '老格子里没有这两格时读成 0')
-ok(checkIn(q3, T3, CHECK3_FROM).hit === true, '三项都踩到位就该算签到')
+ok(checkIn(q3, T3, CHECK3_FROM).hit === true, '三项都设了量又都踩到位，就该算签到')
 const ci3 = checkIn(add({}, CHECK3_FROM, { mastered: 99, cdrill: 0, formula: 0 }), T3, CHECK3_FROM)
-ok(!ci3.hit && ci3.miss === 2 && ci3.done === 99, `单词再多也不许顶掉另两项：${JSON.stringify({ hit: ci3.hit, miss: ci3.miss })}`)
+ok(!ci3.hit && ci3.miss === 2 && ci3.done === 99, `单词再多也不许顶掉设了量的另两项：${JSON.stringify({ hit: ci3.hit, miss: ci3.miss })}`)
 ok(ci3.parts.filter((p) => !p.hit).map((p) => p.kind).join(',') === 'cdrill,formula', `缺的要指出来：${ci3.parts.map((p) => p.hit).join(',')}`)
+// 量设成 0：这一项直接算到位，miss 也不数它
+const ciOff = checkIn(add({}, CHECK3_FROM, { mastered: 31 }), T0, CHECK3_FROM)
+ok(ciOff.hit && ciOff.miss === 0, '默认那档只查单词：练够 31 词就签到，别拿没开的模块卡人')
+ok(ciOff.parts.filter((p) => p.off).map((p) => p.kind).join(',') === 'cdrill,formula', `关掉的那两项要标出来：${ciOff.parts.map((p) => p.off).join(',')}`)
+ok(ciOff.parts[1]!.hit && ciOff.parts[1]!.off, '关掉的项算到位，界面才不会把它画成红色缺勤')
+const offDone = add({}, CHECK3_FROM, { mastered: 31, cdrill: 3 })
+ok(checkIn(offDone, T0, CHECK3_FROM).parts[1]!.done === 3, '关掉的那项照样记当日数，只是不拿去判签到')
+ok(!signed({}, T0, CHECK3_FROM), '那天一行记录都没有，关掉两项也不许凭空签到')
+const bOff = posterModel(add({}, CHECK3_FROM, { mastered: 5 }), 'a', CHECK3_FROM, T0).badge
+ok(bOff.top === '还差 单词 25 词', `只查单词时徽章就该点单词：${bOff.top}`)
 // 到位又反悔：那一格要减回去，不能靠反复判到位攒数
 const undo3 = add(add({}, CHECK3_FROM, { cdrill: 1 }), CHECK3_FROM, { cdrill: -1 })
 ok(undo3[CHECK3_FROM]!.cdrill === 0 && !signed(undo3, T3, CHECK3_FROM), '撤销到位不该留下打卡数')
@@ -1100,6 +1113,12 @@ for (const p of pmNow.check.parts) {
   ok(pen.drawn.some((d) => d.t === `${p.label} 已到`), `到位那项要在图上标出来：${p.label}`)
 }
 ok(pen.drawn.some((d) => d.t === '三项已齐'), '到位之后横条右侧要给个说法')
+const pmOff = posterModel(now3, '一二三四五六七八九十甲乙', '2026-12-02', T0)
+ok(pmOff.check.hit && pmOff.check.parts.some((p) => p.off), '默认那档该有关掉的两项')
+audit(pmOff, '默认档打卡条')
+ok(pen.drawn.some((d) => d.t === 'C 程速刷 不要求') && pen.drawn.some((d) => d.t === '公式 不要求'), '关掉的两项在图上要写明不要求，别摆个 0/0 让人以为差 0 个')
+ok(pen.drawn.some((d) => d.t === '今日已到位'), '没查满三项时右侧别说「三项已齐」')
+ok(pen.drawn.some((d) => /^99$/.test(d.t)), '关掉那两项照样把当日数画出来')
 
 
 const rejects: Array<[string, () => void]> = [
@@ -1503,6 +1522,11 @@ ok(!isSwap(-90, 80), '斜着往下滑是在滚页面，不许抢成翻页')
   ok(cards.includes('targetsOf(app.settings)') && cards.includes('<CheckParts check={m.check} />'), '首页战绩卡没接上三项')
   ok(cards.includes('signed(app.days, targets, k)'), '首页七天柱还只按单词判到位，得跟签到用同一条判据')
   ok(report.includes('<CheckParts check={check} />') && report.includes('targetsOf(app.settings)'), '战绩页没接上三项')
+  const posterSrc = readFileSync('src/lib/report.ts', 'utf8')
+  ok(cards.includes('data-off={p.off') && cards.includes("'不要求'"), '首页那格没接不要求，关掉的项会显示成 /0 题')
+  ok(css.includes(".ck[data-off='1']"), '样式里没给关掉那格留一条，它会跟到位那格一样染绿')
+  ok(posterSrc.includes('p.off ? ') && posterSrc.includes('今日已到位'), '海报打卡条没处理关掉的那两项')
+  ok(settings.includes("v === 0 ? '不要求'"), '设置页滑杆拉到 0 时没说人话')
   ok(/\.ck3\s*\{[^}]*repeat\(3, *minmax\(0, *1fr\)/.test(css), '打卡三项没排成三栏')
   ok(/\.ck\[data-hit='1'\]/.test(css), '到位那一格没有单独的显示态')
   ok(state.includes('bumpDay({ formula: now - was })') && state.includes('bumpDay({ cdrill: now - was })'), '作答没回写当日到位数，打卡永远差两项')
