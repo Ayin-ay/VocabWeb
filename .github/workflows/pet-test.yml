@@ -4,6 +4,8 @@ name: 桌宠测试包（不动正式渠道）
 # 资产名 vocab-sprint-pet.apk。releases/latest 和站点的 app.json / vocab-sprint.apk 一概不碰，
 # 同学照常下 1.1.1。需要那四个签名 secret（和正式包同一把钥匙，所以他手机上能覆盖安装、进度不动）。
 
+# 三种起法：Actions 页面手点；或推一个 pet-test-* 的 tag（没有 gh / token 时就用这条）。
+# tag 那条没有输入框，后缀和 tag 名走下面每个 env 里的默认值。
 on:
   workflow_dispatch:
     inputs:
@@ -19,6 +21,8 @@ on:
         description: 这版试的是什么
         default: ''
         type: string
+  push:
+    tags: ['pet-test-*']
 
 permissions:
   contents: write
@@ -84,7 +88,7 @@ jobs:
           echo "APK_STORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
           echo "APK_KEY_PASSWORD=${{ secrets.ANDROID_KEY_PASSWORD }}" >> "$GITHUB_ENV"
           echo "APK_KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}" >> "$GITHUB_ENV"
-          echo "APK_VERSION_SUFFIX=${{ inputs.suffix }}" >> "$GITHUB_ENV"
+          echo "APK_VERSION_SUFFIX=${{ inputs.suffix || '-pet1' }}" >> "$GITHUB_ENV"
 
       - name: gradle 打包
         run: |
@@ -122,14 +126,15 @@ jobs:
       - name: 建成预发布 Release（不进 latest）
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
-          NOTES: ${{ inputs.notes }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+          NOTES: ${{ inputs.notes || '桌宠最小测试版：桌面上一个可拖的小圆点' }}
+          SUFFIX: ${{ inputs.suffix || '-pet1' }}
         run: |
           set -euo pipefail
           version=$(node -p "require('./package.json').version")
-          body="桌宠测试包（版本号 ${version}${{ inputs.suffix }}）
+          body="桌宠测试包（版本号 ${version}${SUFFIX}）
 
-          $NOTES
+          ${NOTES}
 
           只给装机测试用：和正式包同一把签名，覆盖安装即可，进度不动。
           正式渠道那 3.5 MB 的 vocab-sprint.apk 没被这个包替换过。"
