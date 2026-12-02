@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { POSTER_H, POSTER_W, drawPoster, posterModel } from '../lib/report'
+import { targetsOf } from '../lib/days'
+import { CheckParts } from './HomeCards'
 import { inApp } from '../lib/appshell'
 import { registerBack } from '../lib/backstack'
 import type { ModuleProps } from '../lib/nav'
@@ -12,10 +14,11 @@ export function ReportView({ app, go }: ModuleProps) {
   const [tip, setTip] = useState('')
   const [zoom, setZoom] = useState('')
   const wrapped = inApp()
+  const targets = useMemo(() => targetsOf(app.settings), [app.settings])
 
   const model = useMemo(
-    () => posterModel(app.days, app.settings.nick, undefined, app.settings.target),
-    [app.days, app.settings.nick, app.settings.target]
+    () => posterModel(app.days, app.settings.nick, undefined, targets),
+    [app.days, app.settings.nick, targets]
   )
   const check = model.check
 
@@ -29,8 +32,8 @@ export function ReportView({ app, go }: ModuleProps) {
 
   const name = `词力2048战绩-${model.dateLabel.slice(0, 10)}.png`
   const line = check.hit
-    ? `今日已签到，连签 ${check.streak} 天，新增掌握 ${check.done} 词`
-    : `今天练了 ${model.rows[0]!.today} 题，还差 ${check.need} 词签到`
+    ? `今日已签到，连签 ${check.streak} 天，单词·速刷·公式三项都到位`
+    : `今天练了 ${model.rows[0]!.today} 题，打卡还差 ${check.miss} 项`
 
   const png = (): Promise<Blob | null> =>
     new Promise((res) => {
@@ -101,9 +104,10 @@ export function ReportView({ app, go }: ModuleProps) {
         <h3>学习战绩</h3>
         <div className="notice" data-tone={check.hit ? 'ok' : 'warn'}>
           {check.hit
-            ? `今日已签到 · 连签 ${check.streak} 天 · 历史最长 ${check.best} 天 · 目标 ${check.target} 词`
-            : `今日还差 ${check.need} 词签到 · 已到手 ${check.done} 词 · 连签 ${check.streak} 天 · 历史最长 ${check.best} 天`}
+            ? `今日已签到 · 连签 ${check.streak} 天 · 历史最长 ${check.best} 天`
+            : `今日打卡还差 ${check.miss} 项 · 连签 ${check.streak} 天 · 历史最长 ${check.best} 天`}
         </div>
+        <CheckParts check={check} />
         {!app.settings.nick.trim() && (
           <div className="row">
             <span className="muted">图上现在写「一位同学」。</span>
@@ -135,7 +139,7 @@ export function ReportView({ app, go }: ModuleProps) {
             </>
           )}
         </div>
-        {!check.hit && <span className="muted">签到之后才让出图。</span>}
+        {!check.hit && <span className="muted">三项都到位之后才让出图。</span>}
         {wrapped && check.hit && <span className="muted">长按图选「保存图片」，长按没反应就截图。</span>}
         {!wrapped && !CAN_NAV_SHARE && check.hit && <span className="muted">这个浏览器拉不起分享面板：先存到本机，再从相册发出去。</span>}
         {tip && <span className="muted">{tip}</span>}

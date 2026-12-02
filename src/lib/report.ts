@@ -3,8 +3,8 @@
  * 只读 days 那一份档，自己不写任何存储；将来后端通了，同一格就是排行榜的 days 行。
  * 海报由 canvas 绘制，页面上看到的那张画布就是导出的那张图，不做第二次排版。
  */
-import { accuracy, checkIn, DEFAULT_TARGET, nowKey, todayRow, weekKeys, weekRow } from './days'
-import type { CheckIn, Days } from './days'
+import { accuracy, checkIn, nowKey, targetsOf, todayRow, weekKeys, weekRow } from './days'
+import type { CheckIn, Days, Targets } from './days'
 
 /** APK 直链、更新细则里的落款域名都是它，冻结：改了等于换了个下载地址 */
 export const SITE_HOST = 'vocab-sprint-yc5z6ejvpmh.qoder.website'
@@ -44,10 +44,20 @@ const short = (key: string): string => key.slice(5)
 /** 撤销多了能把某天算成负数，图上不许出现 -3 词 */
 const count = (n: number): number => Math.max(0, Math.trunc(n) || 0)
 
-export function posterModel(days: Days, nick: string, key: string = nowKey(), target: number = DEFAULT_TARGET): PosterModel {
+/** 徽章只有一行的地方：哪项没到位就说哪项，全凭「还差 N 项」会把人引到错的那栏 */
+function badgeTop(check: CheckIn): string {
+  if (check.hit) return '今日已签到'
+  if (check.legacy) return `还差 ${check.need} 词签到`
+  const miss = check.parts.filter((p) => !p.hit)
+  if (miss.length !== 1) return `还差 ${check.miss} 项签到`
+  const only = miss[0]!
+  return `还差 ${only.label} ${only.target - only.done} ${only.unit}`
+}
+
+export function posterModel(days: Days, nick: string, key: string = nowKey(), targets: Targets = targetsOf(null)): PosterModel {
   const t = todayRow(days, key)
   const w = weekRow(days, key)
-  const check = checkIn(days, target, key)
+  const check = checkIn(days, targets, key)
   const keys = weekKeys(key)
   const from = keys[0] ?? key
   const to = keys[keys.length - 1] ?? key
@@ -71,7 +81,7 @@ export function posterModel(days: Days, nick: string, key: string = nowKey(), ta
       row('2048 最高分', '分', t.best, w.best)
     ],
     badge: {
-      top: check.hit ? '今日已签到' : `还差 ${check.need} 词签到`,
+      top: badgeTop(check),
       sub: `连签 ${check.streak} 天 · 最长 ${check.best} 天`
     },
     check,
@@ -94,6 +104,9 @@ const SANS = 'system-ui, "Segoe UI", "Microsoft YaHei", sans-serif'
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
 
 const num = (n: number): string => String(n).replace(/\B(?=(\d{3})+$)/g, ',')
+
+/** 今天与本周两张卡一样高，中间夹一条今日打卡，三块加起来正好落在页脚之上 */
+const PANEL_H = 390
 
 function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
   ctx.beginPath()
@@ -138,28 +151,62 @@ function stat(ctx: CanvasRenderingContext2D, cx: number, baseline: number, value
   at(ctx, label, cx, baseline + (big ? 52 : 40), lf, C.ink2, 'center')
 }
 
-/** 一张卡：标题 + 两个大数 + 三个小数 */
-function panel(ctx: CanvasRenderingContext2D, y: number, title: string, sub: string, rows: MetricRow[], pick: 'today' | 'week'): void {
-  const h = 440
+/** 一张卡：标题 + 两个大数 + 四个小数。行高按卡高按比例分，卡一矮就不会把最后一行挤出去 */
+function panel(ctx: CanvasRenderingContext2D, y: number, h: number, title: string, sub: string, rows: MetricRow[], pick: 'today' | 'week'): void {
   const x = 48
   const w = POSTER_W - x * 2
   box(ctx, x, y, w, h)
-  at(ctx, title, x + 44, y + 66, `600 44px ${SANS}`, C.ink)
-  at(ctx, sub, x + w - 44, y + 66, `400 30px ${SANS}`, C.ink2, 'right')
+  at(ctx, title, x + 44, y + 62, `600 44px ${SANS}`, C.ink)
+  at(ctx, sub, x + w - 44, y + 62, `400 30px ${SANS}`, C.ink2, 'right')
 
   const inner = w - 88
   rows.slice(0, 2).forEach((r, i) => {
-    stat(ctx, x + 44 + (inner / 2) * (i + 0.5), y + 208, r[pick], r.unit, r.label, true)
+    stat(ctx, x + 44 + (inner / 2) * (i + 0.5), y + h * 0.47, r[pick], r.unit, r.label, true)
   })
   ctx.strokeStyle = C.line
   ctx.lineWidth = 2
   ctx.beginPath()
-  ctx.moveTo(x + 44, y + 272)
-  ctx.lineTo(x + w - 44, y + 272)
+  ctx.moveTo(x + 44, y + h * 0.635)
+  ctx.lineTo(x + w - 44, y + h * 0.635)
   ctx.stroke()
   const small = Math.max(1, rows.length - 2)
   rows.slice(2).forEach((r, i) => {
-    stat(ctx, x + 44 + (inner / small) * (i + 0.5), y + 356, r[pick], r.unit, r.label, false)
+    stat(ctx, x + 44 + (inner / small) * (i + 0.5), y + h * 0.805, r[pick], r.unit, r.label, false)
+  })
+}
+
+/**
+ * 今日打卡那一横条：三项各占一栏，写「当日已到 / 设的每日量」，到位的染成主色。
+ * 只有今天这一栏有数，本周那栏不重复摆——目标按天设，累到一周反而看不出还差哪项。
+ */
+function checkinBar(ctx: CanvasRenderingContext2D, y: number, h: number, check: CheckIn): void {
+  const x = 48
+  const w = POSTER_W - x * 2
+  box(ctx, x, y, w, h)
+  at(ctx, '今日打卡', x + 44, y + 58, `600 40px ${SANS}`, C.ink)
+  at(
+    ctx,
+    check.hit ? '三项已齐' : `还差 ${check.miss} 项`,
+    x + w - 44,
+    y + 58,
+    `400 30px ${SANS}`,
+    check.hit ? C.accent : C.ink2,
+    'right'
+  )
+  const inner = w - 88
+  const n = check.parts.length
+  check.parts.forEach((p, i) => {
+    const cx = x + 44 + (inner / n) * (i + 0.5)
+    const txt = `${num(p.done)}/${num(p.target)}`
+    ctx.font = `600 46px ${MONO}`
+    const vw = ctx.measureText(txt).width
+    ctx.font = `500 24px ${SANS}`
+    const uw = ctx.measureText(p.unit).width
+    const gap = 6
+    const left = cx - (vw + gap + uw) / 2
+    at(ctx, txt, left, y + 120, `600 46px ${MONO}`, p.hit ? C.accent : C.ink)
+    at(ctx, p.unit, left + vw + gap, y + 120, `500 24px ${SANS}`, C.ink2)
+    at(ctx, p.hit ? `${p.label} 已到` : p.label, cx, y + 150, `400 25px ${SANS}`, p.hit ? C.accent : C.ink2, 'center')
   })
 }
 
@@ -191,10 +238,11 @@ export function drawPoster(ctx: CanvasRenderingContext2D, m: PosterModel): void 
   at(ctx, m.badge.top, bx + pad, 114, `600 34px ${SANS}`, '#ffffff')
   at(ctx, m.badge.sub, bx + pad, 150, `400 26px ${SANS}`, 'rgba(255,255,255,0.78)')
 
-  panel(ctx, 254, '今天', m.dateLabel, m.rows, 'today')
-  panel(ctx, 714, '本周', m.weekLabel, m.rows, 'week')
+  panel(ctx, 242, PANEL_H, '今天', m.dateLabel, m.rows, 'today')
+  checkinBar(ctx, 654, 170, m.check)
+  panel(ctx, 846, PANEL_H, '本周', m.weekLabel, m.rows, 'week')
 
-  at(ctx, m.site, POSTER_W / 2, 1246, `400 34px ${MONO}`, C.accent, 'center')
-  at(ctx, '在浏览器打开这个网址就能练，进度只存在自己设备上', POSTER_W / 2, 1300, `400 27px ${SANS}`, C.ink2, 'center')
+  at(ctx, m.site, POSTER_W / 2, 1282, `400 34px ${MONO}`, C.accent, 'center')
+  at(ctx, '在浏览器打开这个网址就能练，进度只存在自己设备上', POSTER_W / 2, 1322, `400 27px ${SANS}`, C.ink2, 'center')
   ctx.restore()
 }

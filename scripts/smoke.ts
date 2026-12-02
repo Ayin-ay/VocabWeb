@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs'
 import { HOME_PAGE_COUNT, HOME_PAGES, pageOf } from '../src/lib/homes'
 import { isSwap } from '../src/lib/pageswap'
 import { speechText } from '../src/lib/ttstext'
-import { DEFAULT_TARGET, TARGET_MAX, accuracy, add, checkIn, clampTarget, dayKey, normalize as normalizeDays, nowKey, signed, sum, weekKeys, weekRow, weekStart } from '../src/lib/days'
+import { CHECK3_FROM, DEFAULT_TARGET, TARGET_MAX, TARGETS, accuracy, add, checkIn, clampTarget, dayKey, normalize as normalizeDays, nowKey, signed, sum, targetsOf, weekKeys, weekRow, weekStart } from '../src/lib/days'
 import type { Days } from '../src/lib/days'
 import { SITE_HOST, drawPoster, posterModel } from '../src/lib/report'
 import { POSTER_H, POSTER_W } from '../src/lib/report'
@@ -898,7 +898,8 @@ ok(weekRow(wk, '2026-11-18').answered === 9, '本周还没走到的那几天不�
 const passDay = add(add({}, '2026-11-17', { passed: 3 }), '2026-11-17', { passed: -1 })
 ok(passDay['2026-11-17']!.passed === 2 && passDay['2026-11-17']!.mastered === 0, '借过只记自己那一格，不许碰新增掌握')
 ok(normalizeDays({ '2026-11-17': { answered: 2, right: 2 } })['2026-11-17']!.passed === 0, '老存档没有 passed 字段时要读成 0')
-ok(checkIn(add({}, '2026-11-17', { passed: 99 }), 30, '2026-11-17').hit === false, '借再多过也不算签到')
+const T = targetsOf({ target: 30 })
+ok(checkIn(add({}, '2026-11-17', { passed: 99 }), T, '2026-11-17').hit === false, '借再多过也不算签到')
 ok(weekRow(add({}, '2026-11-17', { passed: -4 }), '2026-11-17').passed === 0, '取消借过把那格压成负数时本周要当 0 显示')
 
 const junk = normalizeDays({ '2026-11-16': { answered: 3 }, '2026/11/16': { answered: 9 }, '1999-01-01': { answered: 7 }, nothing: 1, '2026-11-17': { answered: 'x', best: 5 } } as unknown)
@@ -942,28 +943,58 @@ ok(posterModel(pDays, 'a', '2026-11-16').weekLabel === '本周首日 11-16 周�
 const back = (n: number): string => new Date(Date.parse('2026-11-17T00:00:00Z') - n * 86400000).toISOString().slice(0, 10)
 ok(DEFAULT_TARGET === 30, `预制目标应是 30，实际 ${DEFAULT_TARGET}`)
 ok(clampTarget(0) === DEFAULT_TARGET && clampTarget(7) === 10 && clampTarget(999) === 60, '目标数要夹在 10–60，坏值退回预制 30')
-const ci0 = checkIn(pDays, 30, '2026-11-17')
+const ci0 = checkIn(pDays, T, '2026-11-17')
 ok(!ci0.hit && ci0.done === 1 && ci0.need === 29, `当天只掌握 1 词不该算签到：${JSON.stringify(ci0)}`)
 ok(ci0.streak === 0 && ci0.best === 0, '一天都没到位时连签与最长都该是 0')
-ok(checkIn(add({}, '2026-11-17', { answered: 40, right: 39, mastered: 30 }), 30, '2026-11-17').hit === true, '刚好踩到目标就算签到')
-ok(checkIn(add({}, '2026-11-17', { mastered: 29 }), 30, '2026-11-17').hit === false, '差一个词就是没签到')
-ok(checkIn(add({}, '2026-11-17', { mastered: -40 }), 30, '2026-11-17').hit === false, '撤销把那格压成负数时绝不许算签到')
-ok(checkIn(add({}, '2026-11-17', { mastered: 20 }), 10, '2026-11-17').hit === true, '把目标调到 10 就该按 10 判')
+ok(checkIn(add({}, '2026-11-17', { answered: 40, right: 39, mastered: 30 }), T, '2026-11-17').hit === true, '刚好踩到目标就算签到')
+ok(checkIn(add({}, '2026-11-17', { mastered: 29 }), T, '2026-11-17').hit === false, '差一个词就是没签到')
+ok(checkIn(add({}, '2026-11-17', { mastered: -40 }), T, '2026-11-17').hit === false, '撤销把那格压成负数时绝不许算签到')
+ok(checkIn(add({}, '2026-11-17', { mastered: 20 }), targetsOf({ target: 10 }), '2026-11-17').hit === true, '把目标调到 10 就该按 10 判')
 // 今天还没到位时，连签数的是截至昨天那一串：早上打开不许显示 0，练完又跳成 1
 const twoDays = add(add({}, '2026-11-15', { mastered: 31 }), '2026-11-16', { mastered: 45 })
-const ciTwo = checkIn(twoDays, 30, '2026-11-17')
+const ciTwo = checkIn(twoDays, T, '2026-11-17')
 ok(!ciTwo.hit && ciTwo.streak === 2 && ciTwo.best === 2, `截至昨天的连签要数得出来：${JSON.stringify(ciTwo)}`)
 const gapDays = add(add(add({}, '2026-11-13', { mastered: 30 }), '2026-11-14', { mastered: 30 }), '2026-11-16', { mastered: 30 })
-const ciGap = checkIn(gapDays, 30, '2026-11-17')
+const ciGap = checkIn(gapDays, T, '2026-11-17')
 ok(ciGap.streak === 1 && ciGap.best === 2, `11-15 断了一天就该归零重数，最长留 2：${JSON.stringify(ciGap)}`)
 const longDays = Object.fromEntries(Array.from({ length: 130 }, (_, i) => [back(i), { answered: 40, right: 40, mastered: 40, deposited: 0, best: 0 }])) as unknown as Days
-const ciLong = checkIn(longDays, 30, '2026-11-17')
+const ciLong = checkIn(longDays, T, '2026-11-17')
 ok(ciLong.hit && ciLong.streak === 120 && ciLong.best === 120, `存档只留 120 天，连签也要封顶在这里：${ciLong.streak}/${ciLong.best}`)
-ok(signed(longDays, 30, back(129)) && !signed(longDays, 30, back(130)), '签到判定只认存档里留得住的那些天')
+ok(signed(longDays, T, back(129)) && !signed(longDays, T, back(130)), '签到判定只认存档里留得住的那些天')
 const badgeOff = posterModel(twoDays, 'a', '2026-11-17').badge
 ok(badgeOff.top === '还差 30 词签到' && badgeOff.sub === '连签 2 天 · 最长 2 天', `没签到时徽章要说清差几个：${JSON.stringify(badgeOff)}`)
 const badgeOn = posterModel(add({}, '2026-11-17', { mastered: 33 }), 'a', '2026-11-17').badge
 ok(badgeOn.top === '今日已签到' && badgeOn.sub === '连签 1 天 · 最长 1 天', `签到后徽章换成庆祝口径：${JSON.stringify(badgeOn)}`)
+
+// ---- 每日打卡三项：单词 / C 程速刷 / 公式，各自可调、各自记一格，三项齐了才算签到 ----
+const T3 = targetsOf({ target: 30, cdrillTarget: 20, formulaTarget: 8 })
+ok(CHECK3_FROM === '2026-12-02', `三项一起算的起算日写死在 ${CHECK3_FROM}`)
+ok(TARGETS.formula.max === FORMULAS.length, '公式滑杆的上限就是题库总条数，不许调出够不着的数')
+ok(clampTarget(999, 'cdrill') === 60 && clampTarget(1, 'cdrill') === 5, 'C 程速刷夹在 5–60')
+ok(clampTarget(99, 'formula') === 23 && clampTarget(1, 'formula') === 3, '公式夹在 3–23')
+ok(clampTarget(0, 'formula') === TARGETS.formula.def, '调成 0 或坏值退回预制，别留一项白送')
+ok(JSON.stringify(targetsOf({})) === JSON.stringify({ words: 30, cdrill: 20, formula: 8 }), `老存档缺那两个键时要按预制三项：${JSON.stringify(targetsOf({}))}`)
+const q3 = add(add({}, CHECK3_FROM, { mastered: 31, cdrill: 7 }), CHECK3_FROM, { cdrill: 13, formula: 8 })
+ok(q3[CHECK3_FROM]!.cdrill === 20 && q3[CHECK3_FROM]!.formula === 8, `速刷与公式各加各的：${JSON.stringify(q3[CHECK3_FROM])}`)
+ok(sum(q3, [CHECK3_FROM]).cdrill === 20, '求和要把速刷那格一起带上')
+ok(normalizeDays({ [CHECK3_FROM]: { answered: 3, mastered: 31 } })[CHECK3_FROM]!.cdrill === 0, '老格子里没有这两格时读成 0')
+ok(checkIn(q3, T3, CHECK3_FROM).hit === true, '三项都踩到位就该算签到')
+const ci3 = checkIn(add({}, CHECK3_FROM, { mastered: 99, cdrill: 0, formula: 0 }), T3, CHECK3_FROM)
+ok(!ci3.hit && ci3.miss === 2 && ci3.done === 99, `单词再多也不许顶掉另两项：${JSON.stringify({ hit: ci3.hit, miss: ci3.miss })}`)
+ok(ci3.parts.filter((p) => !p.hit).map((p) => p.kind).join(',') === 'cdrill,formula', `缺的要指出来：${ci3.parts.map((p) => p.hit).join(',')}`)
+// 到位又反悔：那一格要减回去，不能靠反复判到位攒数
+const undo3 = add(add({}, CHECK3_FROM, { cdrill: 1 }), CHECK3_FROM, { cdrill: -1 })
+ok(undo3[CHECK3_FROM]!.cdrill === 0 && !signed(undo3, T3, CHECK3_FROM), '撤销到位不该留下打卡数')
+// 起算日以前那些天只按单词判：已经攒下的连签不许被新规则追溯成断签
+const across = add(add({}, '2026-12-01', { mastered: 40 }), '2026-12-02', { mastered: 40, cdrill: 20, formula: 8 })
+const ciAcross = checkIn(across, T3, '2026-12-02')
+ok(ciAcross.hit && ciAcross.streak === 2 && ciAcross.legacy === false, `跨过起算日的连签要接得上：${ciAcross.streak}`)
+const ciBefore = checkIn(across, T3, '2026-12-01')
+ok(ciBefore.legacy === true && ciBefore.hit && ciBefore.miss === 0, '起算日之前的那些天只看单词：那两项没记过不等于没签到')
+const bOne = posterModel(add({}, CHECK3_FROM, { mastered: 31, cdrill: 5, formula: 8 }), 'a', CHECK3_FROM, T3).badge
+ok(bOne.top === '还差 C 程速刷 15 题', `只剩一项没到位要说清是哪项：${bOne.top}`)
+const bTwo = posterModel(add({}, CHECK3_FROM, { mastered: 31, formula: 2 }), 'a', CHECK3_FROM, T3).badge
+ok(bTwo.top === '还差 2 项签到', `两项都没到位就报项数：${bTwo.top}`)
 
 /**
  * 海报是 canvas 画的，本机没有浏览器可看，就用一支记录笔把整张假画一遍。
@@ -1045,9 +1076,30 @@ audit(worst, '极限档')
 const noToday = Object.fromEntries(
   Array.from({ length: 130 }, (_, i) => [back(i + 1), { answered: 40, right: 40, mastered: 400, deposited: 0, best: 0 }])
 ) as unknown as Days
-const badgeWorst = posterModel(noToday, '一二三四五六七八九十甲乙', '2026-11-17', TARGET_MAX)
+const badgeWorst = posterModel(noToday, '一二三四五六七八九十甲乙', '2026-11-17', targetsOf({ target: TARGET_MAX }))
 ok(badgeWorst.badge.top === '还差 60 词签到' && badgeWorst.badge.sub === '连签 120 天 · 最长 119 天', `最宽徽章措辞没了：${JSON.stringify(badgeWorst.badge)}`)
 audit(badgeWorst, '满徽章')
+
+// 打卡那一横条：三项的「当日已到 / 每日量」都要落笔，四位数与最长项名都不许撞版
+const now3 = add(add({}, '2026-12-01', { mastered: 40, cdrill: 20, formula: 8 }), '2026-12-02', {
+  answered: 999,
+  right: 999,
+  mastered: 999,
+  deposited: 999,
+  passed: 999,
+  cdrill: 99,
+  formula: 99,
+  best: 99999
+})
+const pmNow = posterModel(now3, '一二三四五六七八九十甲乙', '2026-12-02', targetsOf({ target: TARGET_MAX, cdrillTarget: TARGETS.cdrill.max, formulaTarget: TARGETS.formula.max }))
+ok(pmNow.check.hit && pmNow.check.parts.every((p) => p.hit), '这一档三项都该到位')
+audit(pmNow, '打卡条')
+ok(pen.drawn.some((d) => d.t === '今日打卡'), '打卡那横条的标题没画上')
+for (const p of pmNow.check.parts) {
+  ok(pen.drawn.some((d) => d.t === `${p.done}/${p.target}`), `打卡条上缺了「${p.label}」的当日数与目标`)
+  ok(pen.drawn.some((d) => d.t === `${p.label} 已到`), `到位那项要在图上标出来：${p.label}`)
+}
+ok(pen.drawn.some((d) => d.t === '三项已齐'), '到位之后横条右侧要给个说法')
 
 
 const rejects: Array<[string, () => void]> = [
@@ -1435,6 +1487,27 @@ ok(pickParams('ln', () => 0.5).a === undefined, '没有参数的条不该被塞�
 ok(isSwap(-60, 0) && isSwap(120, 40), '明显的横向滑动要认')
 ok(!isSwap(-50, 0), '差 6px 的短滑不算，否则轻轻一碰就换页')
 ok(!isSwap(-90, 80), '斜着往下滑是在滚页面，不许抢成翻页')
+
+// ---- 三项打卡要真的接到界面上：设置页三道滑杆、卡片与战绩页共用同一条判据 ----
+{
+  const settings = readFileSync('src/views/SettingsView.tsx', 'utf8')
+  const cards = readFileSync('src/views/HomeCards.tsx', 'utf8')
+  const report = readFileSync('src/views/ReportView.tsx', 'utf8')
+  const state = readFileSync('src/state.ts', 'utf8')
+  const types = readFileSync('src/lib/types.ts', 'utf8')
+  const css = readFileSync('src/styles.css', 'utf8')
+  ok(/cdrillTarget: number/.test(types) && /formulaTarget: number/.test(types), '设置档里那两个新键没了，滑杆调了不落地')
+  ok(/cdrillTarget: TARGETS\.cdrill\.def/.test(state) && /formulaTarget: TARGETS\.formula\.def/.test(state), '默认设置要照 TARGETS 那张表取，别写第二份常数')
+  ok(/KINDS\.map\(\(k\)/.test(settings), '设置页那三道滑杆不是按三项生成的，加一项就会漏一项')
+  ok(settings.includes('writeTarget(s, k,') && settings.includes('readTarget(app.settings, k)'), '设置页读写目标的地方被改掉了')
+  ok(cards.includes('targetsOf(app.settings)') && cards.includes('<CheckParts check={m.check} />'), '首页战绩卡没接上三项')
+  ok(cards.includes('signed(app.days, targets, k)'), '首页七天柱还只按单词判到位，得跟签到用同一条判据')
+  ok(report.includes('<CheckParts check={check} />') && report.includes('targetsOf(app.settings)'), '战绩页没接上三项')
+  ok(/\.ck3\s*\{[^}]*repeat\(3, *minmax\(0, *1fr\)/.test(css), '打卡三项没排成三栏')
+  ok(/\.ck\[data-hit='1'\]/.test(css), '到位那一格没有单独的显示态')
+  ok(state.includes('bumpDay({ formula: now - was })') && state.includes('bumpDay({ cdrill: now - was })'), '作答没回写当日到位数，打卡永远差两项')
+  ok(/formulaAnswer[\s\S]{0,600}FORMULA_STREAK/.test(state) && /cdrillAnswer[\s\S]{0,600}CDRILL_STREAK/.test(state), '到位口径要跟着各自的连对阈值走，别写死 2')
+}
 
 // ---------- 汇总 ----------
 console.log(fails.length ? `FAIL ${fails.length}\n${fails.slice(0, 12).join('\n')}` : `PASS 词条 ${ALL.length} · 词库 ${LIBS.length}（共有词形 ${SHARED_COUNT}）· 题型 ${KINDS.length} · 单元 ${new Set(ALL.map((w) => w.unitId)).size} · 冲刺全对 ${guard} 步完成 · 沉淀 ${missedIds.length} 词 ${firstPass.steps} 题 · 语料 ${CORPUS_UNITS.length} 单元 ${CORPUS_TOTAL} 卡 · 公式默写 ${FORMULAS.length} 条 ${fChecks} 点求导核对 · 备份文件 ${(backup.length / 1024).toFixed(1)} KB`)

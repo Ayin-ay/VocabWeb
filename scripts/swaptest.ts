@@ -6,7 +6,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { HOME_PAGES, pageIds, pageRows } from '../src/lib/homes'
-import { AXIS_LOCK, RUBBER, SWIPE_MIN, trackTransform, usePageSwap } from '../src/lib/pageswap'
+import { AXIS_LOCK, EASE, RUBBER, SETTLE_MAX, SETTLE_MIN, SWIPE_MIN, settleMs, trackTransform, usePageSwap } from '../src/lib/pageswap'
 import { resetSlots } from './fake-react'
 
 const fails: string[] = []
@@ -15,8 +15,18 @@ const ok = (cond: unknown, msg: string) => {
   return Boolean(cond)
 }
 
-/** 假轨道：hook 只往 style 上写 transform / transition，这两个就是界面真值 */
-const el = { style: { transform: trackTransform(0), transition: '' } as Record<string, string> }
+/** 读 offsetHeight 的那几次就是「逼样式重算」的现场，把当时写着的值抄下来，用来验顺序 */
+const snaps: { transition: string; transform: string }[] = []
+
+/** 假轨道：hook 只往 style 上写 transform / transition，这两个就是界面真值；parentElement 是那个裁剪框，宽度＝一屏 */
+const el = {
+  style: { transform: trackTransform(0), transition: '' } as Record<string, string>,
+  parentElement: { clientWidth: 400 },
+  get offsetHeight() {
+    snaps.push({ transition: el.style.transition, transform: el.style.transform })
+    return 853
+  }
+}
 const ref = { current: el } as never
 
 let tab = 0
@@ -32,7 +42,8 @@ function render() {
 }
 render()
 
-const touch = (x: number, y: number) => ({ pointerId: 1, pointerType: 'touch', clientX: x, clientY: y }) as never
+const touch = (x: number, y: number, t = 0) =>
+  ({ pointerId: 1, pointerType: 'touch', clientX: x, clientY: y, timeStamp: t }) as never
 const mouse = (x: number, y: number) => ({ pointerId: 2, pointerType: 'mouse', clientX: x, clientY: y }) as never
 const begin = (p: { clientX: number; clientY: number }) => handlers.onPointerDown(p)
 const move = (p: { clientX: number; clientY: number }) => handlers.onPointerMove(p)
@@ -128,6 +139,43 @@ handlers.onPointerCancel(touch(300, 301))
 render()
 ok(tab === 1 && el.style.transform === 'translate3d(calc(-100% + 0px), 0, 0)', `手势被取消要回弹到原位：tab=${tab} ${el.style.transform}`)
 
+// 11) 松手补间的时长跟着手指速度和剩下的路走，不再一路都按 CSS 那段固定 300ms
+ok(settleMs(0, 2) === 0 && settleMs(200, 0) === 0, '拿不到布局宽度或速度时要交回 CSS 那段（返回 0）')
+ok(settleMs(1000, 4) === SETTLE_MAX && settleMs(20, 4) === SETTLE_MIN, `补间时长要夹在 ${SETTLE_MIN}–${SETTLE_MAX}ms`)
+tab = 0
+render()
+begin(touch(400, 300, 0))
+move(touch(300, 301, 100))
+move(touch(200, 302, 200))
+const before = snaps.length
+end(touch(200, 302, 200))
+// 一屏 400px，手指 1px/ms 走了 200px，剩下 200px → 260ms
+ok(
+  el.style.transition === `transform 260ms ${EASE}`,
+  `松手没按速度算补间时长：transition=${el.style.transition}`
+)
+ok(tab === 1, `带时间戳的这一笔没翻页：tab=${tab}`)
+// 12) 交还过渡之后、写新位移之前必须逼一次样式重算，否则浏览器按「从没开过过渡」直接跳
+const snap = snaps[snaps.length - 1]
+ok(snaps.length > before, `松手没读一次布局（没逼样式重算），过渡开不起来：${snaps.length}`)
+ok(
+  Boolean(snap) && snap.transition !== 'none' && snap.transform.includes('+ -200px'),
+  `重算发生的那一瞬间不对：${JSON.stringify(snap)}`
+)
+
+// 13) 短滑回弹也按速度补，且页号不动
+tab = 0
+render()
+begin(touch(400, 300, 0))
+move(touch(370, 301, 30))
+move(touch(352, 302, 60))
+end(touch(352, 302, 60))
+ok(
+  tab === 0 && el.style.transform === 'translate3d(calc(0% + 0px), 0, 0)',
+  `不够 ${SWIPE_MIN}px 该回弹到本页：tab=${tab} ${el.style.transform}`
+)
+ok(el.style.transition === `transform ${SETTLE_MIN}ms ${EASE}`, `回弹那一下没交还过渡：${el.style.transition}`)
+
 // ---- 静态核查：三页的分配、排版与样式里那些动画确实存在 ----
 const css = readFileSync('src/styles.css', 'utf8')
 const app = readFileSync('src/App.tsx', 'utf8')
@@ -167,6 +215,12 @@ ok(/\.home-page\s*\{[^}]*display: *flex/.test(css), '.home-page 没做成 flex �
 const homeChain = css.slice(css.indexOf('.home-swipe'), css.indexOf('.page-dots'))
 ok(!/height: *100%/.test(homeChain), '首页高度链里又出现了 height: 100%：这条链必须全靠 flex 撑')
 ok(/\.home-track\s*\{[^}]*flex: *0 0 100%/.test(css), '.home-track 没钉成一屏宽，translate3d 的 100% 就不是整屏')
+ok(css.includes(EASE), '.home-track 那段补间曲线和 pageswap 里的 EASE 不是同一条，松手会用错曲线')
+ok(/\.home-track\s*\{[^}]*transition: *transform \d+ms/.test(css), '.home-track 没写补间，pageswap 交还给 CSS 的那一下是瞬移')
+ok(
+  /button\.mod-card:active:not\(:disabled\)/.test(css),
+  '首页卡的按压态没单独按住：通用 button:active 会整块换底色，和松手那一下的补间撞在同一帧，每翻一页重画一张渐变卡'
+)
 ok(/\.mini-board\s*\{[^}]*pointer-events: *none/.test(css), 'mini 盘没设 pointer-events: none，点它会挡住进屏')
 ok(!swap.includes('(100 / count)'), '位移又按页数平分了：轨道本身就是一屏宽，一格要整屏')
 ok(!cards.includes('word.cn'), '首页冲刺卡露了中文，进屏前就等于看见答案')
@@ -179,6 +233,6 @@ ok(app.includes('aria-hidden='), '页外的卡片没标 aria-hidden，读屏会�
 console.log(
   fails.length
     ? `SWIPE FAIL ${fails.length}\n${fails.map((f) => ` - ${f}`).join('\n')}`
-    : `SWIPE PASS 三页 ${flat.length} 屏（${flat.join(' ')}）· 跟手/回弹 10 组用例 · 排版与裁剪核对`
+    : `SWIPE PASS 三页 ${flat.length} 屏（${flat.join(' ')}）· 跟手/回弹/补间 13 组用例 · 排版与裁剪核对`
 )
 process.exitCode = fails.length ? 1 : 0

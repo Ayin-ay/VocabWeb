@@ -39,7 +39,8 @@ import {
   normalize as normalizeDrill,
   requeue as formulaRequeue,
   setReview as formulaSetReview,
-  skip as formulaSkipOf
+  skip as formulaSkipOf,
+  STREAK as FORMULA_STREAK
 } from './lib/formuladrill'
 import type { DrillState } from './lib/formuladrill'
 import {
@@ -54,6 +55,7 @@ import {
   setReview as cdrillSetReview,
   setScope as cdrillSetScope,
   skip as cdrillSkipOf,
+  STREAK as CDRILL_STREAK,
   toggleAsk
 } from './lib/cdrill'
 import type { Asks, CDrillState, Scope as CdrillScope } from './lib/cdrill'
@@ -65,14 +67,22 @@ import {
   tap as gardenTapOf
 } from './lib/garden'
 import type { GardenState } from './lib/garden'
-import { add as addDay, dayKey, DEFAULT_TARGET, normalize as normalizeDays, todayRow, weekRow } from './lib/days'
+import { add as addDay, dayKey, DEFAULT_TARGET, normalize as normalizeDays, TARGETS, todayRow, weekRow } from './lib/days'
 import type { Days } from './lib/days'
 import { DriftError, wrapBackup, unwrapBackup } from './lib/backup'
 import { customAdd, customApply, customEdit, customRemove, useCustom } from './lib/custom'
 import { grade as srsGrade, newCard } from './lib/srs'
 import type { AiNote, CardState, Grade, LlmConfig, QuizRecord, Settings } from './lib/types'
 
-export const DEFAULT_SETTINGS: Settings = { showZh: true, ttsRate: 0.9, voiceURI: '', nick: '', target: DEFAULT_TARGET }
+export const DEFAULT_SETTINGS: Settings = {
+  showZh: true,
+  ttsRate: 0.9,
+  voiceURI: '',
+  nick: '',
+  target: DEFAULT_TARGET,
+  cdrillTarget: TARGETS.cdrill.def,
+  formulaTarget: TARGETS.formula.def
+}
 
 export function useAppState() {
   const [progress, setProgress] = useMap<CardState>(KEYS.progress)
@@ -309,8 +319,8 @@ export function useAppState() {
   const depositClear = useCallback(() => setDepositRaw(null), [setDepositRaw])
 
   /**
-   * 公式默写只用自己的那一份档：单词的掌握数、当日战绩、签到一律不动，
-   * 免得同学看的卷王榜里混进默写公式的题数。
+   * 公式默写只用自己的那一份档：不动单词进度，卷王榜也就混不进默写题数。
+   * 当天默到位的条数单独记一格，那是打卡的第三项。
    */
   const [formulaRaw, setFormulaRaw] = useJson<DrillState | null>(KEYS.formula, null)
 
@@ -320,13 +330,17 @@ export function useAppState() {
 
   const formula = formulaRaw ? normalizeDrill(formulaRaw) : null
 
+  /** 到位只按「连对两次」那一格算净增：同一题反复判不出第二条，后面判错撤销会减回去 */
   const formulaAnswer = useCallback(
-    (id: string, correct: boolean) =>
-      setFormulaRaw((s) => {
-        const n = normalizeDrill(s)
-        return n ? formulaAnswerOf(n, id, correct) : newDrill()
-      }),
-    [setFormulaRaw]
+    (id: string, correct: boolean) => {
+      if (!formula) return
+      const next = formulaAnswerOf(formula, id, correct)
+      setFormulaRaw(next)
+      const was = (formula.items[id]?.streak ?? 0) >= FORMULA_STREAK ? 1 : 0
+      const now = (next.items[id]?.streak ?? 0) >= FORMULA_STREAK ? 1 : 0
+      if (now !== was) bumpDay({ formula: now - was })
+    },
+    [formula, setFormulaRaw, bumpDay]
   )
 
   const formulaSkip = useCallback(
@@ -359,8 +373,8 @@ export function useAppState() {
   const formulaReset = useCallback(() => setFormulaRaw(newDrill()), [setFormulaRaw])
 
   /**
-   * C 程速刷同公式一样只用自己那一份档：不写单词进度、不进卷王榜与签到。
-   * 题库只读 cdrill.json，判分与连对全部留在本机。
+   * C 程速刷同公式一样只用自己那一份档：不写单词进度，卷王榜照旧只看单词。
+   * 当天判到位的题数单独记一格，那是打卡的第二项。题库只读 cdrill.json，判分与连对全部留在本机。
    */
   const [cdrillRaw, setCdrillRaw] = useJson<CDrillState | null>(KEYS.cdrill, null)
 
@@ -386,13 +400,15 @@ export function useAppState() {
 
   const cdrillAnswer = useCallback(
     (id: string, ok: boolean) => {
-      setCdrillRaw((s) => {
-        const n = normalizeCdrill(s)
-        return n ? cdrillAnswerOf(n, id, ok) : s
-      })
+      const prev = cdrill
+      const next = cdrillAnswerOf(prev, id, ok)
+      setCdrillRaw(next)
       setGardenRaw((g) => gardenAnswer(gardenEnsure(g ?? gardenBoot.current), ok))
+      const was = (prev.items[id]?.streak ?? 0) >= CDRILL_STREAK ? 1 : 0
+      const now = (next.items[id]?.streak ?? 0) >= CDRILL_STREAK ? 1 : 0
+      if (now !== was) bumpDay({ cdrill: now - was })
     },
-    [setCdrillRaw, setGardenRaw]
+    [cdrill, setCdrillRaw, setGardenRaw, bumpDay]
   )
 
   const cdrillSkip = useCallback(

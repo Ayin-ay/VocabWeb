@@ -15,9 +15,11 @@ export const POT_START = 1
 /** 第 13 回合起每这么多回合从草地顶部落一只新僵尸，前 12 回合还是 3 回合一只 */
 export const SPAWN_EVERY = 1
 export const SPAWN_EVERY_EARLY = 3
-/** 种子点数与僵尸血量的档位从这里放开：前 12 回合只有 1 点种子和 2 血僵尸，之后才出重型 */
+/** 种子点数与僵尸血量的档位从这里放开：前 12 回合只有 1 点种子和 2 血僵尸，之后每 TIER_STEP 回合再抬一档 */
 export const SEED_TWO_FROM = 13
-export const SEED_THREE_FROM = 25
+export const TIER_STEP = 8
+/** 3 点种子第一次落下来的回合 */
+export const SEED_THREE_FROM = SEED_TWO_FROM + TIER_STEP
 
 export interface Plant {
   r: number
@@ -273,24 +275,42 @@ function seedPhase(g: GardenState): GardenState {
   return withLog({ ...g, seeds }, lines)
 }
 
-/** 越往后才越放开出得了大点数的种子、大血量的僵尸 */
+/** 越往后档位越高且不封顶：第 13 回合起每 TIER_STEP 回合抬一档，种子点数和僵尸血量两端一起往上走 */
 function tier(turn: number): number {
-  return turn < SEED_TWO_FROM ? 1 : turn < SEED_THREE_FROM ? 2 : 3
+  return turn < SEED_TWO_FROM ? 1 : 2 + Math.floor((turn - SEED_TWO_FROM) / TIER_STEP)
 }
 
-/** 开头十几回合只会刷 1 点种子 */
+/** 落两颗取大的那颗：不然高档位也净刷 1 点，3 点以上的种子出不来 */
 export function seedValue(turn: number): number {
-  return 1 + rnd(tier(turn))
+  const t = tier(turn)
+  return Math.max(1 + rnd(t), 1 + rnd(t))
 }
 
-/** 普通僵尸：一回合动一次，血量随档位往上走 */
-function normalStats(t: number): Pick<Zombie, 'hp' | 'atk' | 'every'> {
-  return { hp: 2 + rnd(t) * 2, atk: t === 1 ? 1 : 1 + rnd(2), every: 1 }
+/** 场上最高那株花的点数——僵尸拿它定血量，不然花叠起来之后回合毫无威胁 */
+function strongest(g: GardenState): number {
+  return g.plants.reduce((m, p) => Math.max(m, p.v), POT_START)
 }
 
-/** 重型僵尸：血厚、啃得狠，但每 2／3 回合才动一次，从第 13 回合起每 5 只里出 1 只 */
-function heavyStats(t: number): Pick<Zombie, 'hp' | 'atk' | 'every'> {
-  return t === 2 ? { hp: 8, atk: 2, every: 2 } : { hp: 12, atk: 4, every: 3 }
+const evenUp = (n: number) => Math.max(2, Math.ceil(n / 2) * 2)
+
+/** 普通僵尸：一回合动一次，血量至少是你最强那株的 1.5 倍，啃一口顶它的一半 */
+function normalStats(t: number, strong: number): Pick<Zombie, 'hp' | 'atk' | 'every'> {
+  const anchor = t >= 2 ? strong : POT_START
+  return {
+    hp: evenUp(Math.max(2 + rnd(t) * 2, anchor * 1.5)),
+    atk: Math.max(t === 1 ? 1 : 1 + rnd(2), Math.ceil(anchor / 2)),
+    every: 1
+  }
+}
+
+/** 重型僵尸：血量至少是最强那株的 3 倍、一口啃掉一整株，但每 2／3 回合才动一次 */
+function heavyStats(t: number, strong: number): Pick<Zombie, 'hp' | 'atk' | 'every'> {
+  const anchor = t >= 2 ? strong : POT_START
+  return {
+    hp: evenUp(Math.max(4 * t, anchor * 3)),
+    atk: Math.max(t === 2 ? 2 : 4, anchor),
+    every: t === 2 ? 2 : 3
+  }
 }
 
 /** 回合数、新僵尸、新种子：回合没有上限，僵尸越堆越多，两者都从顶上第一排落 */
@@ -302,8 +322,9 @@ function finish(g: GardenState, spawn: boolean): GardenState {
     const spot = pickOne(emptyCells(next, 0, 1))
     if (spot) {
       const t = tier(next.turn)
-      const heavy = t >= 2 && rnd(5) === 0
-      const z: Zombie = { id: next.nextId, r: spot.r, c: spot.c, ...(heavy ? heavyStats(t) : normalStats(t)) }
+      const strong = strongest(next)
+      const heavy = t >= 2 && rnd(t >= 4 ? 3 : 5) === 0
+      const z: Zombie = { id: next.nextId, r: spot.r, c: spot.c, ...(heavy ? heavyStats(t, strong) : normalStats(t, strong)) }
       next = withLog(
         { ...next, zombies: [...next.zombies, z], nextId: next.nextId + 1 },
         [heavy ? `顶上落下一只 ${z.hp} 血的重型僵尸，每 ${z.every} 回合才动一次` : `顶上落下一只 ${z.hp} 血的僵尸`]

@@ -1,7 +1,7 @@
 import { CORPUS_TOTAL, CORPUS_UNITS } from '../lib/composition'
 import { TOTAL as CDRILL_TOTAL, stats as cdrillStats } from '../lib/cdrill'
 import { posterModel, weekday } from '../lib/report'
-import { todayRow, weekKeys } from '../lib/days'
+import { signed, targetsOf, todayRow, weekKeys } from '../lib/days'
 import { COUNT, LIB_BY_ID, SHARED_COUNT } from '../lib/lexicon'
 import { FORMULAS } from '../lib/formulas'
 import { stats as formulaStats } from '../lib/formuladrill'
@@ -10,6 +10,7 @@ import { front, scopeIds, stats } from '../lib/sprint'
 import { inApp, siteVersion } from '../lib/appshell'
 import type { ModuleId } from '../lib/nav'
 import type { App } from '../state'
+import type { CheckIn } from '../lib/days'
 import type { ReactNode } from 'react'
 
 /** 一格数：大数 + 这一格的名，小卡与整行卡都用它 */
@@ -31,6 +32,21 @@ const Row = ({ name, n, total }: { name: string; n: number; total: number }) => 
     <span className="xnum mono">
       {n} <em>/ {total}</em>
     </span>
+  </div>
+)
+
+/** 打卡三项：当日已到 / 设的每日量。首页战绩卡与战绩页共用这一份措辞 */
+export const CheckParts = ({ check }: { check: CheckIn }) => (
+  <div className="ck3">
+    {check.parts.map((p) => (
+      <span key={p.kind} className="ck" data-hit={p.hit ? '1' : '0'}>
+        <span className="ckname">{p.label}</span>
+        <b className="mono">
+          {p.done}
+          <em>/{p.target} {p.unit}</em>
+        </b>
+      </span>
+    ))}
   </div>
 )
 
@@ -91,9 +107,10 @@ function SprintBody({ app }: { app: App }) {
   )
 }
 
-/** 战绩：六项指标 + 签到 + 本周七天柱 */
+/** 战绩：六项指标 + 今日打卡三项 + 本周七天柱 */
 function ReportBody({ app }: { app: App }) {
-  const m = posterModel(app.days, app.settings.nick, undefined, app.settings.target)
+  const targets = targetsOf(app.settings)
+  const m = posterModel(app.days, app.settings.nick, undefined, targets)
   const keys = weekKeys()
   const rows = keys.map((k) => ({ k, d: todayRow(app.days, k) }))
   const peak = Math.max(1, ...rows.map((r) => r.d.answered))
@@ -115,9 +132,10 @@ function ReportBody({ app }: { app: App }) {
         {m.badge.top}
         <span className="mono">{m.badge.sub}</span>
       </div>
+      <CheckParts check={m.check} />
       <div className="week">
         {rows.map(({ k, d }) => (
-          <div key={k} className="wbar" data-hit={d.mastered >= app.settings.target ? '1' : '0'}>
+          <div key={k} className="wbar" data-hit={signed(app.days, targets, k) ? '1' : '0'}>
             <span className="wnum mono">{d.answered}</span>
             <i style={{ height: `${Math.max(4, Math.round((d.answered / peak) * 100))}%` }} />
             <span className="wday">{weekday(k)}</span>
@@ -195,13 +213,15 @@ export function cardBody(id: ModuleId, app: App): ReactNode {
           <Stat n={CORPUS_TOTAL} label="张翻卡" sub={`${CORPUS_UNITS.length} 个单元`} />
         </div>
       )
-    case 'settings':
+    case 'settings': {
+      const t = targetsOf(app.settings)
       return (
         <div className="stats">
           <Stat n={`${inApp() ? 'App' : '网页'} v${siteVersion}`} label="版本" />
-          <Stat n={app.settings.target} label="签到目标" sub="词 / 天" />
+          <Stat n={`${t.words} / ${t.cdrill} / ${t.formula}`} label="每日打卡量" sub="词 / 题 / 条" />
           <Stat n={app.storageOk ? '可用' : '不可用'} label="本机存档" />
         </div>
       )
+    }
   }
 }

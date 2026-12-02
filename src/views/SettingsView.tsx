@@ -3,12 +3,25 @@ import { UnitsPicker } from '../components/Bits'
 import { ALL, LEX, wordsOf } from '../lib/lexicon'
 import { PROVIDER_PRESETS, DEFAULT_LLM, generateNotes, isConfigured, ping } from '../lib/llm'
 import { canSpeak, englishVoiceReady, englishVoices, engineReport, openTtsInstall, resetNativeProbe, speak } from '../lib/tts'
-import { clampTarget, TARGET_MAX, TARGET_MIN } from '../lib/days'
+import { clampTarget, KINDS, SETTING_KEYS, TARGETS } from '../lib/days'
+import type { TargetKind } from '../lib/days'
 import type { SpeakVia } from '../lib/tts'
 import { apkVersion, fetchRelease, inApp, isNewer, siteVersion } from '../lib/appshell'
 import type { ReleaseInfo } from '../lib/appshell'
-import type { AiNote } from '../lib/types'
+import type { AiNote, Settings } from '../lib/types'
 import type { App } from '../state'
+
+/**
+ * 三项目标在设置档里各自的键：单词那把沿用旧的 target，
+ * 键名一改，同学手上那份存档调过的目标就白调了。
+ */
+const readTarget = (s: Settings, k: TargetKind): number =>
+  k === 'words' ? s.target : k === 'cdrill' ? s.cdrillTarget : s.formulaTarget
+
+const writeTarget = (s: Settings, k: TargetKind, n: number): Settings => {
+  const key = SETTING_KEYS[k]
+  return { ...s, [key]: n }
+}
 
 export function SettingsView({ app }: { app: App }) {
   const [units, setUnits] = useState<string[]>([LEX.units[0]?.id ?? ''])
@@ -92,17 +105,25 @@ export function SettingsView({ app }: { app: App }) {
               onChange={(e) => app.setSettings((s) => ({ ...s, nick: e.target.value }))}
             />
           </div>
-          <div className="field">
-            <label>每日签到目标 {clampTarget(app.settings.target)} 词</label>
-            <input
-              type="range"
-              min={TARGET_MIN}
-              max={TARGET_MAX}
-              step={1}
-              value={clampTarget(app.settings.target)}
-              onChange={(e) => app.setSettings((s) => ({ ...s, target: Number(e.target.value) }))}
-            />
-          </div>
+          {KINDS.map((k) => {
+            const spec = TARGETS[k]
+            const v = clampTarget(readTarget(app.settings, k), k)
+            return (
+              <div className="field" key={k}>
+                <label>
+                  每日打卡 · {spec.label} {v} {spec.unit}
+                </label>
+                <input
+                  type="range"
+                  min={spec.min}
+                  max={spec.max}
+                  step={1}
+                  value={v}
+                  onChange={(e) => app.setSettings((s) => writeTarget(s, k, Number(e.target.value)))}
+                />
+              </div>
+            )
+          })}
           <div className="field">
             <label>语速 {app.settings.ttsRate.toFixed(2)}</label>
             <input type="range" min={0.5} max={1.4} step={0.05} value={app.settings.ttsRate} onChange={(e) => app.setSettings((s) => ({ ...s, ttsRate: Number(e.target.value) }))} />

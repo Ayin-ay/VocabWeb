@@ -119,6 +119,15 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .mod-card[data-tone='cdrill'] { --t: #a95f28; --w: #f8ecdf; --bd: #ecdcc8; }
 .mod-card[data-tone='composition'] { --t: #5f6670; --w: #eceef1; --bd: #dcdfe4; }
 .mod-card[data-tone='settings'] { --t: #5f6670; --w: #eceef1; --bd: #dcdfe4; }
+/* 首页卡本身就是 button：通用按压态会整块换掉底色和描边，那一帧正好和松手开始的补间撞上，
+   手机上每翻一页都要重画一张渐变卡。这里把底色原样按回去，只留 1px 位移当按压反馈。 */
+@media (hover: none) {
+  button.mod-card:active:not(:disabled) {
+    transform: translateY(1px);
+    border-color: var(--bd);
+    background: linear-gradient(165deg, var(--w) 0%, #fff 62%);
+  }
+}
 .mod-name { font-weight: 700; letter-spacing: 0.3px; font-size: 13px; color: var(--t); }
 .mod-name::before {
   content: '';
@@ -201,6 +210,14 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .checkin { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; padding: 7px 10px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); flex: 0 0 auto; }
 .checkin[data-on='0'] { background: #f4efe6; color: #8a6a2a; }
 .checkin span { font-variant-numeric: tabular-nums; opacity: 0.85; }
+/* 打卡三项各占一格：当日已到 / 设的每日量，到位那格才染绿 */
+.ck3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; flex: 0 0 auto; }
+.ck { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.ck b { font-size: 15px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.ck b em { font-style: normal; font-size: 11px; color: var(--ink-2); }
+.ck .ckname { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ck[data-hit='1'] { border-color: #cfe0d6; background: var(--accent-soft); }
+.ck[data-hit='1'] b { color: var(--accent); }
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; flex: 2 0 auto; min-height: 74px; }
 .wbar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; height: 100%; min-width: 0; }
 .wbar i { display: block; width: 100%; max-width: 22px; background: var(--line); border-radius: 3px 3px 0 0; }

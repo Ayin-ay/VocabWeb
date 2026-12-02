@@ -19,6 +19,13 @@ export interface DayRow {
    * 单独一格记，绝不并进 mastered——借过不算今日战绩，也就不算签到。
    */
   passed: number
+  /**
+   * 当天在 C 程速刷里判到位的题数（净：后面答错撤销会减回去）。
+   * 只算「连对两次到位」那一格，重复判同一题刷不出数。
+   */
+  cdrill: number
+  /** 当天默写到位的公式条数（同上，净增） */
+  formula: number
   /** 当天见过的最高那局 2048 分数 */
   best: number
 }
@@ -29,7 +36,7 @@ export const CN_OFFSET_MS = 8 * 60 * 60 * 1000
 /** 只留最近这些天：够了算本周，也够榜上做趋势，不让存档无限涨 */
 export const KEEP_DAYS = 120
 
-export const blankDay = (): DayRow => ({ answered: 0, right: 0, wrong: 0, mastered: 0, deposited: 0, passed: 0, best: 0 })
+export const blankDay = (): DayRow => ({ answered: 0, right: 0, wrong: 0, mastered: 0, deposited: 0, passed: 0, cdrill: 0, formula: 0, best: 0 })
 
 const pad = (n: number): string => String(n).padStart(2, '0')
 
@@ -80,6 +87,8 @@ export function add(days: Days, key: string, d: Partial<DayRow>): Days {
       mastered: cur.mastered + (d.mastered ?? 0),
       deposited: cur.deposited + (d.deposited ?? 0),
       passed: cur.passed + (d.passed ?? 0),
+      cdrill: cur.cdrill + (d.cdrill ?? 0),
+      formula: cur.formula + (d.formula ?? 0),
       best: Math.max(cur.best, d.best ?? 0),
     },
   }
@@ -96,6 +105,8 @@ export function sum(days: Days, keys: string[]): DayRow {
       mastered: acc.mastered + r.mastered,
       deposited: acc.deposited + r.deposited,
       passed: acc.passed + r.passed,
+      cdrill: acc.cdrill + r.cdrill,
+      formula: acc.formula + r.formula,
       best: Math.max(acc.best, r.best),
     }
   }, blankDay())
@@ -110,36 +121,116 @@ export function weekRow(days: Days, key: string = nowKey()): DayRow {
     ...r,
     mastered: Math.max(0, r.mastered),
     deposited: Math.max(0, r.deposited),
-    passed: Math.max(0, r.passed)
+    passed: Math.max(0, r.passed),
+    cdrill: Math.max(0, r.cdrill),
+    formula: Math.max(0, r.formula)
   }
 }
 
 export const accuracy = (r: DayRow): number => (r.answered ? Math.round((r.right / r.answered) * 100) : 0)
 
-/** 预制目标：每天新增掌握到这个词数算签到成功 */
-export const DEFAULT_TARGET = 30
-/** 设置里能调的上下限，存档里存了个离谱的数也要夹回来 */
-export const TARGET_MIN = 10
-export const TARGET_MAX = 60
+/**
+ * 打卡看三项：单词算当天新增掌握，C 程速刷算当天判到位的题，公式算当天默到位的条。
+ * min/max 是设置页滑杆的范围，存档里存了个离谱的数也要夹回来。
+ */
+export type TargetKind = 'words' | 'cdrill' | 'formula'
 
-export const clampTarget = (n: number): number => Math.min(TARGET_MAX, Math.max(TARGET_MIN, Math.trunc(n) || DEFAULT_TARGET))
+export interface TargetSpec {
+  def: number
+  min: number
+  max: number
+  /** 界面上写的那个名 */
+  label: string
+  /** 单位：词 / 题 / 条 */
+  unit: string
+  /** DayRow 里对应的那一格 */
+  field: 'mastered' | 'cdrill' | 'formula'
+}
 
-/** 这一天到没到位：看当天净新增掌握，负数一律当没签到 */
-export const signed = (days: Days, target: number, key: string): boolean =>
-  (days[key]?.mastered ?? 0) >= clampTarget(target)
+export const TARGETS: Record<TargetKind, TargetSpec> = {
+  words: { def: 30, min: 10, max: 60, label: '单词', unit: '词', field: 'mastered' },
+  cdrill: { def: 20, min: 5, max: 60, label: 'C 程速刷', unit: '题', field: 'cdrill' },
+  formula: { def: 8, min: 3, max: 23, label: '公式', unit: '条', field: 'formula' }
+}
+
+export const KINDS: TargetKind[] = ['words', 'cdrill', 'formula']
+
+/** 预制目标与上下限：设置里那一格仍叫 target，只指单词 */
+export const DEFAULT_TARGET = TARGETS.words.def
+export const TARGET_MIN = TARGETS.words.min
+export const TARGET_MAX = TARGETS.words.max
+
+export interface Targets {
+  words: number
+  cdrill: number
+  formula: number
+}
+
+export const clampTarget = (n: number, kind: TargetKind = 'words'): number => {
+  const s = TARGETS[kind]
+  const v = Math.trunc(n)
+  if (!Number.isFinite(v) || v <= 0) return s.def
+  return Math.min(s.max, Math.max(s.min, v))
+}
+
+/** 三项目标在设置档里各自的那把键（单词那把沿用旧的 target） */
+export const SETTING_KEYS: Record<TargetKind, 'target' | 'cdrillTarget' | 'formulaTarget'> = {
+  words: 'target',
+  cdrill: 'cdrillTarget',
+  formula: 'formulaTarget'
+}
+
+/** 从 settings 现算三项目标：老存档没那两个键就退回预制值 */
+export const targetsOf = (s: Partial<Record<'target' | 'cdrillTarget' | 'formulaTarget', number>> | null | undefined): Targets => ({
+  words: clampTarget(s?.[SETTING_KEYS.words] ?? TARGETS.words.def, 'words'),
+  cdrill: clampTarget(s?.[SETTING_KEYS.cdrill] ?? TARGETS.cdrill.def, 'cdrill'),
+  formula: clampTarget(s?.[SETTING_KEYS.formula] ?? TARGETS.formula.def, 'formula')
+})
+
+/** 三项一起算从今天起记：之前的日子根本没存速刷与公式的数，那批老日子只按单词判，别把已有的连签追溯成断签 */
+export const CHECK3_FROM = '2026-12-02'
+
+const hitOn = (row: DayRow | undefined, kind: TargetKind, target: number): boolean =>
+  Boolean(row) && (row![TARGETS[kind].field] ?? 0) >= target
+
+/** 这一天到没到位：CHECK3_FROM 起三项都要齐，之前的老日子只看单词 */
+export function signed(days: Days, targets: Targets, key: string): boolean {
+  const row = days[key]
+  if (!row) return false
+  if (!hitOn(row, 'words', targets.words)) return false
+  if (key < CHECK3_FROM) return true
+  return hitOn(row, 'cdrill', targets.cdrill) && hitOn(row, 'formula', targets.formula)
+}
+
+export interface CheckPart {
+  kind: TargetKind
+  label: string
+  unit: string
+  done: number
+  target: number
+  hit: boolean
+}
 
 export interface CheckIn {
-  /** 今天到位了没 */
+  /** 今天三项都到位了没 */
   hit: boolean
-  /** 今天到手的新增掌握词数 */
+  /** 还差几项，hit 时 0 */
+  miss: number
+  /** 三项各自的当日数与目标，界面和海报都读这一份 */
+  parts: CheckPart[]
+  /** 单词那一栏今天到手的新增掌握数 */
   done: number
-  /** 还差几个词（hit 时 0） */
+  /** 单词这一栏还差几个 */
   need: number
   /** 已连续签到天数 */
   streak: number
   /** 存档留得住的范围内最长连签 */
   best: number
+  /** 单词目标，留给旧显示 */
   target: number
+  targets: Targets
+  /** 这一天是不是只按单词判的那批老日子 */
+  legacy: boolean
 }
 
 /**
@@ -147,22 +238,39 @@ export interface CheckIn {
  * 免得早上打开显示连签 0、练到位又变成 1，同一天里跳两次。
  * 只能回看 KEEP_DAYS 天，存档之外的老历史追不到。
  */
-export function checkIn(days: Days, target = DEFAULT_TARGET, key: string = nowKey()): CheckIn {
-  const t = clampTarget(target)
-  const hit = signed(days, t, key)
-  const done = Math.max(0, days[key]?.mastered ?? 0)
+export function checkIn(days: Days, targets: Targets, key: string = nowKey()): CheckIn {
+  const row = days[key]
+  const parts: CheckPart[] = KINDS.map((kind) => {
+    const spec = TARGETS[kind]
+    const done = Math.max(0, row?.[spec.field] ?? 0)
+    const target = targets[kind]
+    return { kind, label: spec.label, unit: spec.unit, done, target, hit: done >= target }
+  })
+  const hit = signed(days, targets, key)
+  const words = parts[0]!
   let streak = 0
   const from = hit ? 0 : 1
-  while (streak < KEEP_DAYS && signed(days, t, shift(key, -(from + streak)))) streak += 1
+  while (streak < KEEP_DAYS && signed(days, targets, shift(key, -(from + streak)))) streak += 1
   let best = 0
   let run = 0
   for (let i = 0; i < KEEP_DAYS; i += 1) {
-    if (signed(days, t, shift(key, -i))) {
+    if (signed(days, targets, shift(key, -i))) {
       run += 1
       if (run > best) best = run
     } else run = 0
   }
-  return { hit, done, need: Math.max(0, t - done), streak, best, target: t }
+  return {
+    hit,
+    miss: hit ? 0 : parts.filter((p) => !p.hit).length,
+    parts,
+    done: words.done,
+    need: Math.max(0, words.target - words.done),
+    streak,
+    best,
+    target: words.target,
+    targets,
+    legacy: key < CHECK3_FROM
+  }
 }
 
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x)
@@ -183,6 +291,8 @@ export function normalize(raw: unknown): Days {
       mastered: isNum(r.mastered) ? Math.trunc(r.mastered) : 0,
       deposited: isNum(r.deposited) ? Math.trunc(r.deposited) : 0,
       passed: isNum(r.passed) ? Math.trunc(r.passed) : 0,
+      cdrill: isNum(r.cdrill) ? Math.trunc(r.cdrill) : 0,
+      formula: isNum(r.formula) ? Math.trunc(r.formula) : 0,
       best: isNum(r.best) ? Math.max(0, Math.trunc(r.best)) : 0,
     }
   }
