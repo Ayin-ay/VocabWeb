@@ -148,9 +148,13 @@ public class PetService extends Service {
     }
 
     private WindowManager.LayoutParams layout() {
-        int type = Build.VERSION.SDK_INT >= 26
-                ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                : WindowManager.LayoutParams.TYPE_PHONE;
+        // 写成 if 而不是三元式：lint 只认得前者，三元式会被当成「没做版本守卫」而判 NewApi
+        int type;
+        if (Build.VERSION.SDK_INT >= 26) {
+            type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
+        } else {
+            type = WindowManager.LayoutParams.TYPE_PHONE;
+        }
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -170,9 +174,8 @@ public class PetService extends Service {
     }
 
     private static int pendingFlags() {
-        return Build.VERSION.SDK_INT >= 23
-                ? PendingIntent.FLAG_IMMUTABLE
-                : PendingIntent.FLAG_ONE_SHOT;
+        // minSdk 23，FLAG_IMMUTABLE 正好从 23 起有，不必再分版本
+        return PendingIntent.FLAG_IMMUTABLE;
     }
 
     /** 移动超过 12px 算拖，否则算点一下回 App */

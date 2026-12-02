@@ -146,6 +146,42 @@ jobs:
           fi
           echo "下载地址：https://github.com/${{ github.repository }}/releases/download/$TAG/vocab-sprint-pet.apk"
 
+      # 本机没有 JDK，日志又要登录才能看，所以失败时把报错推到 ci-pet-log 分支：
+      # 我在这边 git fetch 就能读到到底是哪一行没过，不用他去 Actions 页面复制。
+      - name: 失败时把报错推到一个分支
+        if: failure()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          log="$RUNNER_TEMP/gradle.log"
+          rep="$RUNNER_TEMP/pet-build-fail.md"
+          {
+            echo "# 桌宠测试包构建失败 $(date -u +%F' '%T)Z"
+            echo ""
+            echo "ref=${GITHUB_REF_NAME} sha=${GITHUB_SHA}"
+            echo ""
+            echo '```'
+            if [ -s "$log" ]; then
+              grep -nE "FAILURE:|What went wrong|> Task .*FAILED|^Caused by|^e: |error:|^Error:|Execution failed|Lint found|Duplicate class" "$log" | head -50
+              echo "----- 末尾 220 行 -----"
+              tail -220 "$log"
+            else
+              echo "没有 gradle.log 或它是空的：失败发生在 gradle 之前（SDK 安装 / npm ci / smoke / build / cap sync / keystore）。"
+            fi
+            echo '```'
+          } > "$rep"
+          work="$RUNNER_TEMP/failrep"
+          rm -rf "$work"
+          mkdir -p "$work"
+          cd "$work"
+          git init -q
+          cp "$rep" pet-build-fail.md
+          git add pet-build-fail.md
+          git -c user.name=pet-ci -c user.email=pet-ci@users.noreply.github.com commit -qm "pet build $(date -u +%H%M%S)"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            HEAD:refs/heads/ci-pet-log 2>&1 | sed 's/x-access-token[^@]*@/token@/'
+
       - uses: actions/upload-artifact@v4
         with:
           name: pet-apk
